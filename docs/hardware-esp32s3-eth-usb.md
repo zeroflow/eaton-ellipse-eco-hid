@@ -32,12 +32,18 @@ PoE-Betrieb liegen also 5 V am VBUS-Pin des USB-C-Ports an, und das Board kann d
 speisen. Das ist Voraussetzung dafür, dass die USV (self-powered USB-Device) ihre D+-Pull-Up
 aktiviert und überhaupt enumeriert wird.
 
-**Vor dem ersten Anschluss messen:**
+**Reihenfolge: erst flashen, dann abstecken, dann PoE, dann messen.**
 
-1. Board nur über PoE versorgen (kein USB-Kabel zum PC).
-2. Mit dem Multimeter am USB-C-Port zwischen VBUS und GND messen.
-3. Erwartet: 4,75–5,25 V. Wird nichts gemessen, ist der USB-Pfad nicht rückspeisefähig — dann
-   VBUS separat von einem 5V-Pin des Pico-Headers auf die USB-A-Buchse legen.
+1. Firmware über USB flashen, solange kein PoE anliegt (siehe „Flash-Vorgang" unten).
+2. USB-Kabel zum Rechner abziehen.
+3. PoE-Kabel anschließen.
+4. USB-C-Meter (USB-C Power Meter / USB-Tester) am USB-C-Port des Boards anschließen und ablesen.
+   Erwartet: 4,75–5,25 V. Zeigt das Meter keine oder zu geringe Spannung, ist der USB-Pfad nicht
+   rückspeisefähig — dann VBUS separat von einem 5V-Pin des Pico-Headers auf die USB-A-Buchse legen.
+
+Das Meter bleibt am besten in der Strecke, wenn anschließend die USV angesteckt wird: die
+angezeigte Stromaufnahme ist der schnellste Hinweis darauf, ob überhaupt eine Last hängt.
+Gemessen wird nicht vor dem Flashen, weil dafür PoE und USB gleichzeitig anlägen — siehe Warnung.
 
 **Warnung:** Weil `USB VCC` und `POE 5V` verbunden sind, dürfen PoE-Speisung und ein USB-Kabel zum
 PC nicht gleichzeitig anliegen. Beim Flashen also PoE-Kabel ziehen.

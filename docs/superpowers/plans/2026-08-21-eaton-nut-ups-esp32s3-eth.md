@@ -1435,24 +1435,48 @@ davon ab, dass die USV überhaupt enumeriert.
 
 ---
 
-- [ ] **Schritt 1: VBUS messen**
+Reihenfolge beachten: **erst flashen, dann abstecken, dann PoE, dann messen.** PoE-Speisung und
+USB-Kabel zum PC dürfen nie gleichzeitig anliegen — `USB VCC` und `POE 5V` sind laut Schaltplan
+direkt verbunden, beide Quellen würden gegeneinander speisen. Deshalb wird nicht vor dem Flashen
+gemessen.
 
-Board nur per PoE versorgen, am USB-C-Port VBUS gegen GND messen. Ergebnis notieren.
-Bei < 4,5 V hier stoppen und mit dem Nutzer klären — dann ist die USB-A-Buchse mit separater
-5V-Einspeisung vom Pico-Header nötig, und Task 5 ist entsprechend zu ergänzen.
+- [ ] **Schritt 1: Firmware flashen (nur USB, kein PoE)**
 
-- [ ] **Schritt 2: Firmware flashen**
+PoE-Kabel abgezogen lassen. Board per USB-C an den Rechner, in den Download-Modus versetzen
+(BOOT halten, RESET drücken, BOOT loslassen), dann:
 
 ```bash
 cd /home/claude/eaton
 ./build.sh compile eaton-ellipse-eco.yaml
-esptool.py --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
+esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
   write_flash 0x0 .esphome/build/eaton-ellipse-eco/build/firmware.factory.bin
 ```
 
+`esptool` muss auf dem Rechner installiert sein (`pipx install esptool`); `./build.sh upload` taugt
+für den Erstflash nicht, weil der Container kein `--device` durchgereicht bekommt und
+`/dev/ttyACM0` deshalb nicht sieht.
+
+- [ ] **Schritt 2: USB abziehen, PoE anschließen, Ausgang mit dem USB-C-Meter prüfen**
+
+USB-Kabel zum Rechner abziehen. Dann PoE-Kabel anschließen. Anschließend ein USB-C-Meter (USB-C
+Power Meter / USB-Tester) am USB-C-Port des Boards anschließen und ablesen.
+
+Erwartet: **4,75–5,25 V**. Das belegt, dass das Board im PoE-Betrieb über den USB-C-Port nach außen
+speist — Voraussetzung dafür, dass die USV als self-powered USB-Device ihre D+-Pull-Up aktiviert
+und überhaupt enumeriert wird.
+
+Zeigt das Meter **keine oder zu geringe Spannung**, hier stoppen und mit dem Nutzer klären: dann
+ist der USB-Pfad nicht rückspeisefähig und es braucht eine USB-A-Buchse mit separater
+5V-Einspeisung vom Pico-Header. Task 5 ist in dem Fall entsprechend zu ergänzen.
+
+Das Meter bleibt am besten in der Strecke, wenn im nächsten Schritt die USV angesteckt wird — die
+angezeigte Stromaufnahme ist der schnellste Hinweis darauf, ob überhaupt eine Last hängt.
+
+Gemessene Werte (Spannung und Strom) notieren, sie gehen in Schritt 6.
+
 - [ ] **Schritt 3: Ethernet prüfen**
 
-PoE-Kabel anschließen, USB-Kabel zum PC abziehen, dann:
+Bei angeschlossenem PoE und abgezogenem USB-Kabel zum Rechner:
 
 ```bash
 ./build.sh logs eaton-ellipse-eco.yaml
@@ -1500,7 +1524,8 @@ An `docs/hardware-esp32s3-eth-usb.md` anhängen:
 ```markdown
 ## Messergebnisse (Bring-up am <Datum>)
 
-- VBUS am USB-C-Port bei reinem PoE-Betrieb: **<gemessener Wert> V**
+- USB-C-Meter am Board-Port bei reinem PoE-Betrieb, ohne USV: **<Spannung> V**, **<Strom> mA**
+- dasselbe mit angesteckter USV: **<Spannung> V**, **<Strom> mA**
 - Ethernet-IP: **<IP>**
 - Erkanntes Protokoll: **<aus dem Log>**
 - `upsc`-Ausgabe: siehe `docs/nut-variablen-abgleich.md`
