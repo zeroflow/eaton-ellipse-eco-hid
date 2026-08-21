@@ -1421,6 +1421,7 @@ die null Treffer liefern, brechen ab, statt still durchzulaufen."
 
 ```bash
 cd /home/claude/eaton
+mkdir -p tests/fixtures
 python3 tools/parse-hid-rdesc.py tests/fixtures/eaton-ellipse-eco.rdesc.hex --format tsv \
   > tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv
 ```
