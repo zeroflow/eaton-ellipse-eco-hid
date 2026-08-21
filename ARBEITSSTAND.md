@@ -418,6 +418,23 @@ bricht der Build — reproduziert. Dieselbe Fehlerklasse wie Befund 2. `USE_TIME
 (`core/defines.h:188`), der Fix wäre analog: Include, Setter und Member guarden,
 `is_night_time()` auf `false` zurückfallen lassen.
 
+**Fünfter Upstream-Befund, noch nicht behoben:** `Esp32UsbTransport::get_string_descriptor()`
+(`transport_esp32.cpp:300`) hat denselben Eigentumsfehler wie die urspruengliche (inzwischen
+korrigierte) Fassung von `get_report_descriptor()`: Callback-Kontext und Semaphore liegen auf
+dem Stack des Aufrufers, und bei Zeitueberschreitung gibt die Funktion den noch laufenden USB-
+Transfer frei, obwohl der Callback laut `usb_host.h` erst spaeter aus dem `usb_client_task`
+feuert. Beim ersten Versuch, den HID-Report-Deskriptor per `GET_DESCRIPTOR(0x22)` zu erheben
+(Task 1 des HID-Deckungsabgleichs, Zweig `spike/hid-report-descriptor`, Commit `936fba7`), loeste
+genau dieses Muster einen `assert(urb->hcd_ptr == pipe && ...)` in `hcd_urb_dequeue()`
+(`hcd_dwc.c:2661`) aus: Geraeteabsturz, stiller Bootloader-Rollback auf das vorherige Abbild.
+Belegt ueber `esp32.crash`-Ausgabe nach dem naechsten Boot (`Fault - Unknown`, PC `0x4037841E`).
+`get_string_descriptor()` loest es nur deshalb nie aus, weil String-Deskriptoren klein sind und
+im Normalfall sofort beantwortet werden — das Zeitfenster fuer eine Zeitueberschreitung ist
+praktisch nie offen. Der Fix ist derselbe wie fuer `get_report_descriptor()`: Kontext auf den
+Heap, Eigentum unter `portMUX` entscheiden, Transfer bei Zeitueberschreitung nicht freigeben.
+Nicht hier mitgefixt — eigene Aenderung an Bestandscode, gehoert in einen eigenen Commit mit
+eigenem Test.
+
 ---
 
 ## Detailprotokoll
