@@ -2010,6 +2010,139 @@ Ellipse ECO laut Report-Deskriptor liefert."
 
 ---
 
+## Task 8a: Längenprüfungen an den Deskriptor angleichen
+
+Nachgetragen aus Task 4, Step 7. Der Deskriptor nennt für jeden Report eine Sollgröße; zwei
+`parse_*_report`-Funktionen prüfen weniger, als sie anschließend lesen. Dieselbe Fehlerklasse
+wie die vier Defekte aus `8dabc47` — nur diesmal vor dem Schaden gefunden.
+
+**Files:**
+- Modify: `esphome-components/components/ups_hid/protocol_eaton.cpp`
+
+**Interfaces:** keine neuen Signaturen, keine neuen Felder.
+
+- [ ] **Step 1: Sollgrößen erheben**
+
+Run:
+```bash
+cd /home/claude/eaton
+python3 tools/parse-hid-rdesc.py tests/fixtures/eaton-ellipse-eco.rdesc.hex \
+  | awk 'NR>3 && $2=="feature" {b[$1]=($4+$3>b[$1]?$4+$3:b[$1])} END {for (r in b) print r, b[r]/8+1 " Byte mit ID"}' | sort
+```
+Expected: `0x01 4`, `0x06 6` — die beiden Reports dieses Tasks.
+
+- [ ] **Step 2: Report `0x01` — Prüfung auf 4 Byte**
+
+`parse_present_status_report()` prüft `report.data.size() < 3`, liest aber `report.data[3]`
+(`ShutdownImminent`, Offset 16 laut Deskriptor). Bei genau 3 Byte ist das ein Lesezugriff
+hinter dem Puffer. Die Prüfung auf `< 4` setzen und im Kommentar die Herkunft nennen:
+
+```cpp
+  // Report 0x01 fuehrt laut Deskriptor 3 Nutzbytes: 8 Statusbits, Overload,
+  // ShutdownImminent. Mit Report-ID sind das 4 Byte -- data[3] wird gelesen,
+  // also muss die Pruefung 4 verlangen.
+  if (report.data.size() < 4) {
+```
+
+- [ ] **Step 3: Report `0x06` — Prüfung auf 6 Byte**
+
+`RunTimeToEmpty` ist 32 Bit ab Offset 8, der Report also 6 Byte lang. `parse_battery_runtime_report()`
+prüft `< 5`; bei genau 5 Byte fehlt das oberste Laufzeitbyte und der Wert wird still
+abgeschnitten. Die Prüfung auf `< 6` setzen und den bestehenden Rückfallzweig für die
+Kurzform (`size() >= 6`) entsprechend vereinfachen — er kann dann nicht mehr greifen.
+
+Vorsicht: die Ellipse ECO hat die Kurzform bisher nicht gezeigt. Liefert das Gerät nach der
+Änderung keine Laufzeit mehr, war die Annahme falsch; dann zurück auf `< 5` und den
+beobachteten Rohwert hier festhalten.
+
+- [ ] **Step 4: Tests laufen lassen**
+
+Run: `./tests/hid_coverage_test.sh && ./tests/static_init_no_logging_test.sh`
+Expected: keine neuen Meldungen
+
+- [ ] **Step 5: Am Gerät prüfen**
+
+Run: `./build.sh run eaton-ellipse-eco.yaml`, danach `upsc eaton@192.168.4.187 battery.runtime`
+und `upsc eaton@192.168.4.187 ups.status`
+Expected: unveränderte Werte gegenüber vorher — dieser Task korrigiert Prüfungen, keine Werte.
+
+- [ ] **Step 6: Committen**
+
+```bash
+cd /home/claude/eaton/esphome-components
+git add components/ups_hid/protocol_eaton.cpp
+git commit -m "fix(ups-hid): laengenpruefungen der eaton-reports an den deskriptor angleichen
+
+Report 0x01 wurde mit drei Byte akzeptiert, obwohl der Parser das vierte liest.
+Report 0x06 fuehrt 32 Bit Laufzeit und ist damit sechs Byte lang."
+```
+
+---
+
+## Task 8b: Report `0x22` zurücklesen
+
+Nachgetragen aus Task 4, Step 6 (Befund 5). `RemainingCapacityLimitSetting` ist heute reiner
+Schreibpfad: `set_remaining_capacity_limit()` schreibt Report `0x22`, gelesen wird die
+Schwelle aber aus Report `0x08`. Solange beide denselben Wert führen, fällt das nicht auf —
+weichen sie ab, zeigt das Bedienelement etwas anderes, als es geschrieben hat.
+
+**Vorbedingung:** Report `0x22` antwortet am Gerät. Tut er es nicht, diesen Task abbrechen und
+die Tabellenzeile mit der Begründung `Report 0x22 antwortet nicht, nur Schreibpfad` auf
+`ausgelassen` setzen.
+
+**Files:**
+- Modify: `esphome-components/components/ups_hid/protocol_eaton.h`, `protocol_eaton.cpp`
+- Modify: `tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv`
+
+- [ ] **Step 1: Am Gerät nachsehen, ob `0x22` antwortet**
+
+Vor jeder Codeänderung: im Log von `./build.sh run eaton-ellipse-eco.yaml` nach
+`READ SUCCESS: Report 0x22` suchen, nachdem das Bedienelement einmal betätigt wurde.
+Antwortet der Report nicht, greift die Vorbedingung.
+
+- [ ] **Step 2: Lesezweig ergänzen**
+
+In `read_data()` neben dem Zweig für `BATTERY_CAPACITY_REPORT_ID`:
+
+```cpp
+  // Die Ellipse ECO fuehrt die Abschaltschwelle in zwei Reports: 0x08 liest sie,
+  // 0x22 schreibt sie. Beide lesen und bei Abweichung warnen, statt dem
+  // Bedienelement einen Wert zu zeigen, den das Geraet nicht haelt.
+  HidReport capacity_limit_setting_report;
+  if (read_hid_report(CAPACITY_LIMIT_SETTING_REPORT_ID, capacity_limit_setting_report)) {
+    parse_capacity_limit_setting_report(capacity_limit_setting_report, data);
+  }
+```
+
+Der Parser prüft `size() < 2` (Deskriptor: 8 Bit, also 2 Byte mit ID), vergleicht mit
+`data.battery.charge_low` und loggt eine Warnung bei Abweichung.
+
+- [ ] **Step 3: Tabellenzeile anpassen**
+
+Die Begründung der Zeile `UPS.PowerSummary.RemainingCapacityLimitSetting` auf den neuen
+Stand bringen — der Schreibpfad ist dann keiner mehr allein.
+
+- [ ] **Step 4: Tests und Gerät**
+
+Run: `./tests/hid_coverage_test.sh`
+Expected: die Meldung `Report 0x22 wird in protocol_eaton.cpp nicht gelesen` ist weg
+
+Run: `./build.sh run eaton-ellipse-eco.yaml`, Schwelle im Bedienelement ändern, Log prüfen.
+Expected: keine Abweichungswarnung, `battery.charge.low` folgt der Änderung.
+
+- [ ] **Step 5: Committen**
+
+```bash
+cd /home/claude/eaton/esphome-components
+git add components/ups_hid/protocol_eaton.h components/ups_hid/protocol_eaton.cpp
+git commit -m "feat(ups-hid): abschaltschwelle aus report 0x22 zuruecklesen"
+cd /home/claude/eaton
+git add tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv
+git commit -m "test: report 0x22 als gelesen eintragen"
+```
+
+---
+
 ## Task 9: Abschluss
 
 **Files:**
