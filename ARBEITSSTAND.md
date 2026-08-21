@@ -436,6 +436,35 @@ Heap, Eigentum unter `portMUX` entscheiden, Transfer bei Zeitueberschreitung nic
 Nicht hier mitgefixt — eigene Aenderung an Bestandscode, gehoert in einen eigenen Commit mit
 eigenem Test.
 
+**Sechster Upstream-Befund, Ursache ungeklaert:** `nut_server` trennt anmeldende Clients
+gelegentlich unerklaert. Gemessen ueber zwei getrennte Messreihen zu je sechs Laeufen: 4 von 6
+Anmeldeversuchen endeten mit zurueckgesetzter Verbindung, waehrend das Geraet gesund war und
+25 korrekte Variablen lieferte (`ups.status "OL"`, `ups.load` aenderte sich zwischen den
+Laeufen — also Live-Daten, keine eingefrorene Kopie). Zwei naheliegende Erklaerungen sind am
+Quelltext widerlegt, nicht nur vermutet:
+
+1. **Keine Slot-Erschoepfung.** Ist die Client-Tabelle voll, sendet `nut_server.cpp:216-220`
+   die lesbare Meldung `ERR MAX-CLIENTS ...` und schliesst erst danach — ein voller Server
+   saehe wie eine Fehlermeldung aus, nicht wie ein Verbindungsabbruch. Die fehlgeschlagenen
+   Laeufe bekamen auf `USERNAME` ein `OK` zurueck, hielten also einen Slot.
+2. **Kein abgelehntes Passwort.** `nut_server.cpp:631-655` zaehlt bei falschem Passwort nur
+   `login_attempts` hoch und antwortet `ERR ACCESS-DENIED`; getrennt wird erst beim dritten
+   Fehlversuch, und der Zaehler steht bei Verbindungsaufbau auf 0 (Zeile 206).
+
+Die tatsaechliche Ursache ist **nicht ermittelt**. Ebenfalls nicht ermittelt — weder belegt noch
+ausgeschlossen — ist, ob wiederholte Verbindungen von diesem Arbeitsplatz zu einem USB-Ausfall
+der USV beigetragen haben, den der Mensch durch Neustecken beheben musste. Die beiden
+widerlegten Erklaerungen stehen hier absichtlich mit, damit niemand sie erneut durchprobiert.
+`tools/nut-vars.py` begegnet dem Symptom nur mit einem Neuversuch, ohne es zu erklaeren.
+
+**Siebter Upstream-Befund, reiner Dokumentationsfehler:** Die beiden READMEs der Komponente
+widersprechen sich bei der Client-Obergrenze. `esphome-components/README.md` nennt „Up to 4
+simultaneous monitoring connections", `esphome-components/components/nut_server/README.md`
+nennt bis zu 10, konfigurierbar. Der Code entscheidet: `__init__.py:34` erlaubt `1..10` mit
+Default `4`, `nut_server.h:33` setzt `DEFAULT_MAX_CLIENTS = 4`. Richtig ist also „bis zu 10,
+konfigurierbar, Default 4" — das Top-Level-README untertreibt. Keine Laufzeitwirkung, nur ein
+Dokumentationsfehler; nicht hier behoben, die Komponentenquellen liegen in einem eigenen Repo.
+
 ---
 
 ## Nachtrag 2026-08-21: HID-Deckungsabgleich
