@@ -361,7 +361,7 @@ Aus derselben Logsitzung die Zeilen `HID report descriptor: N bytes` und alle `R
 | Ausgabe | Bedeutung |
 |---|---|
 | `GET_DESCRIPTOR(0x22) submit failed: …` | Die Anfrage ging gar nicht erst raus — Zustandsproblem im Host-Stack |
-| `GET_DESCRIPTOR(0x22) failed: usb_transfer_status=N` | Das Gerät hat geantwortet, aber ablehnend. `N=3` ist STALL: die USV unterstützt die Abfrage am Interface nicht |
+| `GET_DESCRIPTOR(0x22) failed: usb_transfer_status=N` | Das Gerät hat geantwortet, aber nicht wie erhofft. Werte aus `usb_types_stack.h`: `0`=COMPLETED, `1`=ERROR, `2`=TIMED_OUT, `3`=CANCELED, **`4`=STALL**, `5`=OVERFLOW, `6`=SKIPPED, `7`=NO_DEVICE. `4` heißt: die USV lehnt GET_DESCRIPTOR(0x22) am Interface ab |
 | `GET_DESCRIPTOR(0x22) timed out after 1000 ms` | Keine Antwort binnen einer Sekunde |
 
 Der Rückfall (USV kurz an einen Linux-Host, `/sys/kernel/debug/hid/*/rdesc`) ist laut Spec eine neue Entscheidung, keine automatische Fortsetzung.
