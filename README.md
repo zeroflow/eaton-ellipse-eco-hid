@@ -4,18 +4,21 @@ ESPHome-Firmware, die eine Eaton Ellipse ECO 1200 USV per USB-HID ausliest und i
 über einen eingebetteten NUT-Server (Network UPS Tools) im Netzwerk bereitstellt. Zielhardware
 ist ein Waveshare ESP32-S3-ETH mit PoE, das die USV per USB-Host-Anschluss abfragt.
 
-## Externe Komponente beschafft
+## Externe Komponente
 
-Die USB-HID- und NUT-Server-Logik liegt in einer separaten, nicht getrackten Komponente. Sie
-muss vor jedem Build daneben geklont werden:
+Die ESPHome-Komponenten `ups_hid` und `nut_server` sind nicht Teil dieses Repos und werden
+nach `esphome-components/` erwartet:
 
 ```bash
 git clone https://github.com/bullshit/esphome-components esphome-components
-git -C esphome-components checkout fix/platform-guards-and-socket-namespace
 ```
 
-Der Branch `fix/platform-guards-and-socket-namespace` wird zwingend benötigt — er enthält die
-Build-Fixes für ESPHome 2026.8.0, ohne die die Konfiguration nicht kompiliert.
+Zusätzlich werden Build-Fixes benötigt, ohne die ESPHome 2026.8.0 nicht durchkompiliert
+(fehlende Plattform-Guards, eine Namensraumkollision im NUT-Server, entfernte Entity-Setter).
+Sie liegen auf dem Branch `fix/platform-guards-and-socket-namespace` und sind noch **nicht**
+upstream gemerged — dieser Branch existiert derzeit ausschließlich im lokalen Klon dieses
+Rechners. Was er im Einzelnen behebt, steht im Implementierungsplan unter
+`docs/superpowers/plans/2026-08-21-eaton-nut-ups-esp32s3-eth.md`, Abschnitt „Ausgangsbefund".
 
 ## Secrets einrichten
 
