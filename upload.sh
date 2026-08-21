@@ -11,9 +11,13 @@
 #      Einziger Beleg: build_time_str des Builds == "compiled on ..." im Boot-Banner.
 #      Diese Pruefung macht das Skript und setzt den Exitcode danach.
 #
-#   2. "run" haengt danach im Log-Tail. In frueheren Laeufen sind dabei mehrfach
-#      verwaiste "esphome logs"-Prozesse zurueckgeblieben. Dieses Skript liest das
-#      Log mit fester Zeitschranke und beendet sich.
+#   2. "run" haengt danach im Log-Tail. Dieses Skript liest das Log mit fester
+#      Zeitschranke und beendet sich. Die Zeitschranke allein reichte nicht: sie
+#      beendete nur den Docker-Client, nicht den Container. Der hielt stdout
+#      offen, ein nachgeschaltetes tail/tee sah nie EOF -- der Aufruf blieb
+#      haengen, obwohl dieses Skript fertig war. Das Abraeumen macht inzwischen
+#      build.sh selbst (siehe dort, "Container benennen und beim Beenden
+#      abraeumen"), geprueft von tests/build_sh_no_orphan_test.sh.
 #
 # Aufruf:
 #   ./upload.sh                        eaton-ellipse-eco.yaml flashen und pruefen

@@ -70,4 +70,28 @@ if [[ -t 1 ]]; then
   docker_args+=( -t )
 fi
 
-exec docker run "${docker_args[@]}" "$IMAGE" "$cmd" ${yaml:+"$yaml"} "$@"
+# Container benennen und beim Beenden abraeumen.
+#
+# Warum nicht "exec docker run": bekommt der Docker-Client SIGTERM -- etwa durch
+# das timeout(1) in upload.sh --, stirbt der Client, waehrend der Container
+# weiterlaeuft. Er hat stdout geerbt, ein nachgeschaltetes tail/tee sieht deshalb
+# nie EOF und wartet endlos. Genau so sind hier mehrere "esphome logs"-Container
+# haengengeblieben, einer davon ueber drei Stunden.
+#
+# Deshalb: fester Name, Start im Hintergrund und "wait". Nur so kann die Shell
+# den Signal-Handler sofort ausfuehren -- bei einem Vordergrundkommando wuerde
+# bash den Trap bis zu dessen Ende aufschieben, also genau bis zum Haenger.
+container="esphome-${cmd}-$$"
+docker_args+=( --name "$container" )
+
+cleanup() {
+  docker rm -f "$container" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT INT TERM
+
+docker run "${docker_args[@]}" "$IMAGE" "$cmd" ${yaml:+"$yaml"} "$@" &
+docker_pid=$!
+
+status=0
+wait "$docker_pid" || status=$?
+exit "$status"
