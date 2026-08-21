@@ -40,7 +40,7 @@ Erhebung: `LIST VAR eaton` gegen `192.168.4.187:3493`, Firmware `build_time_str
 | Variable | ESP32 | Anmerkung |
 |---|---|---|
 | `input.voltage` | 230.0 | `usbhid-ups` exportiert für dieses Modell keine Eingangsspannung |
-| `input.frequency` | 50.0 | dito |
+| `input.frequency` | 50.0 | dito. Nachtrag: laut Deskriptor ist das kein Messwert, sondern `UPS.Flow.ConfigFrequency` — die Nennfrequenz, die `usbhid-ups` als `output.frequency.nominal` führt |
 
 ---
 
@@ -56,17 +56,30 @@ output.frequency.nominal          ups.power.nominal
 ups.realpower
 ```
 
-Die PowerShare-Ausgänge der Ellipse ECO haben in `data_power.h` / `data_config.h` keine
-Entsprechung — es gibt kein Outlet-Konzept. Eine Abbildung bräuchte eine neue Struktur im
-Datenmodell plus die zugehörigen HID-Reports.
+> **Nachtrag aus dem Deskriptor-Abgleich.** Die Begründungen in diesem Abschnitt sind zum
+> Teil widerlegt, seit der Report-Deskriptor des Geräts vorliegt. Der Abschnitt bleibt als
+> Aufnahme des damaligen Stands stehen; maßgeblich ist [Deskriptor-Abgleich](#deskriptor-abgleich)
+> weiter unten.
 
-`ups.realpower` (Momentanwirkleistung) ist ebenfalls nicht vorgesehen; `data_power.h:24`
-kennt nur `realpower_nominal`. `ups.power.nominal` hätte mit `apparent_power_nominal` ein
-Feld, das aber vom Eaton-Protokoll nicht befüllt wird — der zuständige Lesezweig
-(`REALPOWER_NOMINAL_REPORT_ID`) ist in `protocol_eaton.cpp` auskommentiert.
+Die PowerShare-Ausgänge der Ellipse ECO haben in `data_power.h` / `data_config.h` keine
+Entsprechung — es gibt kein Outlet-Konzept. ~~Eine Abbildung bräuchte eine neue Struktur im
+Datenmodell plus die zugehörigen HID-Reports.~~ Die Reports sind da: der Deskriptor
+deklariert 21 Outlet-Usages in den Reports `0x02`, `0x0B`, `0x0C`, `0x0F`, `0x11`, `0x16`
+und `0x19`, darunter `OutletID`, `FlowID`, `ConfigApparentPower`, `PresentStatus.Present` /
+`.Switchable` / `.SwitchOnOff` und `ECOControl`. Es fehlt allein die Struktur in `ups_hid`.
+
+`ups.realpower` (Momentanwirkleistung) ist nicht vorgesehen; `data_power.h:24` kennt nur
+`realpower_nominal`. `ups.power.nominal` hätte mit `apparent_power_nominal` ein Feld, das
+aber vom Eaton-Protokoll nicht befüllt wird — ~~der zuständige Lesezweig
+(`REALPOWER_NOMINAL_REPORT_ID`) ist in `protocol_eaton.cpp` auskommentiert.~~ der
+auskommentierte Lesezweig liest `ConfigActivePower`, und die deklariert der Deskriptor gar
+nicht. Die Scheinleistung steht in `UPS.Flow.ConfigApparentPower`, Report `0x0D`, Byte 1–2 —
+einem Report, den `read_frequency_data()` bereits liest, ohne diese Bytes auszuwerten.
 
 `output.frequency.nominal` fehlt im Datenmodell; `power.frequency` ist ausdrücklich die
-*Eingangs*frequenz (`data_power.h:16`).
+*Eingangs*frequenz (`data_power.h:16`). Der Deskriptor zeigt allerdings, dass der Wert, den
+der ESP32 heute als `input.frequency` meldet, genau diese Nennfrequenz ist: `UPS.Flow.ConfigFrequency`
+aus Byte 3 desselben Reports `0x0D`.
 
 ### Bewusst nicht exportiert (3)
 
@@ -134,6 +147,115 @@ Zwei Nebenbefunde dabei:
   Die Entities zeigten nur, was zuletzt geschrieben wurde, nie den Gerätewert.
 - Der Sensortyp `battery_charge_low` stand in `sensor.py`, hatte aber keinen Zweig in
   `update_sensors()`. Der Sensor blieb dauerhaft auf `NA`.
+
+---
+
+## Deskriptor-Abgleich
+
+Bis hierher war der Abgleich eine Gegenüberstellung zweier Ausgaben: was `usbhid-ups`
+meldet und was der ESP32 meldet. Was das Gerät *hergibt*, stand in keiner der beiden
+Listen. Seit Task 1 liegt der Report-Deskriptor der Ellipse ECO eingecheckt vor —
+909 Byte, mit `tools/collect-hid-rdesc.sh` am Linux-Rechner erhoben, abgelegt als
+`tests/fixtures/eaton-ellipse-eco.rdesc.hex`. `tools/parse-hid-rdesc.py` löst ihn zu
+**94 Usages** auf, alle mit Namen.
+
+Daraus entsteht `tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv`: eine Zeile je
+deklarierter Usage, verfolgt bis in den NUT-Server und die ESPHome-Entities.
+`tests/hid_coverage_test.sh` prüft sie gegen den Quellcode — in beide Richtungen, also
+auch, ob jeder Whitelist-Eintrag und jede in `eaton-ellipse-eco.yaml` instanziierte
+Entity ihre Zeile hat.
+
+| | Anzahl |
+|---|---|
+| Usages im Deskriptor | 94 |
+| Zeilen der Deckungstabelle | 114 |
+| davon `exportiert` | 29 |
+| davon `offen` | 55 |
+| davon `ausgelassen` | 30 |
+
+Die 20 Zeilen über die 94 Usages hinaus sind zweierlei: Werte ohne Usage (`hid_usage`
+`-`) — die Konstante `device.type`, die USB-IDs aus dem Device-Deskriptor, der
+Protokollname und die sieben Whitelist-Einträge, für die der Deskriptor nichts
+deklariert — und zusätzliche Ausgabeflächen derselben Usage, etwa `device.mfr` neben
+`ups.mfr` aus `iManufacturer`.
+
+### Reportgrößen: Deskriptor gegen `protocol_eaton.cpp`
+
+Der Deskriptor nennt für jedes Feld Report-ID, Bitbreite und Bitoffset. Gegen die
+Längenprüfungen und Byte-Indizes der `parse_*_report`-Funktionen gehalten, ergibt das
+sechs Abweichungen. Die ersten beiden betreffen laufenden Code, die übrigen den
+Kommentarblock in `protocol_eaton.h:68-147`, aus dem die Byte-Indizes stammen — er ist
+aus dem NUT-Debuglog eines *anderen* Eaton-Modells übernommen.
+
+| Report | Deskriptor | Code | Befund |
+|---|---|---|---|
+| `0x01` | 4 Byte (ID + ACPresent…NeedReplacement als 8 Bits, Overload, ShutdownImminent) | `parse_present_status_report()` prüft `size() < 3`, liest aber `data[3]` | **Lesezugriff hinter dem Puffer**, sobald das Gerät genau 3 Byte liefert. Die Prüfung muss `< 4` heißen |
+| `0x06` | 6 Byte (RemainingCapacity 8 Bit, RunTimeToEmpty 32 Bit) | `parse_battery_runtime_report()` prüft `size() < 5` | Bei genau 5 Byte fehlt das oberste Laufzeitbyte, der Wert wird still abgeschnitten. Die Prüfung sollte 6 verlangen |
+| `0x03` | 6 Byte mit fünf Statusbytes | Parser prüft `size() < 3` und wertet zwei aus | `Inverter.InternalFailure`, `Output.ShortCircuit` und `Rectifier.DCBusUnbalanced` bleiben ungelesen; der Kommentar kennt sie nicht |
+| `0x07` | 2 Byte, `PercentLoad` an Offset 0 | liest `data[1]` | Der Code trifft den Deskriptor, sein eigener Kommentar nicht: der nennt sieben Felder und `PercentLoad` an Offset 40 |
+| `0x0C` | 6 Byte (Switchable, CapacityGranularity1, CapacityMode, DesignCapacity, FullChargeCapacity) | wird nicht gelesen; `parse_battery_static_capacity_report()` ist deklariert, aber nirgends definiert | Der Kommentar nennt 7 Byte mit einem zusätzlichen `ConverterType` an Offset 8 — ab dort sind alle Offsets um ein Byte zu groß |
+| `0x02` | 5 Byte, je Ausgang `Present` und `SwitchOnOff` | wird nicht gelesen | Der Kommentar nennt 2 Byte mit `SwitchOnOff` an Offset 0 und 8 |
+
+Zwei weitere Beobachtungen zum selben Kommentarblock: Er führt Reports und Felder auf,
+die die Ellipse ECO nicht deklariert (`0xfd` `UPS.System.USB.Mode`, `iReferenceNumber`,
+`ConverterType`, `OverallAlarm.Code`, `PowerSummary.Mode`/`.Status`), und er verschweigt
+fünf Reports, die sie deklariert: `0x0B`, `0x0D`, `0x0F`, `0x11`, `0x16`.
+
+Die Prüfungen der übrigen gelesenen Reports decken sich mit dem Deskriptor: `0x08`,
+`0x09`, `0x0A`, `0x0D`, `0x0E`, `0x10`, `0x12`, `0x13`, `0x14`, `0x1F`. Bei `0x0E` und
+`0x10` ist das das Ergebnis der beiden Korrekturen aus dem Abschnitt oben.
+
+### Befundliste
+
+**Was `tests/hid_coverage_test.sh` meldet** — fünf Meldungen, alle auf fehlenden Code
+zeigend, nach Aufwand geordnet:
+
+1. `Report 0x0D wird in protocol_eaton.cpp nicht gelesen` — er *wird* gelesen, aber in
+   `read_frequency_data()` über das Zahlenliteral `0x0d` statt über eine benannte
+   Konstante. Eine Konstante im Block `protocol_eaton.h:52-66` behebt es.
+2. `'sensor:output_voltage_nominal' ist in eaton-ellipse-eco.yaml nicht instanziiert` —
+   der Wert steht seit Report `0x12` bereit und geht als `output.voltage.nominal` an NUT,
+   nur die Entity fehlt.
+3. `'text_sensor:battery_status' ist in eaton-ellipse-eco.yaml nicht instanziiert` —
+   `battery.status` wird aus Report `0x01` gesetzt.
+4. `'number:start' ist in eaton-ellipse-eco.yaml nicht instanziiert` — `NUMBER_TYPES`
+   kennt den Typ, die YAML instanziiert nur `shutdown`.
+5. `Report 0x22 wird in protocol_eaton.cpp nicht gelesen` — `RemainingCapacityLimitSetting`
+   ist reiner Schreibpfad. `number:battery_charge_low` zeigt deshalb den Wert aus Report
+   `0x08`, nicht den der Schreibstelle.
+
+**Was als `offen` in der Tabelle steht** — 55 Zeilen, gruppiert:
+
+| Gruppe | Zeilen | Reports | Warum offen |
+|---|---|---|---|
+| Outlets | 17 | `0x02`, `0x0B`, `0x0C`, `0x0F`, `0x11`, `0x16`, `0x19` | Report-IDs vorhanden, Outlet-Struktur im Datenmodell fehlt. Laut Spec nicht im Umfang |
+| Ereignisspeicher | 10 | `0x17`, `0x18` | `UpsData` hat keine Ereignisliste |
+| `PresentStatus`-Bits | 10 | `0x01` | Vier Bits werden gelesen und in kein Feld übernommen, vier landen nur als Textsuffix in `battery.status`/`power.status`, `binary_sensor` `charging` und `on_battery` haben keinen funktionierenden Zweig in `update_sensors()` |
+| Fluss- und Gerätekennungen | 5 | `0x0B` | `ups_hid` kennt keine Flow-Struktur; NUT hat dafür keine Variable |
+| Statusbytes des Ladegeräts und Wandlers | 5 | `0x03` | Report wird gelesen, nur zwei von fünf Bytes ausgewertet, und auch die nur ins Log |
+| Kapazitätsfelder der PowerSummary | 4 | `0x0C` | Report wird nicht gelesen |
+| `ups.power.nominal` | 1 | `0x0D` | Report wird für die Frequenz gelesen, Byte 1–2 bleiben unausgewertet |
+| `number:start` | 1 | `0x0A` | Entity fehlt in der YAML |
+| `Country` | 1 | `0x15` | Kein Feld in `UpsData`, keine NUT-Variable |
+| Summer der Batterie | 1 | `0x20` | Zweiter Summer-Report neben `0x1F`; wird nicht gelesen |
+
+**Was als `ausgelassen` in der Tabelle steht** — 30 Zeilen: 21 Doppeldeklarationen
+(dieselbe Usage einmal als Feature-, einmal als Input-Report; `read_hid_report()` nimmt
+den Input-Report nur als Rückfallebene), sieben Whitelist-Einträge, die der Deskriptor
+nicht deklariert (`battery.voltage`, `battery.voltage.nominal`, `battery.runtime.low`,
+`battery.mfr.date`, `input.voltage.nominal`, `input.sensitivity`,
+`ups.realpower.nominal`), sowie `ups.timer.shutdown` und `ups.timer.start`.
+
+Zu den Timern ein Nachtrag zum Abschnitt „Bewusst nicht exportiert" weiter oben: die
+Ableitung `-delay_shutdown` steht in `read_missing_dynamic_values()`, und diese Funktion
+ruft das Eaton-Protokoll nirgends auf — der Code ist tot. Dasselbe gilt für
+`read_timer_data()`, das vollständig auskommentiert ist.
+
+Nicht in der Tabelle, aber beim Lesen der Quellen aufgefallen: `binary_sensor` `on_battery`
+kann nie `true` werden. Der Zweig in `update_sensors()` greift nur bei gültiger
+Eingangsspannung und setzt dort `false`; fehlt die Spannung, greift kein Zweig und der
+Anfangswert `false` bleibt stehen. `charging` hat überhaupt keinen Zweig. `ups.status`
+ist davon nicht betroffen — der NUT-Server bildet `OB` und `CHRG` über eigene Prädikate.
 
 ---
 
