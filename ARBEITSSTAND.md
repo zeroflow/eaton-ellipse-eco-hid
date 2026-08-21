@@ -81,6 +81,7 @@ identisch.
 | `secrets.yaml.example` | Vorlage mit allen 11 benötigten Schlüsseln. |
 | `README.md` | Einstieg inkl. Beschaffung der externen Komponente. |
 | `tests/build_sh_test.sh` | 8 Assertions gegen `build.sh`. |
+| `tests/static_init_no_logging_test.sh` | Verhindert `ESP_LOG*` auf dem Pfad der statischen Initialisierung. |
 | `tests/validate_configs.sh` | Validiert beide YAMLs. |
 | `docs/hardware-esp32s3-eth-usb.md` | Verkabelung, Messreihenfolge, Flash-Vorgang, erwartete Logausgabe. |
 | `docs/superpowers/specs/`, `docs/superpowers/plans/` | Spec und Implementierungsplan. |
@@ -118,19 +119,21 @@ Läuft unter `192.168.4.187`, per OTA aktualisierbar. Am Gerät verifiziert:
 [C][esp32_rmt_led_strip]:  Pin 21 · Channel colors GRB · 1 LED
 [C][ups_status_led]:       Enabled · 80 % · Nachtmodus 22:00–07:00 @ 30 %
 [C][nut_server]:           Port 3493 · UPS Name eaton · Authentication Enabled
-[C][ups_hid]:              Status Disconnected · 12 Sensoren, 4 Binary, 8 Text
+[C][ups_hid]:              Status Connected · 0x0463:0xFFFF · 12 Sensoren, 4 Binary, 8 Text
+[I][ups_hid.eaton_hid]:    Eaton HID protocol detected via report 0x06 (6 bytes)
 ```
 
-LED leuchtet blau = Muster `OFFLINE`, korrekt für „keine USV angeschlossen".
+Die Ellipse ECO 1200 haengt am OTG-Adapter und wird ausgelesen: Input 230,0 V · 50,0 Hz ·
+Batterie 100 % · Laufzeit 50 min · Last 6–7 % · `Online`. Der NUT-Server liefert 11 Variablen.
 
 Firmware: `.esphome/build/eaton-ellipse-eco/build/firmware.factory.bin` (Erstflash, Offset `0x0`)
-bzw. `firmware.ota.bin`. Build: RAM 21,0 %, Flash 10,9 % von 16 MB.
+bzw. `firmware.ota.bin`. Build: RAM 21,2 %, Flash 12,1 % von 8 MB App-Partition.
 
 ---
 
 ## Commits
 
-### Projekt-Repo (`claude/eaton-nut-ups-bridge`, 17 Commits)
+### Projekt-Repo (`claude/eaton-nut-ups-bridge`, 19 Commits)
 
 ```
 700ff84  chore: ausgangszustand
@@ -150,9 +153,14 @@ c50759b  fix(docs): README auf tatsächlichen Stand korrigieren
 609c3a9  docs: bring-up-reihenfolge korrigieren
 e08e7a5  feat: onboard-ws2812 als ups-status-led aktivieren
 4cd2050  fix: log-level auf DEBUG, damit dump_config ueberhaupt erscheint
+1f40172  docs: arbeitsstand dokumentieren
+6b099d9  docs: upstream-pr-abgleich und eaton-protokoll dokumentieren
+35366a9  test: logging in statischer initialisierung verhindern
 ```
 
-### Komponenten-Repo (`fix/platform-guards-and-socket-namespace`, 6 Commits, **nicht gepusht**)
+Dazu der Commit, der dieses Dokument auf den Stand nach Task 6 bringt.
+
+### Komponenten-Repo (`fix/platform-guards-and-socket-namespace`, 7 Commits, **nicht gepusht**)
 
 ```
 c98f397  fix(ups-hid): guard platform files with USE_* macros
@@ -161,6 +169,7 @@ c98f397  fix(ups-hid): guard platform files with USE_* macros
 137740c  fix(nut-server): never log the PASSWORD command's argument
 6493b38  fix(ups_hid): register protocols so they survive linking  (Upstream-PR #31, cherry-pick)
 74ebc11  feat(ups-hid): Eaton/MGE-Protokoll fuer Vendor 0x0463 uebernehmen
+a14721f  fix(ups-hid): never log while registering the Eaton protocol
 ```
 
 ---
@@ -254,19 +263,114 @@ counter`, kein Rollback), Ethernet und NUT-Server laufen, `ups_hid` wartet auf d
 
 ---
 
+## Nachtrag 2026-08-21: Task 6 abgeschlossen — fuenfte Fehlerklasse
+
+Die USV lief, das Protokoll wurde nicht erkannt:
+
+```
+[D][ups_hid.factory:099]  Trying 0 fallback protocols for vendor 0x0463
+[W][ups_hid.factory:114]  No suitable protocol found for vendor 0x0463
+```
+
+Das sah nach dem Linker-Befund aus PR #31 aus, der laut Abschnitt oben bereits behoben und
+per OTA ausgeliefert war. Er war es auch — nur lief die Korrektur gar nicht auf dem Geraet.
+
+### Der eigentliche Defekt
+
+`protocol_eaton.cpp` registrierte sich ueber einen handgeschriebenen Registrar, dessen
+Konstruktor **loggt**:
+
+```cpp
+static EatonProtocolRegistration eaton_protocol_registration;   // laeuft vor main()
+  -> ESP_LOGI("ups_hid.factory", "Registering Eaton protocol");
+```
+
+`esp_log_printf_()` (`esphome/core/log.cpp:34`) dereferenziert `logger::global_logger`
+ungeprueft; die Null-Pruefung steht in `#ifdef ESPHOME_DEBUG`, und `ESPHOME_DEBUG` ist in
+`core/defines.h` von Release-Builds nicht definiert — nachgesehen, nicht vermutet. Statische
+Initialisierung laeuft vor `App.setup()`, der Logger existiert dort noch nicht. Das Geraet
+stirbt beim Boot, bevor Logger und Ethernet stehen.
+
+Es ist exakt die Falle, die `6493b38` an allen anderen Stellen entschaerft und im Quelltext
+kommentiert hatte. `74ebc11` hat sie mit dem uebernommenen Fremd-Protokoll wieder hereingeholt —
+die drei Makro-Registrare (`REGISTER_UPS_PROTOCOL_FOR_VENDOR`) loggen nicht, der Eaton-Registrar
+war der einzige Ausreisser.
+
+Behoben in `a14721f` durch Verwendung desselben Makros. Nebeneffekt: Name und Beschreibung decken
+sich jetzt mit `register_builtin_protocols()`, sodass die Dedup in `register_protocol_for_vendor()`
+greift — der Name `"eaton"` haette sonst zwei Eintraege fuer `0x0463` erzeugt.
+
+### Warum das unsichtbar war — und der Pruefschritt daraus
+
+`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y` (aus `sdkconfig.eaton-ellipse-eco`). Ein Image, das
+vor `esp_ota_mark_app_valid_cancel_rollback()` stirbt, wird vom Bootloader auf den vorigen Slot
+zurueckgenommen — **und `esphome upload` meldet trotzdem `OTA successful`.** Der Absturz selbst
+ist per Netz-Log nicht zu sehen, weil er vor dem Logger passiert.
+
+Das Geraet lief deshalb weiter auf dem 11:44-Build, also dem Stand *vor* `6493b38`, dessen
+Registries wegen des Linker-Fehlers leer sind. Daher `Trying 0 fallback protocols`.
+
+**Nach jedem OTA gegenpruefen:**
+
+```
+[I][app:151]: ESPHome version 2026.8.0 compiled on <zeit>   # aus dem Boot-Banner
+INFO Build Info: ... build_time_str=<zeit>                   # aus dem compile-Lauf
+```
+
+Stimmen die beiden nicht ueberein, hat ein stiller Rollback stattgefunden. Ein zweiter,
+unabhaengiger Indikator sind die Zeilennummern im Log: `[ups_hid:043]` gegen `[ups_hid:044]`
+unterscheidet die beiden Staende zuverlaessig, weil `6493b38` eine Zeile eingefuegt hat.
+
+Diese Gegenpruefung fehlte, weshalb der Abschnitt „Vierte Fehlerklasse" oben den Rollback fuer
+einen Erfolg hielt („Das Image liegt per OTA auf dem Geraet"). Der `firmware.elf`-Beleg dort war
+korrekt — das Image enthielt alle vier Protokolle. Es lief nur nie.
+
+### Regressionsschutz
+
+`tests/static_init_no_logging_test.sh` (`35366a9`) findet `ESP_LOG*` in Konstruktoren von Typen
+mit statischer Speicherdauer. Vor dem Fix rot auf genau `protocol_eaton.cpp:1472`, danach gruen.
+Reine Hilfsklassen in anonymen Namensraeumen sind ausgenommen — ihre Methoden laufen erst zur
+Laufzeit; die erste, groebere Fassung meldete sonst APCs `ApcReportParser` mit.
+
+### Ergebnis am Geraet
+
+```
+[I][ups_hid.factory:148]  Protocol registry: 3 vendor-specific, 1 fallback
+[D][ups_hid.factory:157]  Found 1 vendor-specific protocols for 0x0463
+[I][ups_hid.eaton_hid:062] Eaton HID protocol detected via report 0x06 (6 bytes)
+[I][ups_hid.factory:166]  Successfully created protocol 'Eaton HID Protocol' for vendor 0x0463
+```
+
+`upsc`-Gegenprobe am NUT-Server (11 Variablen):
+
+```
+ups.status "OL"            battery.charge "100"      battery.runtime "3000"
+input.voltage "230.0"      input.frequency "50.0"    ups.load "7"
+input.transfer.low "184.0" input.transfer.high "264.0"
+output.voltage.nominal "230.0"
+ups.mfr "Unknown"          ups.model "Unknown UPS"
+```
+
+---
+
 ## Offen
 
-### Task 6 — Inbetriebnahme mit USV
-USV per OTG-Adapter anstecken. Erwartet im Log:
-`[I][ups_hid.factory]: Successfully created fallback protocol 'Generic HID Protocol' for vendor 0x0463`,
-LED wechselt von blau auf grün.
+### Task 6 — erledigt
+Siehe Nachtrag oben. Die Erwartung „Modell- und Herstellerangabe fehlen" aus Issue #6 hat sich
+an der Ellipse ECO 1200 bestaetigt.
 
-**Erwartung jetzt anders:** Statt des Generic-Fallbacks greift das uebernommene Eaton-Protokoll
-(Prioritaet 100 fuer Vendor `0x0463`). Zu sehen sein muss:
-`[I][ups_hid.factory]: Protocol registry: 3 vendor-specific, 1 fallback`, danach
-`Eaton HID protocol detected via report 0x..`. Welche Felder die Ellipse ECO 1200 tatsaechlich
-liefert, zeigt erst das Geraet — an der ECO 800 fehlten laut Issue #6 Modell- und
-Herstellerangabe.
+### Drei Beobachtungen aus Task 6, nicht angefasst
+
+1. **`ups.mfr` und `ups.model` bleiben `Unknown`.** Im Log:
+   `[W][ups_hid.eaton_hid:291] Device information report too short: 7 bytes`. Dazu
+   `[W][ups_hid.eaton_hid:490] Input voltage report too short: 2 bytes` — der Wert kommt
+   trotzdem korrekt, offenbar aus einem anderen Report.
+2. **Das Protokoll schreibt im Lesepfad.** Bei jedem Poll, also alle 10 s:
+   `[I][ups_hid.eaton_hid:634] Eaton remaining capacity limit successfully set to 30 with
+   report ID 0x22`. Ein Setzvorgang gehoert nicht in `read_data()`; zu klaeren, ob das
+   Absicht der Vorlage war.
+3. **Erster Lesezyklus blockiert lang.** `ups_hid took a long time for an operation (1207 ms),
+   max is 50 ms`, danach rund 140 ms. Unkritisch, aber im Blick behalten.
 
 ### Task 7 — NUT-Variablenabgleich
 `upsc`-Ausgabe des ESP32 gegen die Referenzliste des bestehenden NUT-Servers stellen. Der
