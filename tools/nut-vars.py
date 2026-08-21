@@ -109,7 +109,14 @@ def main():
             except OSError:
                 pass
     finally:
-        sock.close()
+        # Schlucken: sonst kann ein Fehler beim Schliessen (z. B. BrokenPipeError,
+        # wenn der NUT-Server die Verbindung schon zurueckgesetzt hat) die
+        # eigentliche Ursache verdecken, die gerade aus dem try-Block nach oben
+        # propagiert.
+        try:
+            sock.close()
+        except OSError:
+            pass
 
     return 0
 
