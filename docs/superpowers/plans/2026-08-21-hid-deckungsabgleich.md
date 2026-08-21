@@ -10,11 +10,15 @@
 
 **Spec:** `docs/superpowers/specs/2026-08-21-hid-deckungsabgleich-design.md`
 
-> **Status (2026-08-21):** Task 2 und Task 3 sind erledigt. Task 1 ist nach drei gescheiterten
-> Anläufen (zwei Geräteabstürze) vom Menschen geparkt — Details, Ursachenanalyse und die offene
-> Rückfallentscheidung stehen in `ARBEITSSTAND.md`, Abschnitt „HID-Deckungsabgleich". Tasks 4–9
-> sind blockiert, solange `tests/fixtures/eaton-ellipse-eco.rdesc.hex` aus Task 1 fehlt, und
-> wurden nicht dispatched.
+> **Status (2026-08-21, Commit `417f857`):** Tasks 1 bis 4 sind erledigt, Task 5 entfällt.
+> Offen: Tasks 6, 7, 8, 8a, 8b, 9 sowie die nachgetragenen 10, 11, 12.
+> Der Deckungsprüfer ist rot mit fünf Befunden — das ist der Sollzustand, die Befunde sind die
+> Arbeitsliste. Überblick in [`docs/offene-punkte.md`](../../offene-punkte.md).
+>
+> Task 1 wurde **auf anderem Weg** erledigt: der Deskriptor stammt aus
+> `tools/collect-hid-rdesc.sh` am Linux-Rechner, nicht aus `GET_DESCRIPTOR(0x22)` am ESP32.
+> Dieser Weg bleibt ungelöst — drei Anläufe, zwei Geräteabstürze, der zweite nicht aufgeklärt.
+> **Nicht blind wiederholen**; Einzelheiten in `ARBEITSSTAND.md`.
 
 ## Global Constraints
 

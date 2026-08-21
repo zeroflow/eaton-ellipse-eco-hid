@@ -522,6 +522,12 @@ Die Sitzung zum HID-Deckungsabgleich (Tasks 1–3, Rulings, Abschlussreview) hat
 Ledger: `.superpowers/sdd/2026-08-21-hid-deckungsabgleich/progress.md` (ebenfalls gitignored).
 
 
+### Offene Punkte
+
+Was am Deckungsabgleich noch aussteht, steht gesammelt in
+[`docs/offene-punkte.md`](docs/offene-punkte.md) — die fuenf Pruefer-Befunde, die offenen
+Tasks, und was bewusst zurueckgestellt wurde.
+
 ### Erhebung am Linux-Rechner
 
 `tools/collect-hid-rdesc.sh` holt den Deskriptor direkt vom Kernel, ohne Firmware-Aenderung
