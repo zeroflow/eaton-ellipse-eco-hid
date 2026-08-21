@@ -16,40 +16,40 @@ UPS.BatterySystem.Charger.PresentStatus.VoltageTooHigh	0x03	-	-	-	ausgelassen	Do
 UPS.BatterySystem.Charger.PresentStatus.VoltageTooLow	0x03	-	-	-	offen	Ladespannung zu niedrig: parse_voltage_status_report() loggt das Byte nur, UpsData hat kein Feld fuer den Ladezustand
 UPS.BatterySystem.Charger.PresentStatus.VoltageTooLow	0x03	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
 UPS.Flow.ConfigApparentPower	0x0D	power.apparent_power_nominal	ups.power.nominal	-	offen	Report 0x0D wird nur fuer die Frequenz gelesen; die Bytes 1-2 bleiben unausgewertet, apparent_power_nominal wird nie befuellt
-UPS.Flow.ConfigFrequency	0x0D	power.frequency	input.frequency	sensor:frequency	exportiert	Nennfrequenz des Flows; parse_frequency_from_report() liest Byte 3 von Report 0x0D und veroeffentlicht sie als Eingangsfrequenz
+UPS.Flow.ConfigFrequency	0x0D	power.frequency	input.frequency	sensor:frequency	exportiert	Kein Messwert, sondern die Nennfrequenz des Flows (parse_frequency_from_report() liest Byte 3 von Report 0x0D); NUT fuehrt das als output.frequency.nominal, hier aber unter dem falschen Namen input.frequency veroeffentlicht
 UPS.Flow.ConfigVoltage	0x12	power.output_voltage_nominal	output.voltage.nominal	sensor:output_voltage_nominal	exportiert	UPS.Flow.ConfigVoltage ist der Nennwert des Ausgangsflusses, wie in usbhid-ups (mge-hid.c)
 UPS.Flow.FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung des Flows), ups_hid kennt keine Flow-/Outlet-Struktur
-UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
-UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
-UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
-UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
-UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
-UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
-UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
-UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
-UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
-UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
-UPS.OutletSystem.Outlet.ConfigApparentPower	0x11	-	-	-	offen	Report 0x11 vorhanden (Nennleistung je Ausgang), Outlet-Struktur im Datenmodell von ups_hid fehlt
-UPS.OutletSystem.Outlet.FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Flusskennung je Ausgang), ups_hid kennt keine Flow-/Outlet-Struktur
-UPS.OutletSystem.Outlet.OutletID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung je Ausgang), ups_hid kennt keine Flow-/Outlet-Struktur
-UPS.OutletSystem.Outlet.PresentStatus.Switchable	0x0C	-	-	-	offen	Report 0x0C vorhanden (Ausgang 1 schaltbar), Outlet-Struktur im Datenmodell von ups_hid fehlt
-UPS.OutletSystem.Outlet.ECOControl	0x0F	-	-	-	offen	Report 0x0F vorhanden (ECO-Abschaltung je Ausgang), Outlet-Struktur im Datenmodell von ups_hid fehlt
-UPS.OutletSystem.Outlet.FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Flusskennung je Ausgang), ups_hid kennt keine Flow-/Outlet-Struktur
-UPS.OutletSystem.Outlet.OutletID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung je Ausgang), ups_hid kennt keine Flow-/Outlet-Struktur
-UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	offen	Report 0x02 vorhanden (Ausgang vorhanden), Outlet-Struktur im Datenmodell von ups_hid fehlt
-UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
-UPS.OutletSystem.Outlet.PresentStatus.Switchable	0x19	-	-	-	offen	Report 0x19 vorhanden (Ausgang 2 schaltbar), Outlet-Struktur im Datenmodell von ups_hid fehlt
-UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	offen	Report 0x02 vorhanden (Ausgang ein/aus), Outlet-Struktur im Datenmodell von ups_hid fehlt
-UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
-UPS.OutletSystem.Outlet.ECOControl	0x0F	-	-	-	offen	Report 0x0F vorhanden (ECO-Abschaltung je Ausgang), Outlet-Struktur im Datenmodell von ups_hid fehlt
-UPS.OutletSystem.Outlet.FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Flusskennung je Ausgang), ups_hid kennt keine Flow-/Outlet-Struktur
-UPS.OutletSystem.Outlet.OutletID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung je Ausgang), ups_hid kennt keine Flow-/Outlet-Struktur
-UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	offen	Report 0x02 vorhanden (Ausgang vorhanden), Outlet-Struktur im Datenmodell von ups_hid fehlt
-UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
-UPS.OutletSystem.Outlet.PresentStatus.Switchable	0x16	-	-	-	offen	Report 0x16 vorhanden (Ausgang 3 schaltbar), Outlet-Struktur im Datenmodell von ups_hid fehlt
-UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	offen	Report 0x02 vorhanden (Ausgang ein/aus), Outlet-Struktur im Datenmodell von ups_hid fehlt
-UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
-UPS.OutletSystem.OutletSystemID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung des Outlet-Systems), ups_hid kennt keine Flow-/Outlet-Struktur
+UPS.HistorySystem.Event.[1].Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.[1].EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.[2].Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.[2].EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.[3].Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.[3].EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.[4].Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.[4].EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.[5].Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.[5].EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.OutletSystem.Outlet.[1].ConfigApparentPower	0x11	-	outlet.power	-	offen	mge-hid.c: outlet.power -> UPS.OutletSystem.Outlet.[1].ConfigApparentPower. Report 0x11 vorhanden (Nennleistung von Outlet 1 "Main Outlet"), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.[1].FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Flusskennung von Outlet 1), ups_hid kennt keine Flow-/Outlet-Struktur; kein outlet.*-Eintrag in mge-hid.c fuer FlowID
+UPS.OutletSystem.Outlet.[1].OutletID	0x0B	-	outlet.id	-	offen	mge-hid.c: outlet.id -> UPS.OutletSystem.Outlet.[1].OutletID ("%.0f", HU_FLAG_STATIC). Report 0x0B vorhanden, Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.[1].PresentStatus.Switchable	0x0C	-	outlet.switchable	-	offen	mge-hid.c: outlet.switchable -> UPS.OutletSystem.Outlet.[1].PresentStatus.Switchable. Report 0x0C vorhanden (Outlet 1 schaltbar), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.[2].ECOControl	0x0F	-	-	-	offen	Report 0x0F vorhanden (ECO-Abschaltung von Outlet 2 "PowerShare Outlet 1"); mge-hid.c fuehrt outlet.1.ecocontrol dafuer -- nicht Teil der zwoelf outlet.*-Referenzvariablen aus docs/nut-variablen-abgleich.md
+UPS.OutletSystem.Outlet.[2].FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Flusskennung von Outlet 2), ups_hid kennt keine Flow-/Outlet-Struktur; kein outlet.*-Eintrag in mge-hid.c fuer FlowID
+UPS.OutletSystem.Outlet.[2].OutletID	0x0B	-	outlet.1.id	-	offen	mge-hid.c: outlet.1.id -> UPS.OutletSystem.Outlet.[2].OutletID ("%.0f", HU_FLAG_STATIC). Report 0x0B vorhanden, Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.[2].PresentStatus.Present	0x02	-	-	-	offen	Report 0x02 vorhanden (Outlet 2 vorhanden); mge-hid.c fuehrt dafuer keinen eigenen outlet.1.*-Eintrag, nur outlet.1.status ueber SwitchOnOff
+UPS.OutletSystem.Outlet.[2].PresentStatus.Present	0x02	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.OutletSystem.Outlet.[2].PresentStatus.Switchable	0x19	-	outlet.1.switchable	-	offen	mge-hid.c: outlet.1.switchable -> UPS.OutletSystem.Outlet.[2].PresentStatus.Switchable. Report 0x19 vorhanden (Outlet 2 schaltbar), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.[2].PresentStatus.SwitchOnOff	0x02	-	outlet.1.status	-	offen	mge-hid.c: outlet.1.status -> UPS.OutletSystem.Outlet.[2].PresentStatus.SwitchOn/Off. Report 0x02 vorhanden (Outlet 2 ein/aus), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.[2].PresentStatus.SwitchOnOff	0x02	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.OutletSystem.Outlet.[3].ECOControl	0x0F	-	-	-	offen	Report 0x0F vorhanden (ECO-Abschaltung von Outlet 3 "PowerShare Outlet 2"); mge-hid.c fuehrt outlet.2.ecocontrol dafuer -- nicht Teil der zwoelf outlet.*-Referenzvariablen aus docs/nut-variablen-abgleich.md
+UPS.OutletSystem.Outlet.[3].FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Flusskennung von Outlet 3), ups_hid kennt keine Flow-/Outlet-Struktur; kein outlet.*-Eintrag in mge-hid.c fuer FlowID
+UPS.OutletSystem.Outlet.[3].OutletID	0x0B	-	outlet.2.id	-	offen	mge-hid.c: outlet.2.id -> UPS.OutletSystem.Outlet.[3].OutletID ("%.0f", HU_FLAG_STATIC). Report 0x0B vorhanden, Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.[3].PresentStatus.Present	0x02	-	-	-	offen	Report 0x02 vorhanden (Outlet 3 vorhanden); mge-hid.c fuehrt dafuer keinen eigenen outlet.2.*-Eintrag, nur outlet.2.status ueber SwitchOnOff
+UPS.OutletSystem.Outlet.[3].PresentStatus.Present	0x02	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.OutletSystem.Outlet.[3].PresentStatus.Switchable	0x16	-	outlet.2.switchable	-	offen	mge-hid.c: outlet.2.switchable -> UPS.OutletSystem.Outlet.[3].PresentStatus.Switchable. Report 0x16 vorhanden (Outlet 3 schaltbar), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.[3].PresentStatus.SwitchOnOff	0x02	-	outlet.2.status	-	offen	mge-hid.c: outlet.2.status -> UPS.OutletSystem.Outlet.[3].PresentStatus.SwitchOn/Off. Report 0x02 vorhanden (Outlet 3 ein/aus), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.[3].PresentStatus.SwitchOnOff	0x02	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.OutletSystem.OutletSystemID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung des Outlet-Systems), ups_hid kennt keine Flow-/Outlet-Struktur; kein outlet.*-Eintrag in mge-hid.c auf Systemebene
 UPS.PowerConverter.Inverter.PresentStatus.InternalFailure	0x03	-	-	-	offen	Report 0x03 wird gelesen, parse_voltage_status_report() wertet aber nur die Bytes 1-2 aus und loggt sie
 UPS.PowerConverter.Inverter.PresentStatus.InternalFailure	0x03	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
 UPS.PowerConverter.Output.HighVoltageTransfer	0x13	power.input_transfer_high	input.transfer.high	sensor:input_transfer_high	exportiert	-
@@ -67,10 +67,10 @@ UPS.PowerSummary.CapacityMode	0x0C	-	-	-	offen	Report 0x0C wird nicht gelesen; p
 UPS.PowerSummary.Country	0x15	-	-	-	offen	Report 0x15 wird nicht gelesen; UpsData hat kein Feld fuer die Laenderkennung und NUT kennt keine Variable dafuer
 UPS.PowerSummary.DelayBeforeShutdown	0x09	config.delay_shutdown	ups.delay.shutdown	sensor:ups_delay_shutdown	exportiert	-
 UPS.PowerSummary.DelayBeforeShutdown	0x09	config.delay_shutdown	-	number:shutdown	exportiert	Bedienelement: set_shutdown_delay() schreibt denselben Report 0x09 mit 32 Bit
-UPS.PowerSummary.DelayBeforeShutdown	0x09	test.timer_shutdown	-	-	ausgelassen	ups.timer.shutdown bewusst nicht exportiert: die Ableitung -delay_shutdown steht in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird
+UPS.PowerSummary.DelayBeforeShutdown	0x09	test.timer_shutdown	ups.timer.shutdown	-	ausgelassen	bewusst nicht exportiert: die Ableitung -delay_shutdown steht in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird
 UPS.PowerSummary.DelayBeforeStartup	0x0A	config.delay_start	ups.delay.start	sensor:ups_delay_start	exportiert	-
 UPS.PowerSummary.DelayBeforeStartup	0x0A	config.delay_start	-	number:start	offen	NUMBER_TYPES kennt den Typ start; eaton-ellipse-eco.yaml instanziiert nur shutdown
-UPS.PowerSummary.DelayBeforeStartup	0x0A	test.timer_start	-	-	ausgelassen	ups.timer.start bewusst nicht exportiert: die Ableitung -delay_start steht in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird
+UPS.PowerSummary.DelayBeforeStartup	0x0A	test.timer_start	ups.timer.start	-	ausgelassen	bewusst nicht exportiert: die Ableitung -delay_start steht in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird
 UPS.PowerSummary.DesignCapacity	0x0C	-	-	-	offen	Report 0x0C wird nicht gelesen; parse_battery_static_capacity_report() ist in protocol_eaton.h deklariert, aber nirgends definiert
 UPS.PowerSummary.FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Flusskennung der PowerSummary), ups_hid kennt keine Flow-/Outlet-Struktur
 UPS.PowerSummary.FullChargeCapacity	0x0C	-	-	-	offen	Report 0x0C wird nicht gelesen; parse_battery_static_capacity_report() ist in protocol_eaton.h deklariert, aber nirgends definiert
@@ -84,7 +84,7 @@ UPS.PowerSummary.iSerialNumber	0x10	device.serial_number	device.serial	-	exporti
 UPS.PowerSummary.iVersion	0x10	device.firmware_version	ups.firmware	text_sensor:firmware_version	exportiert	-
 UPS.PowerSummary.PercentLoad	0x07	power.load_percent	ups.load	sensor:load_percent	exportiert	Report 0x07 fuehrt bei der Ellipse ECO nur PercentLoad; die Vorlage erwartete sieben Felder und den Wert in Byte 6
 UPS.PowerSummary.PowerSummaryID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung der PowerSummary), ups_hid kennt keine Flow-/Outlet-Struktur
-UPS.PowerSummary.PresentStatus.ACPresent	0x01	power.input_voltage	input.voltage	sensor:input_voltage	exportiert	Kein Messwert: bei gesetztem Bit setzt parse_present_status_report() die konfigurierte fallback_nominal_voltage
+UPS.PowerSummary.PresentStatus.ACPresent	0x01	power.input_voltage	input.voltage	sensor:input_voltage	exportiert	Kein Messwert, sondern ein Konfigurationswert: bei gesetztem ACPresent-Bit setzt parse_present_status_report() die in eaton-ellipse-eco.yaml konfigurierte fallback_nominal_voltage und veroeffentlicht sie als input.voltage
 UPS.PowerSummary.PresentStatus	0x01	power.status	ups.status	text_sensor:status	exportiert	Aus den Bits von Report 0x01 zusammengesetzt: OL/OB aus ACPresent, LB, CHRG, ALARM
 UPS.PowerSummary.PresentStatus.ACPresent	0x01	power.status	-	binary_sensor:online	exportiert	online kommt aus input_voltage_valid(), das nur bei gesetztem ACPresent-Bit wahr wird
 UPS.PowerSummary.PresentStatus.ACPresent	0x01	power.status	-	binary_sensor:on_battery	offen	update_sensors() setzt on_battery nie auf true: der Zweig greift nur bei gueltiger Eingangsspannung und liefert dort false
@@ -125,3 +125,6 @@ UPS.PowerSummary.RunTimeToEmpty	0x06	-	-	-	ausgelassen	Doppeldeklaration als Inp
 -	-	power.input_voltage_nominal	input.voltage.nominal	-	ausgelassen	Nicht deklariert; UPS.Flow.ConfigVoltage (Report 0x12) ist der Nennwert des Ausgangs
 -	-	config.input_sensitivity	input.sensitivity	-	ausgelassen	Im Report-Deskriptor der Ellipse ECO nicht deklariert
 -	-	power.realpower_nominal	ups.realpower.nominal	sensor:ups_realpower_nominal	ausgelassen	Keine ConfigActivePower im Deskriptor; deklariert ist nur ConfigApparentPower (Reports 0x0D und 0x11)
+-	-	-	outlet.desc	-	ausgelassen	mge-hid.c: outlet.desc haengt zwar am Pfad UPS.OutletSystem.Outlet.[1].OutletID, liest ihn aber nicht -- HU_FLAG_ABSENT liefert den festen Text "Main Outlet" allein aus dem Vorhandensein des Pfads. Der Deskriptor deklariert kein iName fuer Outlets; ups_hid hat zudem keine Outlet-Struktur
+-	-	-	outlet.1.desc	-	ausgelassen	mge-hid.c: outlet.1.desc haengt an UPS.OutletSystem.Outlet.[2].OutletID, HU_FLAG_ABSENT liefert den festen Text "PowerShare Outlet 1". Kein iName im Deskriptor; ups_hid hat zudem keine Outlet-Struktur
+-	-	-	outlet.2.desc	-	ausgelassen	mge-hid.c: outlet.2.desc haengt an UPS.OutletSystem.Outlet.[3].OutletID, HU_FLAG_ABSENT liefert den festen Text "PowerShare Outlet 2". Kein iName im Deskriptor; ups_hid hat zudem keine Outlet-Struktur

@@ -647,6 +647,47 @@ if len(padding) == 2:
     check("padding: q.bit_size", q.bit_size, 16)
     check("padding: q.bit_offset (Padding mitgezaehlt)", q.bit_offset, 16)
 
+# Zwei gleichnamige Collections auf derselben Ebene, je eine Usage darin --
+# muessen einen Instanzindex bekommen (NUT-Schreibweise, siehe mge-hid.c:
+# "UPS.OutletSystem.Outlet.[2].OutletID"). Herleitung von Hand, nicht aus der
+# Ausgabe des Werkzeugs abgeschrieben: zwei "Outlet"-Collections (Power Device
+# Page 0x20) direkt unter "UPS", jede mit einer "OutletID"-Usage (0x21) und
+# Report-ID 6 -- erwartet werden die Pfade "UPS.Outlet.[1].OutletID" und
+# "UPS.Outlet.[2].OutletID".
+REPEATED_SIBLINGS = bytes([
+    0x05, 0x84,              # Usage Page (Power Device)
+    0x09, 0x04,              # Usage (UPS)
+    0xA1, 0x01,              # Collection (Application)
+    0x85, 0x06,              #   Report ID (6)
+    0x09, 0x20,              #   Usage (Outlet)               -- erste Instanz
+    0xA1, 0x00,              #   Collection (Physical)
+    0x09, 0x21,              #     Usage (OutletID)
+    0x75, 0x08,              #     Report Size (8)
+    0x95, 0x01,              #     Report Count (1)
+    0xB1, 0x02,              #     Feature (Data,Var,Abs)
+    0xC0,                    #   End Collection
+    0x09, 0x20,              #   Usage (Outlet)               -- zweite Instanz
+    0xA1, 0x00,              #   Collection (Physical)
+    0x09, 0x21,              #     Usage (OutletID)
+    0x75, 0x08,              #     Report Size (8)
+    0x95, 0x01,              #     Report Count (1)
+    0xB1, 0x02,              #     Feature (Data,Var,Abs)
+    0xC0,                    #   End Collection
+    0xC0,                    # End Collection
+])
+
+repeated = mod.parse(REPEATED_SIBLINGS)
+check("wiederholte collections: zwei Usages", len(repeated), 2)
+if len(repeated) == 2:
+    r1, r2 = repeated
+    check("wiederholte collections: erste instanz", r1.path, "UPS.Outlet.[1].OutletID")
+    check("wiederholte collections: zweite instanz", r2.path, "UPS.Outlet.[2].OutletID")
+
+# Nicht wiederholte, aber verschachtelte Collections bleiben ohne Index --
+# dieselbe NESTED-Struktur wie oben, nur zur Klarheit hier erneut als
+# Gegenprobe: "PowerSummary" kommt nur einmal vor.
+check("nicht wiederholt: kein index im pfad", nested[0].path, "UPS.PowerSummary.RemainingCapacity")
+
 # Unbekannte Usage faellt auf Hexdarstellung zurueck, statt zu raten.
 check("unbekannte Usage", mod.usage_name(0x84, 0x7E), "0x84:0x7E")
 check("bekannte Usage", mod.usage_name(0x84, 0x35), "PercentLoad")
@@ -699,7 +740,7 @@ Ergebnis ist tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv.
     python3 tools/parse-hid-rdesc.py <hexdatei> --format tsv
 """
 import argparse
-from collections import namedtuple
+from collections import Counter, namedtuple
 
 Usage = namedtuple(
     "Usage",
@@ -808,6 +849,68 @@ def _signed(value, nbytes):
     return value - (1 << bits) if value & (1 << (bits - 1)) else value
 
 
+def _collect_collection_events(data):
+    """Erste Abtastung: sammelt (Elternknoten, Name) je geoeffneter Collection,
+    in Auftrittsreihenfolge -- der Index in dieser Liste ist der Knoten-ID
+    dieser Collection.
+
+    Gebraucht, um Instanzindizes zu vergeben (NUT-Schreibweise
+    "Outlet.[2]", siehe mge-hid.c): ob ein Name unter EINEM BESTIMMTEN
+    Elternknoten mehrfach vorkommt, weiss man erst, wenn der ganze
+    Deskriptor gesehen ist -- ein einzelner Durchlauf kann das beim ersten
+    Auftreten noch nicht wissen.
+
+    Der Elternknoten wird ueber eine Knoten-ID identifiziert (die wievielte
+    Collection insgesamt geoeffnet wurde), nicht ueber den Namen des
+    Elternpfads. Das ist absichtlich strenger als "gleicher Name auf
+    gleicher Tiefe": drei "Outlet"-Collections unter EINER "OutletSystem"
+    sind echte Geschwister und werden [1]/[2]/[3]. Eine "PresentStatus"-
+    Collection, die in jedem der drei Outlets je einmal vorkommt, ist dagegen
+    NICHT wiederholt -- sie hat in jedem Outlet einen eigenen, nur einmal
+    besetzten Elternknoten. Ueber den Namen "Outlet" als Elternschluessel
+    (statt ueber die Knoten-ID) wuerden diese drei unabhaengigen
+    PresentStatus-Collections faelschlich als eine dreifach wiederholte
+    Gruppe gezaehlt und bekaemen einen sinnlosen Index.
+    """
+    events = []            # (parent_node_id, name) je Collection, Index = Knoten-ID
+    page = 0
+    pending = []
+    stack = []              # Knoten-IDs der offenen Collections
+    i = 0
+    n = len(data)
+    while i < n:
+        prefix = data[i]
+        if prefix == 0xFE:
+            size = data[i + 1] if i + 1 < n else 0
+            i += 3 + size
+            continue
+        size = prefix & 0x03
+        size = 4 if size == 3 else size
+        tag = prefix & 0xFC
+        raw = data[i + 1 : i + 1 + size]
+        value = int.from_bytes(raw, "little") if raw else 0
+        i += 1 + size
+
+        if tag == 0x04:                      # Usage Page (global)
+            page = value
+        elif tag == 0x08:                    # Usage (local)
+            if size == 4:
+                pending.append((value >> 16, value & 0xFFFF))
+            else:
+                pending.append((page, value))
+        elif tag == 0xA0:                    # Collection
+            name = usage_name(*pending[-1]) if pending else f"Collection{value:02X}"
+            parent = stack[-1] if stack else None
+            events.append((parent, name))
+            stack.append(len(events) - 1)
+            pending.clear()
+        elif tag == 0xC0:                    # End Collection
+            if stack:
+                stack.pop()
+            pending.clear()
+    return events
+
+
 def parse(data):
     """Laeuft die Items ab und gibt eine Usage je deklariertem Feld zurueck."""
     usages = []
@@ -820,7 +923,14 @@ def parse(data):
     unit = 0
     unit_exponent = 0
     pending = []          # Usages, die auf das naechste Main-Item warten
-    collection = []       # Namen der offenen Collections
+    collection = []       # Anzeigenamen der offenen Collections, ggf. mit
+                           # "[n]"-Instanzindex fuer wiederholte Namen
+    collection_ids = []   # Knoten-IDs derselben offenen Collections, parallel
+                           # zu collection -- der Elternschluessel fuer den
+                           # Index-Zaehler (siehe _collect_collection_events)
+    collection_counts = Counter(_collect_collection_events(data))
+    collection_seen = Counter()
+    next_node_id = 0
     bit_offset = {}       # (report_id, report_type) -> naechster freier Bitoffset
 
     i = 0
@@ -862,11 +972,28 @@ def parse(data):
                 pending.append((page, value))
         elif tag == 0xA0:                    # Collection
             name = usage_name(*pending[-1]) if pending else f"Collection{value:02X}"
-            collection.append(name)
+            # Instanzindex nur, wenn derselbe Name unter demselben Elternknoten
+            # mehrfach vorkommt (Beleg fuer die Schreibweise: mge-hid.c,
+            # "UPS.OutletSystem.Outlet.[2].OutletID" fuer den zweiten von drei
+            # gleichnamigen Outlet-Collections unter EINER OutletSystem). Sonst
+            # bleibt der Pfad unveraendert, damit bestehende Zuordnungen nicht
+            # brechen. Knoten-ID statt Elternname als Schluessel: siehe
+            # Docstring von _collect_collection_events fuer den Unterschied.
+            parent_id = collection_ids[-1] if collection_ids else None
+            key = (parent_id, name)
+            collection_seen[key] += 1
+            display_name = (f"{name}.[{collection_seen[key]}]"
+                             if collection_counts[key] > 1 else name)
+            node_id = next_node_id
+            next_node_id += 1
+            collection.append(display_name)
+            collection_ids.append(node_id)
             pending.clear()
         elif tag == 0xC0:                    # End Collection
             if collection:
                 collection.pop()
+            if collection_ids:
+                collection_ids.pop()
             pending.clear()
         elif tag in MAIN_TYPES:              # Input / Output / Feature
             report_type = MAIN_TYPES[tag]
@@ -957,6 +1084,54 @@ git commit -m "feat: werkzeug zum parsen des hid-report-deskriptors
 Item-Parser mit den Usage-Tabellen der Power Device Page (0x84) und der
 Battery System Page (0x85). Unbekannte Usages erscheinen als Hexdarstellung,
 statt geraten zu werden. Test gegen einen von Hand konstruierten Deskriptor."
+```
+
+### Nachtrag (Nacharbeit nach Task 4): Instanzindex für wiederholte Geschwister-Collections
+
+Befund bei der Nacharbeit: der Parser flachte den Pfad ab und verlor dabei, die wievielte von
+mehreren gleichnamigen Collections eine Usage stammt — bei der Ellipse ECO betraf das die drei
+`Outlet`-Collections unter `OutletSystem` und die fünf `Event`-Collections unter
+`HistorySystem`. NUT selbst braucht genau diese Unterscheidung: `mge-hid.c` adressiert
+wiederholte Collections über einen Klammerindex am Collection-Namen, z. B.
+`UPS.OutletSystem.Outlet.[2].OutletID` für den zweiten von drei gleichnamigen
+`Outlet`-Collections (Quelle: `drivers/mge-hid.c` im NUT-Repository, `mge2nut`-Tabelle;
+dieselbe Schreibweise nutzt NUT auch für `Phase.[1].ApparentPower` und ähnliche wiederholte
+Strukturen). Ohne diese Information lässt sich `outlet.desc`/`outlet.1.desc`/`outlet.2.desc`
+& Co. nicht von den generischen `Outlet`-Feldern in der Deckungstabelle unterscheiden — die
+Mehrdeutigkeit lag im Parser, nicht im Gerät.
+
+`parse()` erhielt dafür eine Vorabtastung (`_collect_collection_events()`), die jeder
+Collection eine Knoten-ID gibt (die wievielte Collection insgesamt geöffnet wurde) und darüber
+zählt, wie oft ein Name unter demselben Elternknoten vorkommt. Bewusst über die Knoten-ID und
+nicht über den Namen des Elternpfads: drei `Outlet`-Collections unter einer `OutletSystem` sind
+echte Geschwister und werden `[1]`/`[2]`/`[3]`, aber eine `PresentStatus`-Collection, die in
+jedem der drei Outlets je einmal vorkommt, ist *nicht* wiederholt — sie hat in jedem Outlet
+einen eigenen, nur einmal besetzten Elternknoten und bleibt ohne Index. Der Index erscheint nur,
+wenn derselbe Name unter demselben Elternknoten tatsächlich mehrfach vorkommt; sonst bleibt der
+Pfad unverändert, damit bestehende Tabellenzeilen nicht brechen.
+
+Gegenprobe am echten Deskriptor: die drei `OutletID`-Zeilen tragen jetzt `[1]`, `[2]`, `[3]` und
+decken sich damit mit der Referenzausgabe `outlet.id 1` / `outlet.1.id 2` / `outlet.2.id 3`.
+94 Usages bleiben unverändert, nur die 30 Zeilen unter `HistorySystem.Event` (10) und
+`OutletSystem.Outlet` (20) ändern ihren Pfad — beide Gruppen enthalten wiederholte Collections,
+sonst keine.
+
+Test: `tests/parse_hid_rdesc_test.sh`, Fall „wiederholte collections" (zwei gleichnamige
+Collections nacheinander, je eine Usage darin, von Hand konstruiert und hergeleitet statt aus
+der Werkzeugausgabe abgeschrieben) plus Gegenprobe „nicht wiederholt: kein index im pfad" an der
+bestehenden `NESTED`-Struktur.
+
+```bash
+cd /home/claude/eaton
+git add tools/parse-hid-rdesc.py tests/parse_hid_rdesc_test.sh
+git commit -m "feat: collection-index fuer wiederholte geschwister-collections
+
+NUT adressiert wiederholte HID-Collections ueber einen Klammerindex am
+Collection-Namen (mge-hid.c: 'UPS.OutletSystem.Outlet.[2].OutletID'). Der
+Parser flachte den Pfad bisher ab und verlor diese Information -- bei der
+Ellipse ECO betraf das die drei Outlet- und fuenf Event-Collections. Index
+nur bei tatsaechlicher Wiederholung unter demselben Elternknoten, sonst
+bleibt der Pfad unveraendert."
 ```
 
 ---
@@ -1096,6 +1271,14 @@ cases = [
      GOOD + "UPS.X\t0x06\t-\t-\toffen\tzu wenig Spalten\n", "Spalten"),
     ("nut_var nicht in der Whitelist",
      GOOD + "UPS.X\t0x06\t-\tups.erfunden\t-\texportiert\t-\n", "ups.erfunden"),
+    # Ruling zu Task 4 (Nacharbeit): die Whitelist-/get_ups_var-Pflicht fuer
+    # nut_var gilt nur noch bei status "exportiert" (siehe Kommentar in
+    # hid_coverage.py:check()). Zwei Faelle, die genau diese Bedingung an
+    # derselben Variable in beide Richtungen pruefen.
+    ("nut_var bei 'ausgelassen' ohne Whitelist-Eintrag meldet nichts",
+     GOOD + "UPS.Z\t0x06\t-\tups.erfunden.z\t-\tausgelassen\tnur dokumentiert, nie exportiert\n", None),
+    ("nut_var bei 'exportiert' ohne Whitelist-Eintrag meldet weiterhin",
+     GOOD + "UPS.Z\t0x06\t-\tups.erfunden.z\t-\texportiert\t-\n", "ups.erfunden.z"),
     # Zwei getrennte Faelle. Vorher stand hier einer mit einem Typ, den die
     # synthetische sensor.py gar nicht kennt: dann greift die frueherer elif-Stufe
     # "Typ fehlt in sensor.py", deren Meldung denselben Namen enthaelt -- der Fall
@@ -1390,7 +1573,17 @@ def check(root, table_path):
     report_ids = sources["Eaton-Report-IDs"]
 
     for r in rows:
-        if r.nut_var != EMPTY:
+        # Die Whitelist- und get_ups_var-Pflicht gilt nur bei status
+        # "exportiert". Bei "offen"/"ausgelassen" dokumentiert nut_var, welcher
+        # NUT-Variable die Usage entspraeche -- ohne zu verlangen, dass sie
+        # tatsaechlich exportiert wird. Sonst erzeugen bewusst nie exportierte
+        # Variablen (z.B. ups.timer.shutdown, die zwoelf outlet.*) dauerhafte
+        # Falschmeldungen, und die Zuordnung Usage -> NUT-Variable landet in
+        # Prosa statt in der Spalte. Wer diese Bedingung entfernt, um die
+        # Pruefung zu "verschaerfen", baut genau diesen Ausfallmodus wieder
+        # ein. Die Rueckrichtung -- jeder Whitelist-Eintrag braucht eine
+        # Zeile -- bleibt unten unveraendert in Kraft.
+        if r.nut_var != EMPTY and r.status == "exportiert":
             if r.nut_var not in whitelist:
                 problems.append(
                     f"Zeile {r.lineno}: nut_var '{r.nut_var}' fehlt in der Whitelist "
@@ -1628,6 +1821,20 @@ Begruendung. Befundliste und Reportgroessen-Abweichungen im Abgleichdokument."
 
 ## Task 5: `ups.realpower.nominal` — Lesezweig reaktivieren
 
+**ENTFÄLLT (festgestellt bei der Nacharbeit nach Task 4).** Der Deskriptor der Ellipse ECO
+(`tests/fixtures/eaton-ellipse-eco.rdesc.hex`, ausgewertet über `tools/parse-hid-rdesc.py`)
+deklariert keine `ConfigActivePower`-Usage — die eigene Vorbedingung dieses Tasks ist damit
+nie erfüllt. Der auskommentierte Lesezweig in `protocol_eaton.cpp:185-188` liest laut
+Kommentar `ConfigActivePower` über Report `0x18`; dieser Report existiert im Deskriptor der
+Ellipse ECO gar nicht (das Gerät nutzt `0x18` für den Ereignisspeicher, siehe `docs/nut-variablen-abgleich.md`,
+Abschnitt „Deskriptor-Abgleich"). Der Kommentar stammt, wie in Task 5 selbst schon vermutet,
+erkennbar aus der CyberPower-Vorlage. Die Scheinleistung (nicht die Wirkleistung, die NUT für
+`ups.power.nominal` verlangt) steht stattdessen in `UPS.Flow.ConfigApparentPower`, Report
+`0x0D`, Byte 1–2 — das deckt Task 7 als Whitelist-Karteileiche ab, nicht dieser Task.
+Die Tabellenzeile trägt bereits `ausgelassen` mit dieser Begründung (`ups.realpower.nominal`,
+letzte Zeile der TSV). Der Rest dieses Tasks bleibt unten stehen als Protokoll dessen, was
+geplant war, bevor der Deskriptor vorlag — nicht zur Ausführung.
+
 Der Zweig liegt auskommentiert in `protocol_eaton.cpp:185-188`, der Parser bei `:791`. Die Kommentare darin (`NUT debug shows: Report 0x18 … (ConfigActivePower)`) stammen erkennbar aus dem CyberPower-Protokoll — ob die Ellipse ECO Report `0x18` überhaupt hat, sagt erst der Deskriptor.
 
 **Vorbedingung:** Die Tabelle aus Task 4 enthält eine Zeile mit `nut_var` `ups.realpower.nominal` und einer Report-ID. Ist das nicht der Fall, diesen Task überspringen und die Zeile — falls vorhanden — auf `ausgelassen` mit Begründung `Report im Deskriptor der Ellipse ECO nicht deklariert` setzen.
@@ -1745,96 +1952,110 @@ git commit -m "test: ups.realpower.nominal als exportiert eintragen"
 
 ---
 
-## Task 6: `output.frequency.nominal` — neues Feld im Datenmodell
+## Task 6: `output.frequency.nominal` — Richtigstellung der Benennung
 
-`data_power.h:16` hält `frequency` ausdrücklich als *Eingangs*frequenz. Für die nominale Ausgangsfrequenz fehlt ein Feld. Ein zusätzliches `float` ist keine neue Struktur und damit laut Spec im Umfang.
+**Umformuliert (festgestellt bei der Nacharbeit nach Task 4).** Ursprünglich als „neues Feld
+im Datenmodell" geplant — als gäbe es noch keinen Lesezweig. Der Deskriptor-Abgleich zeigt:
+den Lesezweig gibt es bereits. `read_frequency_data()` liest Report `0x0D` (Literal `0x0d`,
+kein Name) über `parse_frequency_from_report()` und schreibt das Ergebnis nach
+`data.power.frequency` — dieselbe Stelle, aus der `nut_server.cpp` `input.frequency` bildet.
+Der Deskriptor führt diese Usage aber als `UPS.Flow.ConfigFrequency`: eine Nennfrequenz, kein
+Eingangsmesswert. `usbhid-ups` (`mge-hid.c`) bildet dieselbe Art Usage auf
+`output.frequency.nominal` ab, nicht auf `input.frequency`.
 
-**Vorbedingung:** Die Tabelle enthält eine Usage `…ConfigFrequency` mit einer Report-ID. Sonst diesen Task überspringen und die Zeile als `ausgelassen` mit Begründung `ConfigFrequency im Deskriptor der Ellipse ECO nicht deklariert` führen.
+Dieselbe Fehlerklasse wie Commit `5c2cbe8` („Sensor 'Output Frequency' korrekt als 'Input
+Frequency' benennen") — nur ist `5c2cbe8` diesmal selbst das Beispiel für einen unvollständigen
+Fix: er benannte das **Label** in der YAML um, auf Basis der damaligen Annahme, `power.frequency`
+sei tatsächlich eine Eingangsmessung. Der Deskriptor widerlegt genau diese Annahme. Die
+**NUT-Variable** blieb `input.frequency` — der eigentliche Fehler stand nie im Label, sondern
+in der Zuordnung Usage → NUT-Variable, und dahin gehört die Korrektur jetzt.
+
+Kein zusätzlicher Lesezweig also, sondern: der bestehende Wert bekommt sein eigenes Feld statt
+das der (echten) Eingangsfrequenz mitzubenutzen, damit andere Protokolle, die `power.frequency`
+für eine tatsächliche Messung schreiben (`protocol_apc.cpp`, `protocol_cyberpower.cpp`,
+`protocol_generic.cpp` — alle drei befüllen dasselbe Feld aus eigenen Reports), von der
+Umbenennung unberührt bleiben. Ein einzelnes `float` ist keine neue Struktur und bleibt damit
+laut Spec im Umfang.
+
+**Vorbedingung (unverändert gültig):** Die Tabelle enthält eine Usage `…ConfigFrequency` mit
+einer Report-ID — Zeile 19, `UPS.Flow.ConfigFrequency`, Report `0x0D`.
 
 **Files:**
-- Modify: `esphome-components/components/ups_hid/data_power.h:20`
+- Modify: `esphome-components/components/ups_hid/data_power.h`
 - Modify: `esphome-components/components/ups_hid/protocol_eaton.h`
 - Modify: `esphome-components/components/ups_hid/protocol_eaton.cpp`
-- Modify: `esphome-components/components/nut_server/nut_server.cpp:475, :884`
+- Modify: `esphome-components/components/nut_server/nut_server.cpp`
+- Modify: `eaton-ellipse-eco.yaml`
 - Modify: `tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv`
 
 **Interfaces:**
-- Produces: `PowerData::output_frequency_nominal` (float, NAN wenn ungelesen); `EatonProtocol::parse_output_frequency_nominal_report(const HidReport &, UpsData &)`; NUT-Variable `output.frequency.nominal`.
+- Produces: `PowerData::output_frequency_nominal` (float, NAN wenn ungelesen); NUT-Variable
+  `output.frequency.nominal`.
+- Ändert Verhalten von: `EatonProtocol::read_frequency_data()` /
+  `parse_frequency_from_report()` — schreibt danach `output_frequency_nominal` statt
+  `power.frequency`; `power.frequency` bleibt für die Ellipse ECO NAN, weil das Gerät keine
+  echte Eingangsfrequenz misst.
+- Entfernt: `sensor:frequency` aus `eaton-ellipse-eco.yaml` (zeigt sonst dauerhaft NA, siehe
+  Step 5).
 
-- [ ] **Step 1: Tabellenzeile auf `exportiert` setzen — Test schlägt fehl**
+- [ ] **Step 1: Tabellenzeile auf den Zielzustand setzen — Test schlägt fehl**
+
+Zeile 19 ändern (bisher `nut_var` `input.frequency`, `esphome_entity` `sensor:frequency`):
 
 ```
-UPS.Output.ConfigFrequency	<report_id>	power.output_frequency_nominal	output.frequency.nominal	-	exportiert	-
+UPS.Flow.ConfigFrequency	0x0D	power.output_frequency_nominal	output.frequency.nominal	-	exportiert	Nennfrequenz des Flows, kein Eingangsmesswert; usbhid-ups bildet dieselbe Usage auf output.frequency.nominal ab
 ```
 
 - [ ] **Step 2: Test laufen lassen, Fehlschlag bestätigen**
 
 Run: `./tests/hid_coverage_test.sh`
-Expected: FAIL mit `nut_var 'output.frequency.nominal' fehlt in der Whitelist in nut_server.cpp` und `Report 0x… wird in protocol_eaton.cpp nicht gelesen`
+Expected: FAIL mit `nut_var 'output.frequency.nominal' fehlt in der Whitelist in nut_server.cpp` und `wird in get_ups_var() nicht behandelt`. Die Meldung zum Literal `0x0d` (Zeile 19, „Report 0x0D wird in protocol_eaton.cpp nicht gelesen") bleibt vorerst stehen — sie verschwindet erst mit der benannten Konstante in Step 4.
 
 - [ ] **Step 3: Feld ergänzen**
 
 In `data_power.h`, im Block „Output power metrics" hinter `output_voltage_nominal`:
 
 ```cpp
-  float output_frequency_nominal{NAN};  // Nominal output frequency (Hz)
+  float output_frequency_nominal{NAN};  // Nominal frequency of the output flow (Hz); NOT a
+                                         // measured input frequency, see UPS.Flow.ConfigFrequency
 ```
 
-- [ ] **Step 4: Report-ID und Parser**
+- [ ] **Step 4: Literal durch benannte Konstante ersetzen, Schreibziel umbiegen**
 
-In `protocol_eaton.h` bei den Report-IDs, Wert aus dem Deskriptor:
+In `protocol_eaton.h` bei den Report-IDs, eingereiht nach Wert:
 
 ```cpp
-  static const uint8_t CONFIG_FREQUENCY_REPORT_ID = 0xNN;       // Nominale Ausgangsfrequenz
+  static const uint8_t CONFIG_FREQUENCY_REPORT_ID = 0x0d;       // UPS.Flow.ConfigFrequency (Nennfrequenz)
 ```
 
-`0xNN` durch den Wert aus der Spalte `report_id` der in Step 1 geänderten Tabellenzeile ersetzen. `0xNN` ist absichtlich kein gültiges Literal — vergisst man die Ersetzung, bricht der Compiler ab, statt eine falsche Report-ID zu lesen.
+In `protocol_eaton.cpp`, `read_frequency_data()`: die Liste `frequency_report_ids = {0x0d, ...}`
+durch die Konstante ersetzen und das Ziel der Zuweisung von `data.power.frequency` auf
+`data.power.output_frequency_nominal` ändern. Der Deskriptor kennt Byte 3 als einzige Quelle für
+diesen Wert (Beleg: bestehender Kommentar „Byte 3 von Report 0x0D" aus der Deckungstabelle) —
+die spekulative Suche über mehrere Byte-Positionen und Skalierungsfaktoren in
+`parse_frequency_from_report()` (Methoden 1–4, `0.1x`/`0.01x`-Skalierung) kann entfallen und
+durch einen direkten Lesezugriff nach dem Muster der übrigen `parse_*_report()`-Funktionen
+ersetzt werden. Vorsicht: das ist eine Verhaltensänderung zusätzlich zur Umbenennung — vor dem
+Commit an Step 6 gegen den realen Rohwert prüfen, nicht nur gegen die Tabelle.
 
-und in der Deklarationsliste der Parser:
+- [ ] **Step 5: YAML-Entity entfernen, NUT-Variable ergänzen**
 
-```cpp
-  void parse_output_frequency_nominal_report(const HidReport &report, UpsData &data);
-```
+`eaton-ellipse-eco.yaml` liest heute `type: frequency, name: "Input Frequency"` aus
+`data.power.frequency`. Nach Step 4 bleibt dieses Feld für die Ellipse ECO dauerhaft NAN — die
+Entity zeigt sonst dauerhaft `NA`. Den Eintrag aus der YAML entfernen; laut Vorbedingung ist für
+`output.frequency.nominal` keine ESPHome-Entity vorgesehen (Zeile 19 trägt `esphome_entity` `-`),
+nur der NUT-Export.
 
-In `protocol_eaton.cpp` neben den anderen `parse_*`-Funktionen:
-
-```cpp
-void EatonProtocol::parse_output_frequency_nominal_report(const HidReport &report, UpsData &data) {
-  if (report.data.size() < 2) {
-    ESP_LOGW(EATON_TAG, "Output frequency nominal report too short: %zu bytes",
-             report.data.size());
-    return;
-  }
-
-  // Breite laut Report-Deskriptor. Bei 8 Bit steht der Wert in Byte 1,
-  // bei 16 Bit little-endian in Byte 1..2.
-  uint16_t raw = report.data.size() >= 3 ? (report.data[1] | (report.data[2] << 8))
-                                         : report.data[1];
-  data.power.output_frequency_nominal = static_cast<float>(raw);
-
-  ESP_LOGD(EATON_TAG, "UPS nominal output frequency: %.0fHz",
-           data.power.output_frequency_nominal);
-}
-```
-
-Und in `read_data()` hinter dem Zweig für `CONFIG_VOLTAGE_REPORT_ID`:
-
-```cpp
-  HidReport config_frequency_report;
-  if (read_hid_report(CONFIG_FREQUENCY_REPORT_ID, config_frequency_report)) {
-    parse_output_frequency_nominal_report(config_frequency_report, data);
-  }
-```
-
-- [ ] **Step 5: NUT-Variable ergänzen**
-
-In `nut_server.cpp` in der Liste `variables` (`:475`) hinter `"output.voltage.nominal"`:
+In `nut_server.cpp` in der Liste `variables` hinter `"output.voltage.nominal"`:
 
 ```cpp
     "output.frequency.nominal",
 ```
 
-und in `get_ups_var()` bei den Output-Variablen:
+`"input.frequency"` bleibt in der Liste stehen — andere Protokolle befüllen `power.frequency`
+weiterhin aus eigenen, echten Messungen.
+
+Und in `get_ups_var()` bei den Output-Variablen:
 
 ```cpp
     if (var_name == "output.frequency.nominal" &&
@@ -1851,9 +2072,13 @@ Expected: beide grün
 - [ ] **Step 7: Am Gerät prüfen**
 
 Run: `./build.sh run eaton-ellipse-eco.yaml`, danach `upsc eaton@192.168.4.187 output.frequency.nominal`
-Expected: `50.0` — die Referenz meldet `output.frequency.nominal 50`. Die Nachkommastelle stammt aus `format_nut_value()` und ist die bekannte, dokumentierte Formatierungsabweichung.
+und `upsc eaton@192.168.4.187 input.frequency`
+Expected: `output.frequency.nominal` liefert `50.0` (die Referenz meldet `output.frequency.nominal 50`;
+die Nachkommastelle ist die bekannte, dokumentierte Formatierungsabweichung von
+`format_nut_value()`). `input.frequency` fehlt in der Ausgabe — genau wie in der Referenz.
 
-Weicht der Wert davon ab, zurücknehmen und die Zeile als `ausgelassen` mit dem Rohwert als Begründung führen.
+Weicht der Wert von `50.0` ab, zurücknehmen und die Zeile als `ausgelassen` mit dem beobachteten
+Rohwert als Begründung führen.
 
 - [ ] **Step 8: Committen**
 
@@ -1861,14 +2086,16 @@ Weicht der Wert davon ab, zurücknehmen und die Zeile als `ausgelassen` mit dem 
 cd /home/claude/eaton/esphome-components
 git add components/ups_hid/data_power.h components/ups_hid/protocol_eaton.h \
         components/ups_hid/protocol_eaton.cpp components/nut_server/nut_server.cpp
-git commit -m "feat: nominale ausgangsfrequenz lesen und als nut-variable liefern
+git commit -m "fix: nennfrequenz des flows als output.frequency.nominal statt input.frequency
 
-data_power.h kannte nur die Eingangsfrequenz. output.frequency.nominal steht
-im Report-Deskriptor der Ellipse ECO und fehlte bisher gegenueber der
-usbhid-ups-Referenz."
+Report 0x0D (UPS.Flow.ConfigFrequency) ist die Nennfrequenz des Ausgangsflusses,
+kein Eingangsmesswert. Die bisherige Zuordnung auf input.frequency war falsch --
+dieselbe Fehlerklasse wie 5c2cbe8, diesmal in der NUT-Variable statt im Label.
+Eigenes Feld statt Mitbenutzung von power.frequency, damit andere Protokolle mit
+echter Eingangsfrequenzmessung unberuehrt bleiben."
 cd /home/claude/eaton
-git add tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv
-git commit -m "test: output.frequency.nominal als exportiert eintragen"
+git add eaton-ellipse-eco.yaml tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv
+git commit -m "test: output.frequency.nominal statt input.frequency eintragen"
 ```
 
 ---
@@ -2207,4 +2434,231 @@ In `ARBEITSSTAND.md` unter Task 8 (Upstream-PR) ergänzen, was aus diesem Durchg
 ```bash
 git add ARBEITSSTAND.md
 git commit -m "docs: upstream-kandidaten aus dem deckungsabgleich notieren"
+```
+
+---
+
+## Task 10: `binary_sensor:on_battery` — Zweig setzt nie `true`
+
+Nachgetragen aus der Nacharbeit nach Task 4 (Nebenbefund, am Quelltext geprüft:
+`ups_hid.cpp:352-356`). `update_sensors()` behandelt `on_battery` so:
+
+```cpp
+} else if (type == binary_sensor_type::ON_BATTERY && ups_data_.power.input_voltage_valid()) {
+  state = false; // Opposite of online
+}
+```
+
+Der Zweig feuert nur, wenn die Eingangsspannung gültig ist — und setzt dann `false`. Ist sie
+*nicht* gültig (der Fall, in dem `on_battery` eigentlich `true` werden müsste), greift kein
+Zweig, und der Anfangswert `state = false` bleibt stehen. Die Entity kann `true` also nie
+erreichen. `ups.status` ist davon nicht betroffen — `OB` kommt in `nut_server.cpp` aus einem
+eigenen, unabhängigen Prädikat.
+
+**Files:**
+- Modify: `esphome-components/components/ups_hid/ups_hid.cpp`
+- Modify: `tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv`
+
+**Interfaces:** keine neuen Signaturen, keine neuen Felder.
+
+- [ ] **Step 1: Tabellenzeile auf `exportiert` setzen — Test schlägt fehl**
+
+Zeile 90 (`UPS.PowerSummary.PresentStatus.ACPresent` → `binary_sensor:on_battery`) von `offen`
+auf `exportiert` setzen, Begründung durch `-` ersetzen:
+
+```
+UPS.PowerSummary.PresentStatus.ACPresent	0x01	power.status	-	binary_sensor:on_battery	exportiert	-
+```
+
+- [ ] **Step 2: Test laufen lassen, Fehlschlag bestätigen**
+
+Run: `./tests/hid_coverage_test.sh`
+Expected: unverändert grün bei dieser Zeile — der Prüfer kennt nur Report-IDs, Whitelist und
+YAML-Instanziierung, keine Laufzeitwerte. Der eigentliche Fehlschlag zeigt sich erst am Gerät
+(Step 4). Diese Änderung macht die Tabelle ehrlich, bevor der Code es ist; das ist hier die
+Reihenfolge „Test zuerst", die dieser Fehlerklasse entspricht — vergleichbar mit
+`battery_charge_low`, wo der fehlende Zweig ebenfalls nicht am Prüfer, sondern am Gerät auffiel.
+
+- [ ] **Step 3: Zweig korrigieren**
+
+In `ups_hid.cpp`, `update_sensors()`, den Zweig von der Bedingung lösen — er ist bereits das
+Gegenteil von `ONLINE`, muss es also nur noch direkt ausdrücken statt nur unter einer
+Bedingung, unter der er ohnehin nichts Neues sagt:
+
+```cpp
+} else if (type == binary_sensor_type::ON_BATTERY) {
+  state = !ups_data_.power.input_voltage_valid();
+}
+```
+
+- [ ] **Step 4: Am Gerät prüfen**
+
+Run: `./build.sh run eaton-ellipse-eco.yaml`
+Expected: bei Netzbetrieb `on_battery` = `false` (unverändert). Netzstecker ziehen (oder
+Simulation, falls verfügbar) und im Log/der Weboberfläche prüfen: `on_battery` wird `true`,
+gleichzeitig meldet `ups.status` `OB`. Beide Anzeigen müssen übereinstimmen.
+
+- [ ] **Step 5: Committen**
+
+```bash
+cd /home/claude/eaton/esphome-components
+git add components/ups_hid/ups_hid.cpp
+git commit -m "fix(ups-hid): on_battery kann jetzt true werden
+
+Der Zweig in update_sensors() griff nur bei gueltiger Eingangsspannung und setzte
+dort false -- das Gegenteil des Falls, den die Entity anzeigen soll. Ohne
+Eingangsspannung griff kein Zweig, der Anfangswert false blieb also fuer immer
+stehen."
+cd /home/claude/eaton
+git add tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv
+git commit -m "test: binary_sensor:on_battery als exportiert eintragen"
+```
+
+---
+
+## Task 11: `binary_sensor:charging` — kein Zweig in `update_sensors()`
+
+Nachgetragen aus der Nacharbeit nach Task 4 (Nebenbefund, am Quelltext geprüft:
+`binary_sensor.py:37` deklariert den Typ `charging`, `constants_ups.h:210` kennt
+`binary_sensor_type::CHARGING`, aber `update_sensors()` in `ups_hid.cpp` hat keinen
+`else if`-Zweig dafür — dieselbe Fehlerklasse wie seinerzeit `battery_charge_low`
+(`sensor.py` bot den Typ an, `update_sensors()` hatte keinen Zweig, die Entity blieb auf
+`NA`; siehe Kommentar in `ups_hid.cpp` bei `BATTERY_CHARGE_LOW`). Bei `charging` bleibt die
+Entity nicht auf `NA`, sondern auf ihrem Anfangswert `false` stehen — der Ladezustand steht
+dem Protokoll zur Verfügung (`parse_present_status_report()` liest `EATON_PRESENT_CHARGING`
+und setzt daraus `data.battery.status`), erreicht die Entity aber nie.
+
+**Files:**
+- Modify: `esphome-components/components/ups_hid/ups_hid.cpp`
+- Modify: `tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv`
+
+**Interfaces:** keine neuen Signaturen, keine neuen Felder. `UpsData` hat kein eigenes
+`bool charging`-Feld — der Zweig liest wie bei `battery.status` aus dem Textwert.
+
+- [ ] **Step 1: Tabellenzeile auf `exportiert` setzen — Test schlägt fehl**
+
+Zeile 94 (`UPS.PowerSummary.PresentStatus.Charging` → `binary_sensor:charging`) von `offen`
+auf `exportiert` setzen:
+
+```
+UPS.PowerSummary.PresentStatus.Charging	0x01	battery.status	-	binary_sensor:charging	exportiert	-
+```
+
+- [ ] **Step 2: Test laufen lassen, Fehlschlag bestätigen**
+
+Run: `./tests/hid_coverage_test.sh`
+Expected: unverändert grün — wie bei Task 10 prüft der Prüfer keine Laufzeitwerte. Der
+Fehlschlag zeigt sich am Gerät (Step 4): `charging` bleibt `false`, auch wenn geladen wird.
+
+- [ ] **Step 3: Zweig ergänzen**
+
+In `ups_hid.cpp`, `update_sensors()`, neben dem Zweig für `LOW_BATTERY`:
+
+```cpp
+} else if (type == binary_sensor_type::CHARGING) {
+  state = ups_data_.battery.status == battery_status::CHARGING;
+}
+```
+
+`battery_status::CHARGING` ist derselbe String, den `parse_present_status_report()` bereits in
+`data.battery.status` schreibt (`protocol_eaton.cpp:454`) — kein neuer Vergleichswert.
+
+- [ ] **Step 4: Am Gerät prüfen**
+
+Run: `./build.sh run eaton-ellipse-eco.yaml`
+Expected: bei ladender Batterie (z. B. kurz nach Netzwiederkehr, `battery.status` zeigt
+`Charging`) wird `charging` `true`; sonst `false`.
+
+- [ ] **Step 5: Committen**
+
+```bash
+cd /home/claude/eaton/esphome-components
+git add components/ups_hid/ups_hid.cpp
+git commit -m "fix(ups-hid): zweig fuer binary_sensor charging ergaenzen
+
+sensor.py bot den Typ seit jeher an, update_sensors() hatte keinen Zweig dafuer --
+dieselbe Fehlerklasse wie seinerzeit battery_charge_low. Die Entity blieb auf
+ihrem Anfangswert false stehen, unabhaengig vom tatsaechlichen Ladezustand."
+cd /home/claude/eaton
+git add tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv
+git commit -m "test: binary_sensor:charging als exportiert eintragen"
+```
+
+---
+
+## Task 12: `read_missing_dynamic_values()` — tote Begründung für die ausgelassenen Timer prüfen
+
+Nachgetragen aus der Nacharbeit nach Task 4 (Nebenbefund, am Quelltext geprüft:
+`EatonProtocol::read_data()` in `protocol_eaton.cpp` ruft `read_missing_dynamic_values()` an
+keiner Stelle auf; `grep -rn read_missing_dynamic_values` im ganzen Repo findet nur die
+Deklaration in `protocol_eaton.h:181` und die Definition in `protocol_eaton.cpp:898` — keinen
+Aufrufer). Die Tabellenzeilen für `ups.timer.shutdown` und `ups.timer.start`
+(`tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv`, Zeilen 70 und 73) und
+`docs/nut-variablen-abgleich.md` begründen das Auslassen damit, dass die Ableitung
+`-delay_shutdown` bzw. `-delay_start` in genau dieser Funktion steht — einer Funktion, die nie
+läuft. Als Begründung fürs Auslassen ist das potenziell irreführend: es liest sich, als würde
+ein einfaches Verdrahten (die Funktion aufrufen) reichen, um die Timer zu exportieren.
+
+Das stimmt nicht. Die Begründung selbst (Ruling zur Nacharbeit nach Task 4) hält denselben
+Ableitungsfehler fest, den sie beschreibt: `data.test.timer_shutdown = -data.config.delay_shutdown`
+liefert bei 20 s konfigurierter Verzögerung `-20`, während die NUT-Konvention `-1` für „kein
+Countdown aktiv" verlangt (siehe `docs/nut-variablen-abgleich.md`, Abschnitt „Bewusst nicht
+exportiert"). Der Ausschluss ist also *unabhängig* von der toten Aufrufkette gerechtfertigt —
+selbst mit funktionierendem Aufruf wäre der gelieferte Wert falsch. Dieser Task korrigiert die
+Begründung, damit sie das sagt, statt nur den toten Code zu nennen.
+
+**Files:**
+- Modify: `tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv`
+- Modify: `docs/nut-variablen-abgleich.md`
+
+**Interfaces:** keine. Reine Dokumentationskorrektur — `read_missing_dynamic_values()` bleibt
+unangetastet; sie neu zu verdrahten wäre ein eigener Task mit eigener Geräteprüfung, nicht
+Teil dieses Befundes.
+
+- [ ] **Step 1: Toten Aufruf erneut belegen — Test zuerst**
+
+Run:
+```bash
+cd /home/claude/eaton
+grep -rn "read_missing_dynamic_values" esphome-components/components/ups_hid/
+```
+Expected: genau zwei Treffer (Deklaration `protocol_eaton.h:181`, Definition
+`protocol_eaton.cpp:898`), kein Aufruf in `read_data()` oder anderswo. Bleibt es dabei, gilt
+der Befund; taucht ein dritter Treffer als Aufruf auf, ist die Prämisse dieses Tasks widerlegt
+und er entfällt — dann stattdessen prüfen, ob die Ableitung mit dem jetzt laufenden Aufruf
+einen falschen Wert liefert, und das getrennt behandeln.
+
+- [ ] **Step 2: Begründung in der Tabelle korrigieren**
+
+Zeilen 70 und 73 so ändern, dass die Begründung den Ableitungsfehler nennt, nicht nur die tote
+Aufrufkette:
+
+```
+UPS.PowerSummary.DelayBeforeShutdown	0x09	test.timer_shutdown	ups.timer.shutdown	-	ausgelassen	Ableitung -delay_shutdown liefert -20 statt der NUT-Konvention -1 fuer "kein Countdown aktiv"; die Ableitung steht zudem in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird -- der Ausschluss bleibt auch bei funktionierendem Aufruf richtig
+UPS.PowerSummary.DelayBeforeStartup	0x0A	test.timer_start	ups.timer.start	-	ausgelassen	Ableitung -delay_start liefert -30 statt der NUT-Konvention -1 fuer "kein Countdown aktiv"; die Ableitung steht zudem in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird -- der Ausschluss bleibt auch bei funktionierendem Aufruf richtig
+```
+
+- [ ] **Step 3: Dokument korrigieren**
+
+In `docs/nut-variablen-abgleich.md`, Abschnitt „Bewusst nicht exportiert", dieselbe Präzisierung
+nachziehen: der Ausschluss folgt aus dem falschen Wert, nicht (nur) aus der toten Aufrufkette.
+Im Abschnitt „Deskriptor-Abgleich" den bestehenden Nachtrag zu `read_timer_data()` entsprechend
+ergänzen.
+
+- [ ] **Step 4: Tests laufen lassen**
+
+Run: `./tests/hid_coverage_test.sh`
+Expected: unverändert grün bei diesen beiden Zeilen — reine Begründungsänderung, `status` bleibt
+`ausgelassen`.
+
+- [ ] **Step 5: Committen**
+
+```bash
+git add tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv docs/nut-variablen-abgleich.md
+git commit -m "docs: begruendung fuer ausgelassene timer-variablen praezisieren
+
+Der Ausschluss von ups.timer.shutdown und ups.timer.start folgt aus einem
+Ableitungsfehler (-20/-30 statt der NUT-Konvention -1), nicht nur aus der toten
+Aufrufkette von read_missing_dynamic_values(). Die alte Begruendung liess sich
+als 'einfach verdrahten reicht' lesen -- das stimmt nicht."
 ```

@@ -39,7 +39,7 @@ Erhebung: `LIST VAR eaton` gegen `192.168.4.187:3493`, Firmware `build_time_str
 
 | Variable | ESP32 | Anmerkung |
 |---|---|---|
-| `input.voltage` | 230.0 | `usbhid-ups` exportiert für dieses Modell keine Eingangsspannung |
+| `input.voltage` | 230.0 | `usbhid-ups` exportiert für dieses Modell keine Eingangsspannung. Nachtrag: auch das ist kein Messwert — bei gesetztem `ACPresent`-Bit setzt `parse_present_status_report()` die konfigurierte `fallback_nominal_voltage` (`protocol_eaton.cpp:441`), keine gemessene Spannung |
 | `input.frequency` | 50.0 | dito. Nachtrag: laut Deskriptor ist das kein Messwert, sondern `UPS.Flow.ConfigFrequency` — die Nennfrequenz, die `usbhid-ups` als `output.frequency.nominal` führt |
 
 ---
@@ -168,15 +168,17 @@ Entity ihre Zeile hat.
 | | Anzahl |
 |---|---|
 | Usages im Deskriptor | 94 |
-| Zeilen der Deckungstabelle | 114 |
+| Zeilen der Deckungstabelle | 117 |
 | davon `exportiert` | 29 |
 | davon `offen` | 55 |
-| davon `ausgelassen` | 30 |
+| davon `ausgelassen` | 33 |
 
-Die 20 Zeilen über die 94 Usages hinaus sind zweierlei: Werte ohne Usage (`hid_usage`
+Die 23 Zeilen über die 94 Usages hinaus sind zweierlei: Werte ohne Usage (`hid_usage`
 `-`) — die Konstante `device.type`, die USB-IDs aus dem Device-Deskriptor, der
-Protokollname und die sieben Whitelist-Einträge, für die der Deskriptor nichts
-deklariert — und zusätzliche Ausgabeflächen derselben Usage, etwa `device.mfr` neben
+Protokollname, die sieben Whitelist-Einträge, für die der Deskriptor nichts deklariert,
+und `outlet.desc`/`outlet.1.desc`/`outlet.2.desc` (`mge-hid.c` liest dafür keinen Wert,
+sondern liefert per `HU_FLAG_ABSENT` einen festen Text, sobald der zugehörige Pfad
+existiert) — und zusätzliche Ausgabeflächen derselben Usage, etwa `device.mfr` neben
 `ups.mfr` aus `iManufacturer`.
 
 ### Reportgrößen: Deskriptor gegen `protocol_eaton.cpp`
@@ -228,7 +230,7 @@ zeigend, nach Aufwand geordnet:
 
 | Gruppe | Zeilen | Reports | Warum offen |
 |---|---|---|---|
-| Outlets | 17 | `0x02`, `0x0B`, `0x0C`, `0x0F`, `0x11`, `0x16`, `0x19` | Report-IDs vorhanden, Outlet-Struktur im Datenmodell fehlt. Laut Spec nicht im Umfang |
+| Outlets | 17 | `0x02`, `0x0B`, `0x0C`, `0x0F`, `0x11`, `0x16`, `0x19` | Report-IDs vorhanden, Outlet-Struktur im Datenmodell fehlt. Laut Spec nicht im Umfang. Neun der 17 Zeilen tragen inzwischen die zugehörige `outlet.*`-Variable aus `mge-hid.c` in Spalte `nut_var` (Auflösung des Collection-Index `[N]` durch `tools/parse-hid-rdesc.py`), ohne dass das am Status etwas ändert |
 | Ereignisspeicher | 10 | `0x17`, `0x18` | `UpsData` hat keine Ereignisliste |
 | `PresentStatus`-Bits | 10 | `0x01` | Vier Bits werden gelesen und in kein Feld übernommen, vier landen nur als Textsuffix in `battery.status`/`power.status`, `binary_sensor` `charging` und `on_battery` haben keinen funktionierenden Zweig in `update_sensors()` |
 | Fluss- und Gerätekennungen | 5 | `0x0B` | `ups_hid` kennt keine Flow-Struktur; NUT hat dafür keine Variable |
@@ -239,12 +241,15 @@ zeigend, nach Aufwand geordnet:
 | `Country` | 1 | `0x15` | Kein Feld in `UpsData`, keine NUT-Variable |
 | Summer der Batterie | 1 | `0x20` | Zweiter Summer-Report neben `0x1F`; wird nicht gelesen |
 
-**Was als `ausgelassen` in der Tabelle steht** — 30 Zeilen: 21 Doppeldeklarationen
+**Was als `ausgelassen` in der Tabelle steht** — 33 Zeilen: 21 Doppeldeklarationen
 (dieselbe Usage einmal als Feature-, einmal als Input-Report; `read_hid_report()` nimmt
 den Input-Report nur als Rückfallebene), sieben Whitelist-Einträge, die der Deskriptor
 nicht deklariert (`battery.voltage`, `battery.voltage.nominal`, `battery.runtime.low`,
 `battery.mfr.date`, `input.voltage.nominal`, `input.sensitivity`,
-`ups.realpower.nominal`), sowie `ups.timer.shutdown` und `ups.timer.start`.
+`ups.realpower.nominal`), `ups.timer.shutdown` und `ups.timer.start`, sowie
+`outlet.desc`/`outlet.1.desc`/`outlet.2.desc` — `mge-hid.c` liest dafür keinen Wert aus
+dem Gerät, sondern liefert per `HU_FLAG_ABSENT` einen festen Text, sobald der
+zugehörige `OutletID`-Pfad existiert.
 
 Zu den Timern ein Nachtrag zum Abschnitt „Bewusst nicht exportiert" weiter oben: die
 Ableitung `-delay_shutdown` steht in `read_missing_dynamic_values()`, und diese Funktion
