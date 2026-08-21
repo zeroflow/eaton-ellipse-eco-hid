@@ -916,8 +916,11 @@ SENSOR_PY = '''
 SENSOR_TYPES = {
     "battery_level": {},
     "input_voltage": {},
+    "output_voltage": {},
 }
 '''
+# "output_voltage" steht bewusst NICHT in YAML weiter unten: nur so laesst sich
+# der Zweig "Typ existiert, ist aber nicht instanziiert" ueberhaupt ausloesen.
 
 EATON_CPP = '''
 bool EatonProtocol::read_data(UpsData &data) {
@@ -979,8 +982,15 @@ cases = [
      GOOD + "UPS.X\t0x06\t-\t-\toffen\tzu wenig Spalten\n", "Spalten"),
     ("nut_var nicht in der Whitelist",
      GOOD + "UPS.X\t0x06\t-\tups.erfunden\t-\texportiert\t-\n", "ups.erfunden"),
-    ("esphome_entity nicht in der YAML",
-     GOOD + "UPS.X\t0x06\t-\t-\tsensor:battery_voltage\texportiert\t-\n", "battery_voltage"),
+    # Zwei getrennte Faelle. Vorher stand hier einer mit einem Typ, den die
+    # synthetische sensor.py gar nicht kennt: dann greift die frueherer elif-Stufe
+    # "Typ fehlt in sensor.py", deren Meldung denselben Namen enthaelt -- der Fall
+    # war gruen, ohne den Zweig zu pruefen, den sein Name versprach. Die Erwartung
+    # ist jetzt an die Meldung gebunden, nicht an einen Typnamen.
+    ("esphome_entity-Typ fehlt in sensor.py",
+     GOOD + "UPS.X\t0x06\t-\t-\tsensor:battery_voltage\texportiert\t-\n", "fehlt in sensor.py"),
+    ("esphome_entity nicht in der YAML instanziiert",
+     GOOD + "UPS.X\t0x06\t-\t-\tsensor:output_voltage\texportiert\t-\n", "nicht instanziiert"),
     ("report_id wird nicht gelesen",
      GOOD + "UPS.X\t0x18\t-\t-\t-\texportiert\t-\n", "0x18"),
     ("exportiert ohne Ausgabeflaeche",
