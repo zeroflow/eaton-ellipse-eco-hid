@@ -1,7 +1,9 @@
 # Spec: HID-Deckungsabgleich — alles Verfügbare messen und im NUT-Server bereitstellen
 
 **Datum:** 2026-08-21
-**Status:** Entwurf, zur Abnahme
+**Status:** Angenommen, teilweise ausgeführt. R1/R2 (Erhebung des Report-Deskriptors) sind nach
+drei gescheiterten Anläufen offen; die Rückfallentscheidung liegt beim Menschen (siehe
+`ARBEITSSTAND.md`).
 
 ## Ausgangslage
 
