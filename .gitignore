@@ -4,3 +4,4 @@ esphome-components/
 secrets.yaml
 .superpowers/
 .cache/
+__pycache__/
