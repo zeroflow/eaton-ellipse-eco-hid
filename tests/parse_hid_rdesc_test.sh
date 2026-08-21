@@ -152,6 +152,13 @@ if len(padding) == 2:
 check("unbekannte Usage", mod.usage_name(0x84, 0x7E), "0x84:0x7E")
 check("bekannte Usage", mod.usage_name(0x84, 0x35), "PercentLoad")
 
+# Eaton/MGE-Vendor-Page (0xFFFF) und der nachgetragene Battery-System-Eintrag.
+check("vendor page: ECOControl", mod.usage_name(0xFFFF, 0x85), "ECOControl")
+check("battery system: ACPresent", mod.usage_name(0x85, 0xD0), "ACPresent")
+# Unbelegte Vendor-Usage bleibt Hexdarstellung -- der Rueckfall gilt auch fuer
+# die neue Tabelle, sonst koennte spaeter jemand unbemerkt einen Namen raten.
+check("vendor page: unbekannt", mod.usage_name(0xFFFF, 0x03), "0xFFFF:0x03")
+
 # Hexdatei einlesen: Kommentare und Offsets werden ignoriert.
 with tempfile.NamedTemporaryFile("w", suffix=".hex", delete=False) as fh:
     fh.write("# Kommentar\n\n0000: 05 84 09 04\n0004: A1 01 C0\n")

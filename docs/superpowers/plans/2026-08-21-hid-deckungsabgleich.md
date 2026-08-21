@@ -651,6 +651,13 @@ if len(padding) == 2:
 check("unbekannte Usage", mod.usage_name(0x84, 0x7E), "0x84:0x7E")
 check("bekannte Usage", mod.usage_name(0x84, 0x35), "PercentLoad")
 
+# Eaton/MGE-Vendor-Page (0xFFFF) und der nachgetragene Battery-System-Eintrag.
+check("vendor page: ECOControl", mod.usage_name(0xFFFF, 0x85), "ECOControl")
+check("battery system: ACPresent", mod.usage_name(0x85, 0xD0), "ACPresent")
+# Unbelegte Vendor-Usage bleibt Hexdarstellung -- der Rueckfall gilt auch fuer
+# die neue Tabelle, sonst koennte spaeter jemand unbemerkt einen Namen raten.
+check("vendor page: unbekannt", mod.usage_name(0xFFFF, 0x03), "0xFFFF:0x03")
+
 # Hexdatei einlesen: Kommentare und Offsets werden ignoriert.
 with tempfile.NamedTemporaryFile("w", suffix=".hex", delete=False) as fh:
     fh.write("# Kommentar\n\n0000: 05 84 09 04\n0004: A1 01 C0\n")
@@ -744,9 +751,35 @@ BATTERY_SYSTEM_PAGE = {
     0x8B: "Rechargeable", 0x8C: "WarningCapacityLimit",
     0x8D: "CapacityGranularity1", 0x8E: "CapacityGranularity2", 0x8F: "iOEMInformation",
     0xC0: "InhibitCharge", 0xC1: "EnablePolling", 0xC2: "ResetToZero",
+    # Beleg: esphome-components/components/ups_hid/protocol_eaton.cpp:416 --
+    # aus einem echten NUT-Debuglog uebernommener Pfad
+    # "UPS.PowerSummary.PresentStatus.ACPresent, ReportID: 0x01, Offset: 0,
+    # Size: 1". Der Parser hier findet exakt dieselbe Stelle.
+    0xD0: "ACPresent",
 }
 
-PAGES = {0x84: POWER_DEVICE_PAGE, 0x85: BATTERY_SYSTEM_PAGE}
+# Eaton/MGE-eigene Usage-Page (der Deskriptor setzt sie per "06 FF FF").
+# Namen aus NUTs eigener Zuordnungstabelle mge_usage_lkp (mge-hid.c), damit die
+# Pfade sich mit der usbhid-ups-Referenz vergleichen lassen. Nicht geraten.
+EATON_VENDOR_PAGE = {
+    0x14: "Inverter",
+    0x16: "Rectifier",
+    0x1C: "HistorySystem",
+    0x1E: "Event",
+    0x1F: "EventID",
+    0x4A: "ShortCircuit",
+    0x4D: "RemainingCapacityLimitSetting",
+    0x74: "VoltageTooHigh",
+    0x75: "VoltageTooLow",
+    0x76: "DCBusUnbalanced",
+    0x85: "ECOControl",
+    0x95: "Country",
+    0x98: "Code",
+    0xF0: "iModel",
+    0xF1: "iVersion",
+}
+
+PAGES = {0x84: POWER_DEVICE_PAGE, 0x85: BATTERY_SYSTEM_PAGE, 0xFFFF: EATON_VENDOR_PAGE}
 
 MAIN_TYPES = {0x80: "input", 0x90: "output", 0xB0: "feature"}
 
