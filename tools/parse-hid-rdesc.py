@@ -156,12 +156,19 @@ def parse(data):
             pending.clear()
         elif tag in MAIN_TYPES:              # Input / Output / Feature
             report_type = MAIN_TYPES[tag]
-            is_constant = bool(value & 0x01)
             key = (report_id, report_type)
             offset = bit_offset.get(key, 0)
             count = report_count or len(pending)
             for slot in range(count):
-                if is_constant or not pending:
+                # Das Constant-Bit (Bit 0) filtert NICHT: USV-Hersteller
+                # markieren lesbare Felder in HID-PDC-Deskriptoren routine-
+                # maessig als Constant, und Linux-HID/usbhid-ups werten sie
+                # trotzdem aus. Beleg im echten Deskriptor der Ellipse ECO,
+                # Offset 0x362: "09 66" (Usage RemainingCapacity, Battery
+                # System Page) gefolgt von "81 83" (Input, Constant) --
+                # genau dieser Wert kommt live als battery.charge an. Nur
+                # das Fehlen einer Usage kennzeichnet echtes Padding.
+                if not pending:
                     offset += report_size
                     continue
                 pg, us = pending[min(slot, len(pending) - 1)]

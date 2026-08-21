@@ -84,6 +84,70 @@ if nested:
     check("verschachtelt: voller Pfad", nested[0].path, "UPS.PowerSummary.RemainingCapacity")
     check("verschachtelt: report_id", nested[0].report_id, 6)
 
+# Constant-Feld MIT Usage wird trotzdem ausgegeben. Hersteller markieren
+# lesbare Felder in HID-PDC-Deskriptoren routinemaessig als Constant (Beleg:
+# Offset 0x362 im echten Deskriptor der Ellipse ECO, "09 66" gefolgt von
+# "81 83" -- genau das kommt live als battery.charge an). Das Constant-Bit
+# allein darf ein Feld also nicht aus der Ausgabe werfen.
+CONST_WITH_USAGE = bytes([
+    0x05, 0x84,              # Usage Page (Power Device)
+    0x09, 0x04,              # Usage (UPS)
+    0xA1, 0x01,              # Collection (Application)
+    0x85, 0x07,              #   Report ID (7)
+    0x05, 0x85,              #   Usage Page (Battery System)
+    0x09, 0x66,              #   Usage (RemainingCapacity)
+    0x75, 0x08,              #   Report Size (8)
+    0x95, 0x01,              #   Report Count (1)
+    0x15, 0x00,              #   Logical Minimum (0)
+    0x26, 0xFF, 0x00,        #   Logical Maximum (255)
+    0xB1, 0x83,              #   Feature (Constant,Variable,Volatile)
+    0xC0,                    # End Collection
+])
+
+const_with_usage = mod.parse(CONST_WITH_USAGE)
+check("constant mit usage: eine Usage", len(const_with_usage), 1)
+if const_with_usage:
+    c = const_with_usage[0]
+    check("constant mit usage: path", c.path, "UPS.RemainingCapacity")
+    check("constant mit usage: report_id", c.report_id, 7)
+    check("constant mit usage: report_type", c.report_type, "feature")
+    check("constant mit usage: bit_size", c.bit_size, 8)
+    check("constant mit usage: bit_offset", c.bit_offset, 0)
+
+# Padding OHNE Usage wird uebersprungen -- und zwar so, dass der Bitoffset
+# des naechsten Feldes das uebersprungene Padding trotzdem mitzaehlt. Ein
+# Feld ohne vorangehendes Usage-Item (hier das zweite Feature, 8 Bit) ist
+# echtes Padding: erstes Feld 8 Bit (Offset 0), Padding 8 Bit, drittes Feld
+# beginnt deshalb bei Offset 16 statt 8.
+PADDING = bytes([
+    0x05, 0x84,              # Usage Page (Power Device)
+    0x09, 0x04,              # Usage (UPS)
+    0xA1, 0x01,              # Collection (Application)
+    0x85, 0x08,              #   Report ID (8)
+    0x05, 0x85,              #   Usage Page (Battery System)
+    0x09, 0x66,              #   Usage (RemainingCapacity)
+    0x75, 0x08,              #   Report Size (8)
+    0x95, 0x01,              #   Report Count (1)
+    0xB1, 0x02,              #   Feature (Data,Var,Abs)
+    0x75, 0x08,              #   Report Size (8)      -- Padding, kein Usage davor
+    0x95, 0x01,              #   Report Count (1)
+    0xB1, 0x01,              #   Feature (Constant)
+    0x09, 0x68,              #   Usage (RunTimeToEmpty)
+    0x75, 0x10,              #   Report Size (16)
+    0xB1, 0x02,              #   Feature (Data,Var,Abs)
+    0xC0,                    # End Collection
+])
+
+padding = mod.parse(PADDING)
+check("padding: zwei Usages", len(padding), 2)
+if len(padding) == 2:
+    p, q = padding
+    check("padding: p.path", p.path, "UPS.RemainingCapacity")
+    check("padding: p.bit_offset", p.bit_offset, 0)
+    check("padding: q.path", q.path, "UPS.RunTimeToEmpty")
+    check("padding: q.bit_size", q.bit_size, 16)
+    check("padding: q.bit_offset (Padding mitgezaehlt)", q.bit_offset, 16)
+
 # Unbekannte Usage faellt auf Hexdarstellung zurueck, statt zu raten.
 check("unbekannte Usage", mod.usage_name(0x84, 0x7E), "0x84:0x7E")
 check("bekannte Usage", mod.usage_name(0x84, 0x35), "PercentLoad")
