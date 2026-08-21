@@ -10,97 +10,118 @@
 # Quelle: tests/fixtures/eaton-ellipse-eco.rdesc.hex
 # Geprueft von: tests/hid_coverage_test.sh
 # hid_usage	report_id	ups_hid_field	nut_var	esphome_entity	status	begruendung
-UPS.BatterySystem.Battery.AudibleAlarmControl	0x20	-	-	-	offen	noch nicht zugeordnet
-UPS.BatterySystem.Charger.PresentStatus.VoltageTooHigh	0x03	-	-	-	offen	noch nicht zugeordnet
-UPS.BatterySystem.Charger.PresentStatus.VoltageTooHigh	0x03	-	-	-	offen	noch nicht zugeordnet
-UPS.BatterySystem.Charger.PresentStatus.VoltageTooLow	0x03	-	-	-	offen	noch nicht zugeordnet
-UPS.BatterySystem.Charger.PresentStatus.VoltageTooLow	0x03	-	-	-	offen	noch nicht zugeordnet
-UPS.Flow.ConfigApparentPower	0x0D	-	-	-	offen	noch nicht zugeordnet
-UPS.Flow.ConfigFrequency	0x0D	-	-	-	offen	noch nicht zugeordnet
-UPS.Flow.ConfigVoltage	0x12	-	-	-	offen	noch nicht zugeordnet
-UPS.Flow.FlowID	0x0B	-	-	-	offen	noch nicht zugeordnet
-UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	noch nicht zugeordnet
-UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	noch nicht zugeordnet
-UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	noch nicht zugeordnet
-UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	noch nicht zugeordnet
-UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	noch nicht zugeordnet
-UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	noch nicht zugeordnet
-UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	noch nicht zugeordnet
-UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	noch nicht zugeordnet
-UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	noch nicht zugeordnet
-UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.ConfigApparentPower	0x11	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.FlowID	0x0B	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.OutletID	0x0B	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.PresentStatus.Switchable	0x0C	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.ECOControl	0x0F	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.FlowID	0x0B	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.OutletID	0x0B	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.PresentStatus.Switchable	0x19	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.ECOControl	0x0F	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.FlowID	0x0B	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.OutletID	0x0B	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.PresentStatus.Switchable	0x16	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	offen	noch nicht zugeordnet
-UPS.OutletSystem.OutletSystemID	0x0B	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerConverter.Inverter.PresentStatus.InternalFailure	0x03	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerConverter.Inverter.PresentStatus.InternalFailure	0x03	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerConverter.Output.HighVoltageTransfer	0x13	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerConverter.Output.LowVoltageTransfer	0x14	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerConverter.Output.OutputID	0x0B	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerConverter.Output.PresentStatus.ShortCircuit	0x03	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerConverter.Output.PresentStatus.ShortCircuit	0x03	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerConverter.Output.Voltage	0x0E	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerConverter.PowerConverterID	0x0B	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerConverter.Rectifier.PresentStatus.DCBusUnbalanced	0x03	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerConverter.Rectifier.PresentStatus.DCBusUnbalanced	0x03	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.AudibleAlarmControl	0x1F	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.CapacityGranularity1	0x0C	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.CapacityMode	0x0C	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.Country	0x15	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.DelayBeforeShutdown	0x09	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.DelayBeforeStartup	0x0A	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.DesignCapacity	0x0C	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.FlowID	0x0B	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.FullChargeCapacity	0x0C	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.iDeviceChemistry	0x10	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.iManufacturer	0x10	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.iModel	0x10	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.iProduct	0x10	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.iSerialNumber	0x10	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.iVersion	0x10	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PercentLoad	0x07	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PowerSummaryID	0x0B	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.ACPresent	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.ACPresent	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.BelowRemainingCapacityLimit	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.BelowRemainingCapacityLimit	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.Charging	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.Charging	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.CommunicationLost	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.CommunicationLost	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.Discharging	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.Discharging	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.Good	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.Good	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.InternalFailure	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.InternalFailure	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.NeedReplacement	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.NeedReplacement	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.Overload	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.Overload	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.ShutdownImminent	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.PresentStatus.ShutdownImminent	0x01	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.RemainingCapacity	0x06	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.RemainingCapacity	0x06	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.RemainingCapacityLimit	0x08	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.RemainingCapacityLimitSetting	0x22	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.RunTimeToEmpty	0x06	-	-	-	offen	noch nicht zugeordnet
-UPS.PowerSummary.RunTimeToEmpty	0x06	-	-	-	offen	noch nicht zugeordnet
+UPS.BatterySystem.Battery.AudibleAlarmControl	0x20	-	-	-	offen	Report 0x20 wird nicht gelesen; den Summer steuert ups_hid ueber UPS.PowerSummary.AudibleAlarmControl (Report 0x1F)
+UPS.BatterySystem.Charger.PresentStatus.VoltageTooHigh	0x03	-	-	-	offen	Ladespannung zu hoch: parse_voltage_status_report() loggt das Byte nur, UpsData hat kein Feld fuer den Ladezustand
+UPS.BatterySystem.Charger.PresentStatus.VoltageTooHigh	0x03	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.BatterySystem.Charger.PresentStatus.VoltageTooLow	0x03	-	-	-	offen	Ladespannung zu niedrig: parse_voltage_status_report() loggt das Byte nur, UpsData hat kein Feld fuer den Ladezustand
+UPS.BatterySystem.Charger.PresentStatus.VoltageTooLow	0x03	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.Flow.ConfigApparentPower	0x0D	power.apparent_power_nominal	ups.power.nominal	-	offen	Report 0x0D wird nur fuer die Frequenz gelesen; die Bytes 1-2 bleiben unausgewertet, apparent_power_nominal wird nie befuellt
+UPS.Flow.ConfigFrequency	0x0D	power.frequency	input.frequency	sensor:frequency	exportiert	Nennfrequenz des Flows; parse_frequency_from_report() liest Byte 3 von Report 0x0D und veroeffentlicht sie als Eingangsfrequenz
+UPS.Flow.ConfigVoltage	0x12	power.output_voltage_nominal	output.voltage.nominal	sensor:output_voltage_nominal	exportiert	UPS.Flow.ConfigVoltage ist der Nennwert des Ausgangsflusses, wie in usbhid-ups (mge-hid.c)
+UPS.Flow.FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung des Flows), ups_hid kennt keine Flow-/Outlet-Struktur
+UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	Ereignisspeicher: Report 0x17 wird nicht gelesen, UpsData hat keine Ereignisliste
+UPS.OutletSystem.Outlet.ConfigApparentPower	0x11	-	-	-	offen	Report 0x11 vorhanden (Nennleistung je Ausgang), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Flusskennung je Ausgang), ups_hid kennt keine Flow-/Outlet-Struktur
+UPS.OutletSystem.Outlet.OutletID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung je Ausgang), ups_hid kennt keine Flow-/Outlet-Struktur
+UPS.OutletSystem.Outlet.PresentStatus.Switchable	0x0C	-	-	-	offen	Report 0x0C vorhanden (Ausgang 1 schaltbar), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.ECOControl	0x0F	-	-	-	offen	Report 0x0F vorhanden (ECO-Abschaltung je Ausgang), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Flusskennung je Ausgang), ups_hid kennt keine Flow-/Outlet-Struktur
+UPS.OutletSystem.Outlet.OutletID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung je Ausgang), ups_hid kennt keine Flow-/Outlet-Struktur
+UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	offen	Report 0x02 vorhanden (Ausgang vorhanden), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.OutletSystem.Outlet.PresentStatus.Switchable	0x19	-	-	-	offen	Report 0x19 vorhanden (Ausgang 2 schaltbar), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	offen	Report 0x02 vorhanden (Ausgang ein/aus), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.OutletSystem.Outlet.ECOControl	0x0F	-	-	-	offen	Report 0x0F vorhanden (ECO-Abschaltung je Ausgang), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Flusskennung je Ausgang), ups_hid kennt keine Flow-/Outlet-Struktur
+UPS.OutletSystem.Outlet.OutletID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung je Ausgang), ups_hid kennt keine Flow-/Outlet-Struktur
+UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	offen	Report 0x02 vorhanden (Ausgang vorhanden), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.OutletSystem.Outlet.PresentStatus.Switchable	0x16	-	-	-	offen	Report 0x16 vorhanden (Ausgang 3 schaltbar), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	offen	Report 0x02 vorhanden (Ausgang ein/aus), Outlet-Struktur im Datenmodell von ups_hid fehlt
+UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.OutletSystem.OutletSystemID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung des Outlet-Systems), ups_hid kennt keine Flow-/Outlet-Struktur
+UPS.PowerConverter.Inverter.PresentStatus.InternalFailure	0x03	-	-	-	offen	Report 0x03 wird gelesen, parse_voltage_status_report() wertet aber nur die Bytes 1-2 aus und loggt sie
+UPS.PowerConverter.Inverter.PresentStatus.InternalFailure	0x03	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerConverter.Output.HighVoltageTransfer	0x13	power.input_transfer_high	input.transfer.high	sensor:input_transfer_high	exportiert	-
+UPS.PowerConverter.Output.LowVoltageTransfer	0x14	power.input_transfer_low	input.transfer.low	sensor:input_transfer_low	exportiert	-
+UPS.PowerConverter.Output.OutputID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung des Ausgangs), ups_hid kennt keine Flow-/Outlet-Struktur
+UPS.PowerConverter.Output.PresentStatus.ShortCircuit	0x03	-	-	-	offen	Report 0x03 wird gelesen, parse_voltage_status_report() wertet aber nur die Bytes 1-2 aus und loggt sie
+UPS.PowerConverter.Output.PresentStatus.ShortCircuit	0x03	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerConverter.Output.Voltage	0x0E	power.output_voltage	output.voltage	sensor:output_voltage	exportiert	-
+UPS.PowerConverter.PowerConverterID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung des Wandlers), ups_hid kennt keine Flow-/Outlet-Struktur
+UPS.PowerConverter.Rectifier.PresentStatus.DCBusUnbalanced	0x03	-	-	-	offen	Report 0x03 wird gelesen, parse_voltage_status_report() wertet aber nur die Bytes 1-2 aus und loggt sie
+UPS.PowerConverter.Rectifier.PresentStatus.DCBusUnbalanced	0x03	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerSummary.AudibleAlarmControl	0x1F	config.beeper_status	ups.beeper.status	text_sensor:ups_beeper_status	exportiert	-
+UPS.PowerSummary.CapacityGranularity1	0x0C	-	-	-	offen	Report 0x0C wird nicht gelesen; parse_battery_static_capacity_report() ist in protocol_eaton.h deklariert, aber nirgends definiert
+UPS.PowerSummary.CapacityMode	0x0C	-	-	-	offen	Report 0x0C wird nicht gelesen; parse_battery_static_capacity_report() ist in protocol_eaton.h deklariert, aber nirgends definiert
+UPS.PowerSummary.Country	0x15	-	-	-	offen	Report 0x15 wird nicht gelesen; UpsData hat kein Feld fuer die Laenderkennung und NUT kennt keine Variable dafuer
+UPS.PowerSummary.DelayBeforeShutdown	0x09	config.delay_shutdown	ups.delay.shutdown	sensor:ups_delay_shutdown	exportiert	-
+UPS.PowerSummary.DelayBeforeShutdown	0x09	config.delay_shutdown	-	number:shutdown	exportiert	Bedienelement: set_shutdown_delay() schreibt denselben Report 0x09 mit 32 Bit
+UPS.PowerSummary.DelayBeforeShutdown	0x09	test.timer_shutdown	-	-	ausgelassen	ups.timer.shutdown bewusst nicht exportiert: die Ableitung -delay_shutdown steht in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird
+UPS.PowerSummary.DelayBeforeStartup	0x0A	config.delay_start	ups.delay.start	sensor:ups_delay_start	exportiert	-
+UPS.PowerSummary.DelayBeforeStartup	0x0A	config.delay_start	-	number:start	offen	NUMBER_TYPES kennt den Typ start; eaton-ellipse-eco.yaml instanziiert nur shutdown
+UPS.PowerSummary.DelayBeforeStartup	0x0A	test.timer_start	-	-	ausgelassen	ups.timer.start bewusst nicht exportiert: die Ableitung -delay_start steht in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird
+UPS.PowerSummary.DesignCapacity	0x0C	-	-	-	offen	Report 0x0C wird nicht gelesen; parse_battery_static_capacity_report() ist in protocol_eaton.h deklariert, aber nirgends definiert
+UPS.PowerSummary.FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Flusskennung der PowerSummary), ups_hid kennt keine Flow-/Outlet-Struktur
+UPS.PowerSummary.FullChargeCapacity	0x0C	-	-	-	offen	Report 0x0C wird nicht gelesen; parse_battery_static_capacity_report() ist in protocol_eaton.h deklariert, aber nirgends definiert
+UPS.PowerSummary.iDeviceChemistry	0x10	battery.type	battery.type	text_sensor:battery_type	exportiert	Index auf den USB-String-Deskriptor; PbAc wird auf die NUT-Kennung PbAcid normalisiert
+UPS.PowerSummary.iManufacturer	0x10	device.manufacturer	ups.mfr	text_sensor:manufacturer	exportiert	-
+UPS.PowerSummary.iManufacturer	0x10	device.manufacturer	device.mfr	-	exportiert	get_ups_var() liefert device.mfr und ups.mfr aus demselben Feld
+UPS.PowerSummary.iModel	0x10	device.model	ups.model	-	exportiert	iModel liefert die Leistungsangabe 1200; device.model setzt sich aus iProduct und iModel zusammen
+UPS.PowerSummary.iProduct	0x10	device.model	device.model	text_sensor:model	exportiert	iProduct liefert die Baureihe Ellipse ECO; device.model setzt sich aus iProduct und iModel zusammen
+UPS.PowerSummary.iSerialNumber	0x10	device.serial_number	ups.serial	text_sensor:serial_number	exportiert	-
+UPS.PowerSummary.iSerialNumber	0x10	device.serial_number	device.serial	-	exportiert	get_ups_var() liefert device.serial und ups.serial aus demselben Feld
+UPS.PowerSummary.iVersion	0x10	device.firmware_version	ups.firmware	text_sensor:firmware_version	exportiert	-
+UPS.PowerSummary.PercentLoad	0x07	power.load_percent	ups.load	sensor:load_percent	exportiert	Report 0x07 fuehrt bei der Ellipse ECO nur PercentLoad; die Vorlage erwartete sieben Felder und den Wert in Byte 6
+UPS.PowerSummary.PowerSummaryID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung der PowerSummary), ups_hid kennt keine Flow-/Outlet-Struktur
+UPS.PowerSummary.PresentStatus.ACPresent	0x01	power.input_voltage	input.voltage	sensor:input_voltage	exportiert	Kein Messwert: bei gesetztem Bit setzt parse_present_status_report() die konfigurierte fallback_nominal_voltage
+UPS.PowerSummary.PresentStatus	0x01	power.status	ups.status	text_sensor:status	exportiert	Aus den Bits von Report 0x01 zusammengesetzt: OL/OB aus ACPresent, LB, CHRG, ALARM
+UPS.PowerSummary.PresentStatus.ACPresent	0x01	power.status	-	binary_sensor:online	exportiert	online kommt aus input_voltage_valid(), das nur bei gesetztem ACPresent-Bit wahr wird
+UPS.PowerSummary.PresentStatus.ACPresent	0x01	power.status	-	binary_sensor:on_battery	offen	update_sensors() setzt on_battery nie auf true: der Zweig greift nur bei gueltiger Eingangsspannung und liefert dort false
+UPS.PowerSummary.PresentStatus.ACPresent	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerSummary.PresentStatus.BelowRemainingCapacityLimit	0x01	battery.charge_low	-	binary_sensor:low_battery	offen	Bit wird nicht als Zustand gemeldet, sondern ueberschreibt battery.charge_low mit der Konstanten 20; low_battery entsteht aus level <= charge_low
+UPS.PowerSummary.PresentStatus.BelowRemainingCapacityLimit	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerSummary.PresentStatus.Charging	0x01	battery.status	-	binary_sensor:charging	offen	update_sensors() hat keinen Zweig fuer charging; die Entity bleibt false und ups.status CHRG entsteht heuristisch aus level < 100
+UPS.PowerSummary.PresentStatus.Charging	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerSummary.PresentStatus.CommunicationLost	0x01	-	-	-	offen	parse_present_status_report() liest das Bit aus, uebernimmt es aber in kein Feld von UpsData
+UPS.PowerSummary.PresentStatus.CommunicationLost	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerSummary.PresentStatus.Discharging	0x01	battery.status	-	text_sensor:battery_status	offen	battery.status wird gesetzt, der Typ battery_status ist in eaton-ellipse-eco.yaml aber nicht instanziiert
+UPS.PowerSummary.PresentStatus.Discharging	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerSummary.PresentStatus.Good	0x01	-	-	-	offen	parse_present_status_report() liest das Bit aus, uebernimmt es aber in kein Feld von UpsData
+UPS.PowerSummary.PresentStatus.Good	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerSummary.PresentStatus.InternalFailure	0x01	-	-	-	offen	parse_present_status_report() liest das Bit aus, uebernimmt es aber in kein Feld von UpsData; ups.status ALARM kommt aus has_fault()
+UPS.PowerSummary.PresentStatus.InternalFailure	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerSummary.PresentStatus.NeedReplacement	0x01	battery.status	-	-	offen	haengt nur einen Text an battery.status an; ups.status kennt kein RB und es gibt keinen eigenen Sensor
+UPS.PowerSummary.PresentStatus.NeedReplacement	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerSummary.PresentStatus.Overload	0x01	power.status	-	-	offen	haengt nur ' - Overload' an power.status an; ups.status kennt kein OVER und update_sensors() hat keinen Zweig fuer overload
+UPS.PowerSummary.PresentStatus.Overload	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerSummary.PresentStatus.ShutdownImminent	0x01	battery.status	-	-	offen	haengt nur einen Text an battery.status an; ups.status kennt kein LB aus diesem Bit
+UPS.PowerSummary.PresentStatus.ShutdownImminent	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerSummary.RemainingCapacity	0x06	battery.level	battery.charge	sensor:battery_level	exportiert	-
+UPS.PowerSummary.RemainingCapacity	0x06	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+UPS.PowerSummary.RemainingCapacityLimit	0x08	battery.charge_low	battery.charge.low	sensor:battery_charge_low	exportiert	-
+UPS.PowerSummary.RemainingCapacityLimitSetting	0x22	battery.charge_low	-	number:battery_charge_low	exportiert	Nur Schreibpfad: set_remaining_capacity_limit() schreibt Report 0x22, gelesen wird die Schwelle aus Report 0x08
+UPS.PowerSummary.RunTimeToEmpty	0x06	battery.runtime_minutes	battery.runtime	sensor:runtime	exportiert	32 Bit ab Byte 2, in Sekunden; nut_server rechnet Minuten zurueck in Sekunden
+UPS.PowerSummary.RunTimeToEmpty	0x06	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
+# Abgeleitete, konstante und im Deskriptor nicht deklarierte Werte.
+-	-	-	device.type	-	exportiert	Konstante "ups" in nut_server.cpp get_ups_var()
+-	-	device.detected_protocol	-	text_sensor:protocol	exportiert	Name des erkannten Protokolls, keine Geraetegroesse
+-	-	device.usb_vendor_id	ups.vendorid	-	exportiert	Aus dem USB-Device-Deskriptor, nicht aus dem Report-Deskriptor
+-	-	device.usb_product_id	ups.productid	-	exportiert	Aus dem USB-Device-Deskriptor, nicht aus dem Report-Deskriptor
+-	-	battery.voltage	battery.voltage	-	ausgelassen	Im Report-Deskriptor der Ellipse ECO nicht deklariert
+-	-	battery.voltage_nominal	battery.voltage.nominal	-	ausgelassen	Im Report-Deskriptor der Ellipse ECO nicht deklariert
+-	-	battery.runtime_low	battery.runtime.low	-	ausgelassen	Kein RemainingTimeLimit im Deskriptor; der frueher abgeleitete Wert las die oberen Bytes von RunTimeToEmpty
+-	-	battery.mfr_date	battery.mfr.date	-	ausgelassen	Im Report-Deskriptor der Ellipse ECO nicht deklariert
+-	-	power.input_voltage_nominal	input.voltage.nominal	-	ausgelassen	Nicht deklariert; UPS.Flow.ConfigVoltage (Report 0x12) ist der Nennwert des Ausgangs
+-	-	config.input_sensitivity	input.sensitivity	-	ausgelassen	Im Report-Deskriptor der Ellipse ECO nicht deklariert
+-	-	power.realpower_nominal	ups.realpower.nominal	sensor:ups_realpower_nominal	ausgelassen	Keine ConfigActivePower im Deskriptor; deklariert ist nur ConfigApparentPower (Reports 0x0D und 0x11)
