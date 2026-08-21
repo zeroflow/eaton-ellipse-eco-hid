@@ -69,7 +69,7 @@ UPS.PowerSummary.DelayBeforeShutdown	0x09	config.delay_shutdown	ups.delay.shutdo
 UPS.PowerSummary.DelayBeforeShutdown	0x09	config.delay_shutdown	-	number:shutdown	exportiert	Bedienelement: set_shutdown_delay() schreibt denselben Report 0x09 mit 32 Bit
 UPS.PowerSummary.DelayBeforeShutdown	0x09	test.timer_shutdown	ups.timer.shutdown	-	ausgelassen	bewusst nicht exportiert: die Ableitung -delay_shutdown steht in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird
 UPS.PowerSummary.DelayBeforeStartup	0x0A	config.delay_start	ups.delay.start	sensor:ups_delay_start	exportiert	-
-UPS.PowerSummary.DelayBeforeStartup	0x0A	config.delay_start	-	number:start	offen	NUMBER_TYPES kennt den Typ start; eaton-ellipse-eco.yaml instanziiert nur shutdown
+UPS.PowerSummary.DelayBeforeStartup	0x0A	config.delay_start	-	number:start	exportiert	-
 UPS.PowerSummary.DelayBeforeStartup	0x0A	test.timer_start	ups.timer.start	-	ausgelassen	bewusst nicht exportiert: die Ableitung -delay_start steht in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird
 UPS.PowerSummary.DesignCapacity	0x0C	-	-	-	offen	Report 0x0C wird nicht gelesen; parse_battery_static_capacity_report() ist in protocol_eaton.h deklariert, aber nirgends definiert
 UPS.PowerSummary.FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Flusskennung der PowerSummary), ups_hid kennt keine Flow-/Outlet-Struktur
@@ -95,7 +95,7 @@ UPS.PowerSummary.PresentStatus.Charging	0x01	battery.status	-	binary_sensor:char
 UPS.PowerSummary.PresentStatus.Charging	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
 UPS.PowerSummary.PresentStatus.CommunicationLost	0x01	-	-	-	offen	parse_present_status_report() liest das Bit aus, uebernimmt es aber in kein Feld von UpsData
 UPS.PowerSummary.PresentStatus.CommunicationLost	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
-UPS.PowerSummary.PresentStatus.Discharging	0x01	battery.status	-	text_sensor:battery_status	offen	battery.status wird gesetzt, der Typ battery_status ist in eaton-ellipse-eco.yaml aber nicht instanziiert
+UPS.PowerSummary.PresentStatus.Discharging	0x01	battery.status	-	text_sensor:battery_status	exportiert	-
 UPS.PowerSummary.PresentStatus.Discharging	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
 UPS.PowerSummary.PresentStatus.Good	0x01	-	-	-	offen	parse_present_status_report() liest das Bit aus, uebernimmt es aber in kein Feld von UpsData
 UPS.PowerSummary.PresentStatus.Good	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile

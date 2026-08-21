@@ -142,6 +142,10 @@ sensor:
     name: "Output Voltage"
   - platform: ups_hid
     ups_hid_id: ups_monitor
+    type: output_voltage_nominal
+    name: "Output Voltage Nominal"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
     type: load_percent
     name: "UPS Load"
   - platform: ups_hid
@@ -202,6 +206,10 @@ text_sensor:
     name: "UPS Protocol"
   - platform: ups_hid
     ups_hid_id: ups_monitor
+    type: battery_status
+    name: "Battery Status"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
     type: battery_type
     name: "Battery Type"
   - platform: ups_hid
@@ -224,6 +232,10 @@ number:
     ups_hid_id: ups_monitor
     type: shutdown
     name: "Shutdown Delay"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: start
+    name: "Start Delay"
 
   # Abschaltschwelle der USV (NUT: battery.charge.low). Schreibt per HID in die
   # USV, wenn der Wert geaendert wird -- kein Config-Wert, der bei jedem Start
