@@ -127,6 +127,16 @@ cases = [
      GOOD + "UPS.X\t0x06\t-\t-\t-\texportiert\t-\n", "Ausgabeflaeche"),
     ("doppelte nut_var",
      GOOD + "UPS.Y\t0x06\t-\tbattery.charge\t-\texportiert\t-\n", "mehrfach"),
+    # Ruling M: Spec schrieb frueher den Geviertstrich als Fuellzeichen vor,
+    # der Pruefer erwartet ASCII '-'. Ein unlesbarer report_id-Wert darf nicht
+    # in int(..., 16) krachen, sondern muss ein sauberes FAIL erzeugen.
+    ("unlesbare report_id erzeugt FAIL statt Absturz",
+     GOOD + "UPS.X\t—\t-\t-\t-\toffen\tunlesbare report_id\n", "report_id"),
+    # Ruling N: das Skelett aus tools/parse-hid-rdesc.py schreibt den
+    # Platzhalter "noch nicht zugeordnet" als Begruendung. Bleibt er stehen,
+    # war die Zeile nie von Hand angefasst -- muss also durchfallen.
+    ("platzhalter-begruendung aus dem skelett wird abgelehnt",
+     GOOD + "UPS.X\t0x06\t-\t-\t-\toffen\tnoch nicht zugeordnet\n", "nie zugeordnet"),
 ]
 
 for name, body, expect in cases:

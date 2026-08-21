@@ -804,6 +804,10 @@ def main():
     if args.format == "tsv":
         print("# hid_usage\treport_id\tups_hid_field\tnut_var\tesphome_entity\tstatus\tbegruendung")
         for u in usages:
+            # Gehoert zu tests/hid_coverage.py (SKELETON_PLACEHOLDER): der
+            # Pruefer lehnt genau diesen Platzhaltertext als Begruendung ab,
+            # damit eine nie zugeordnete Skelettzeile nicht fuer immer gruen
+            # bleibt.
             print(f"{u.path}\t0x{u.report_id:02X}\t-\t-\t-\toffen\tnoch nicht zugeordnet")
         return
 
@@ -997,6 +1001,16 @@ cases = [
      GOOD + "UPS.X\t0x06\t-\t-\t-\texportiert\t-\n", "Ausgabeflaeche"),
     ("doppelte nut_var",
      GOOD + "UPS.Y\t0x06\t-\tbattery.charge\t-\texportiert\t-\n", "mehrfach"),
+    # Ruling M: Spec schrieb frueher den Geviertstrich als Fuellzeichen vor,
+    # der Pruefer erwartet ASCII '-'. Ein unlesbarer report_id-Wert darf nicht
+    # in int(..., 16) krachen, sondern muss ein sauberes FAIL erzeugen.
+    ("unlesbare report_id erzeugt FAIL statt Absturz",
+     GOOD + "UPS.X\t—\t-\t-\t-\toffen\tunlesbare report_id\n", "report_id"),
+    # Ruling N: das Skelett aus tools/parse-hid-rdesc.py schreibt den
+    # Platzhalter "noch nicht zugeordnet" als Begruendung. Bleibt er stehen,
+    # war die Zeile nie von Hand angefasst -- muss also durchfallen.
+    ("platzhalter-begruendung aus dem skelett wird abgelehnt",
+     GOOD + "UPS.X\t0x06\t-\t-\t-\toffen\tnoch nicht zugeordnet\n", "nie zugeordnet"),
 ]
 
 for name, body, expect in cases:
@@ -1069,6 +1083,12 @@ Row = namedtuple(
 STATUS_VALUES = {"exportiert", "offen", "ausgelassen"}
 EMPTY = "-"
 COLUMNS = 7
+REPORT_ID_RE = re.compile(r"^0x[0-9a-fA-F]+$")
+# Gehoert zu tools/parse-hid-rdesc.py: das Skelett schreibt exakt diesen Text
+# als Platzhalter-Begruendung (Zeile "noch nicht zugeordnet" bei der
+# TSV-Ausgabe). Bleibt er stehen, wurde die Zeile nie von Hand zugeordnet --
+# genau der stille Ausfallmodus, gegen den dieser Pruefer geschrieben wurde.
+SKELETON_PLACEHOLDER = "noch nicht zugeordnet"
 
 PLATFORM_TABLES = {
     "sensor": ("sensor.py", "SENSOR_TYPES"),
@@ -1210,14 +1230,24 @@ def check(root, table_path):
     rows, form_problems = load_table(pathlib.Path(table_path))
     problems += form_problems
 
+    bad_report_id_lines = set()
     for r in rows:
         if r.status not in STATUS_VALUES:
             problems.append(f"Zeile {r.lineno}: unbekannter status '{r.status}'")
         if r.status != "exportiert" and r.begruendung == EMPTY:
             problems.append(f"Zeile {r.lineno}: status '{r.status}' ohne begruendung")
+        if r.begruendung == SKELETON_PLACEHOLDER:
+            problems.append(
+                f"Zeile {r.lineno}: Platzhalter-Begruendung aus dem Skelett -- "
+                f"Zeile wurde nie zugeordnet")
         if r.status == "exportiert" and r.nut_var == EMPTY and r.esphome_entity == EMPTY:
             problems.append(
                 f"Zeile {r.lineno}: status 'exportiert', aber keine Ausgabeflaeche")
+        if r.report_id != EMPTY and not REPORT_ID_RE.match(r.report_id):
+            problems.append(
+                f"Zeile {r.lineno}: report_id '{r.report_id}' ist weder '{EMPTY}' noch "
+                f"0x gefolgt von Hexziffern")
+            bad_report_id_lines.add(r.lineno)
 
     for column, getter in (("nut_var", lambda r: r.nut_var),
                            ("esphome_entity", lambda r: r.esphome_entity)):
@@ -1272,7 +1302,8 @@ def check(root, table_path):
                 problems.append(
                     f"Zeile {r.lineno}: '{r.esphome_entity}' ist in "
                     f"eaton-ellipse-eco.yaml nicht instanziiert")
-        if r.status == "exportiert" and r.report_id != EMPTY:
+        if (r.status == "exportiert" and r.report_id != EMPTY
+                and r.lineno not in bad_report_id_lines):
             if int(r.report_id, 16) not in report_ids:
                 problems.append(
                     f"Zeile {r.lineno}: Report {r.report_id} wird in "

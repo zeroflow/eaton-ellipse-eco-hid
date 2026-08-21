@@ -193,6 +193,10 @@ def main():
     if args.format == "tsv":
         print("# hid_usage\treport_id\tups_hid_field\tnut_var\tesphome_entity\tstatus\tbegruendung")
         for u in usages:
+            # Gehoert zu tests/hid_coverage.py (SKELETON_PLACEHOLDER): der
+            # Pruefer lehnt genau diesen Platzhaltertext als Begruendung ab,
+            # damit eine nie zugeordnete Skelettzeile nicht fuer immer gruen
+            # bleibt.
             print(f"{u.path}\t0x{u.report_id:02X}\t-\t-\t-\toffen\tnoch nicht zugeordnet")
         return
 
