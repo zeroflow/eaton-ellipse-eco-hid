@@ -83,6 +83,7 @@ identisch.
 | `tests/build_sh_test.sh` | 8 Assertions gegen `build.sh`. |
 | `tests/static_init_no_logging_test.sh` | Verhindert `ESP_LOG*` auf dem Pfad der statischen Initialisierung. |
 | `tests/validate_configs.sh` | Validiert beide YAMLs. |
+| `docs/nut-variablen-abgleich.md` | Task 7: `upsc`-Ausgabe des ESP32 gegen den bestehenden NUT-Server. |
 | `docs/hardware-esp32s3-eth-usb.md` | Verkabelung, Messreihenfolge, Flash-Vorgang, erwartete Logausgabe. |
 | `docs/superpowers/specs/`, `docs/superpowers/plans/` | Spec und Implementierungsplan. |
 
@@ -123,8 +124,10 @@ Läuft unter `192.168.4.187`, per OTA aktualisierbar. Am Gerät verifiziert:
 [I][ups_hid.eaton_hid]:    Eaton HID protocol detected via report 0x06 (6 bytes)
 ```
 
-Die Ellipse ECO 1200 haengt am OTG-Adapter und wird ausgelesen: Input 230,0 V · 50,0 Hz ·
-Batterie 100 % · Laufzeit 50 min · Last 6–7 % · `Online`. Der NUT-Server liefert 11 Variablen.
+Die Ellipse ECO 1200 haengt am OTG-Adapter und wird ausgelesen: `EATON` · `Ellipse ECO 1200` ·
+Seriennummer `000000000` · Firmware `02` · Input 230,0 V · 50,0 Hz · Output 230,0 V ·
+Batterie 100 % (`PbAcid`) · Laufzeit 50 min · Last 6–7 % · `Online`. Der NUT-Server liefert
+25 Variablen, siehe `docs/nut-variablen-abgleich.md`.
 
 Firmware: `.esphome/build/eaton-ellipse-eco/build/firmware.factory.bin` (Erstflash, Offset `0x0`)
 bzw. `firmware.ota.bin`. Build: RAM 21,2 %, Flash 12,1 % von 8 MB App-Partition.
@@ -160,7 +163,7 @@ e08e7a5  feat: onboard-ws2812 als ups-status-led aktivieren
 
 Dazu der Commit, der dieses Dokument auf den Stand nach Task 6 bringt.
 
-### Komponenten-Repo (`fix/platform-guards-and-socket-namespace`, 7 Commits, **nicht gepusht**)
+### Komponenten-Repo (`fix/platform-guards-and-socket-namespace`, 8 Commits, **nicht gepusht**)
 
 ```
 c98f397  fix(ups-hid): guard platform files with USE_* macros
@@ -170,6 +173,7 @@ c98f397  fix(ups-hid): guard platform files with USE_* macros
 6493b38  fix(ups_hid): register protocols so they survive linking  (Upstream-PR #31, cherry-pick)
 74ebc11  feat(ups-hid): Eaton/MGE-Protokoll fuer Vendor 0x0463 uebernehmen
 a14721f  fix(ups-hid): never log while registering the Eaton protocol
+8dabc47  fix(ups-hid): read the Ellipse ECO's short reports, stop writing in read_data
 ```
 
 ---
@@ -359,32 +363,51 @@ ups.mfr "Unknown"          ups.model "Unknown UPS"
 Siehe Nachtrag oben. Die Erwartung „Modell- und Herstellerangabe fehlen" aus Issue #6 hat sich
 an der Ellipse ECO 1200 bestaetigt.
 
-### Drei Beobachtungen aus Task 6, nicht angefasst
+### Beobachtungen aus Task 6
 
-1. **`ups.mfr` und `ups.model` bleiben `Unknown`.** Im Log:
-   `[W][ups_hid.eaton_hid:291] Device information report too short: 7 bytes`. Dazu
-   `[W][ups_hid.eaton_hid:490] Input voltage report too short: 2 bytes` — der Wert kommt
-   trotzdem korrekt, offenbar aus einem anderen Report.
-2. **Das Protokoll schreibt im Lesepfad.** Bei jedem Poll, also alle 10 s:
-   `[I][ups_hid.eaton_hid:634] Eaton remaining capacity limit successfully set to 30 with
-   report ID 0x22`. Ein Setzvorgang gehoert nicht in `read_data()`; zu klaeren, ob das
-   Absicht der Vorlage war.
-3. **Erster Lesezyklus blockiert lang.** `ups_hid took a long time for an operation (1207 ms),
-   max is 50 ms`, danach rund 140 ms. Unkritisch, aber im Blick behalten.
+Die ersten beiden sind in Task 7 abgearbeitet (siehe oben). Zur zweiten war die Vermutung
+„zu klaeren, ob das Absicht der Vorlage war" falsch herum gestellt: der Aufruf stand in der
+Vorlage ausdruecklich als `// FIXME` markiert.
 
-### Task 7 — NUT-Variablenabgleich
-`upsc`-Ausgabe des ESP32 gegen die Referenzliste des bestehenden NUT-Servers stellen. Der
-`nut_server` bedient derzeit rund 20 Variablen. Ohne Protokollerweiterung nicht abbildbar:
-`ups.timer.*`, `ups.realpower` (nur `nominal` vorhanden), `output.frequency.nominal` und sämtliche
-`outlet.*` — die PowerShare-Ausgänge haben im Datenmodell von `ups_hid` keine Entsprechung.
+**Offen:** Erster Lesezyklus blockiert lang — `ups_hid took a long time for an operation
+(1207 ms), max is 50 ms`, danach rund 140 ms. Unkritisch, aber im Blick behalten.
+
+**Zu entscheiden:** Die Abschaltschwelle der USV steht durch den entfernten Schreibzugriff auf
+30 %, urspruenglich waren es 20 %. Zuruecksetzen ginge nur mit einem HID-Schreibzugriff; ein
+Bedienelement dafuer gibt es in `ups_hid` nicht (`number.py` kennt nur die drei Delay-Werte).
+
+### Task 7 — erledigt
+Vollstaendig in `docs/nut-variablen-abgleich.md`. Kurzfassung: Referenz 41 Variablen, ESP32
+jetzt 25 (vorher 11), davon 23 aus der Referenz. Die Vermutung aus der Planung hat sich
+bestaetigt — `outlet.*`, `ups.realpower`, `output.frequency.nominal` und `ups.power.nominal`
+haben im Datenmodell von `ups_hid` keine Entsprechung. `ups.timer.*` waere abbildbar, wird aber
+bewusst nicht exportiert: das Eaton-Protokoll leitet die Werte als `-delay_*` ab und liefert
+−20/−30, wo NUT −1 fuer „kein Countdown aktiv" vorsieht.
+
+Der Abgleich hat vier Defekte im uebernommenen Eaton-Protokoll aufgedeckt (`8dabc47`), darunter
+die beiden Warnungen aus dem Log. Beide waren echte Datenverluste, keine Kosmetik:
+
+- **Report `0x10` „too short: 7 bytes"** — die Ellipse ECO laesst `iReferenceNumber` weg,
+  wodurch Seriennummer und Version um eine Position rutschen. Der Parser verlangte 8 Bytes und
+  verwarf sonst den ganzen Report; daher `ups.mfr "Unknown"`. Die Feldreihenfolge wurde nicht
+  geraten, sondern per Deskriptor-Dump am Geraet ermittelt.
+- **Report `0x0e` „too short: 2 bytes"** — Ausgangsspannung 8- statt 16-bittig (`[0E:E6]`,
+  `0xE6` = 230 V).
+- **`RunTimeToEmpty`** wurde als drei Bytes in einem `uint16_t` gelesen statt als die
+  deklarierten 32 Bit; oberhalb von 18 h haette das abgeschnitten.
+- **`battery.runtime.low`** war erfunden: die Ableitung las Byte 4–5, also die oberen Bytes der
+  Laufzeit selbst, und ergab fuer jede realistische Laufzeit 0. Entfernt.
+
+Dazu in `ups_hid`: `device.usb_vendor_id` / `usb_product_id` wurden nie befuellt, obwohl der
+Transport die Werte kennt — deshalb fehlten `ups.vendorid` und `ups.productid`.
 
 ### Task 8 — Upstream-PR
 Vor jeder Veröffentlichung zu klären: Die vier Komponenten-Commits stammen von
 `claude-bot <claude-bot@gitea.local>`, einer Adresse, die GitHub keinem Konto zuordnen kann.
 
 Fuer die drei doppelten Fixes lohnt kein Konkurrenz-PR — sinnvoller ist ein Kommentar an PR #29
-mit dem `accuracy_decimals`-Befund. Eigenstaendig bleiben das PASSWORD-Logging und der folgende
-Punkt. Das Eaton-Protokoll gehoert eigentlich als PR von seinen Autoren eingereicht.
+mit dem `accuracy_decimals`-Befund. Eigenstaendig bleiben das PASSWORD-Logging, die vier Protokoll-Korrekturen aus `8dabc47`,
+die nicht befuellten USB-IDs und der folgende Punkt. Das Eaton-Protokoll gehoert eigentlich als PR von seinen Autoren eingereicht.
 
 **Vierter Upstream-Befund, noch nicht behoben:** `ups_status_led.h:5` inkludiert
 `time/real_time_clock.h` ungeschützt, obwohl `time` nicht auto-geladen wird. Ohne `time:`-Komponente
