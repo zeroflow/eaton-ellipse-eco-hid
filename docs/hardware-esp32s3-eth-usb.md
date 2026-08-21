@@ -11,6 +11,7 @@
 | W5500 RST  | GPIO9  | dito |
 | W5500 INT  | GPIO10 | dito |
 | TF-Karte CS/MOSI/MISO/SCK | GPIO4 / GPIO6 / GPIO5 / GPIO7 | Wiki, „TF card control pin description" — ungenutzt |
+| WS2812 Status-LED | GPIO21 | Waveshare-Wiki, Demo „RGB_LED" |
 | USB D− | GPIO19 | ESP32-S3 native USB, fest am USB-C-Port |
 | USB D+ | GPIO20 | dito |
 

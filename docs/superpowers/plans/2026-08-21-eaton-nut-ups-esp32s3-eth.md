@@ -892,7 +892,7 @@ external_components:
   - source:
       type: local
       path: esphome-components/components
-    components: [ups_hid, nut_server]
+    components: [ups_hid, nut_server, ups_status_led]
 
 # Eaton Ellipse ECO 1200: VID 0x0463 (MGE Office Protection Systems), PID 0xffff.
 # Für 0x0463 ist kein Vendor-Protokoll registriert -> ProtocolFactory greift auf
@@ -911,6 +911,40 @@ nut_server:
   username: !secret nut_username
   password: !secret nut_password
   max_clients: 5
+
+# Zeitquelle: ausschliesslich fuer den Nachtmodus der Status-LED.
+time:
+  - platform: sntp
+    id: sntp_time
+
+# Onboard-WS2812 des Waveshare ESP32-S3-ETH (GPIO21, laut Waveshare-Wiki RGB_LED-Demo).
+# internal: true -- die LED wird von ups_status_led gesteuert, nicht von Hand.
+light:
+  - platform: esp32_rmt_led_strip
+    chipset: WS2812
+    pin: GPIO21
+    num_leds: 1
+    channel_colors: GRB
+    name: "Status LED Hardware"
+    id: ups_status_led_hw
+    internal: true
+    restore_mode: ALWAYS_OFF
+
+ups_status_led:
+  id: ups_led_controller
+  ups_hid_id: ups_monitor
+  light_id: ups_status_led_hw
+  time_id: sntp_time
+  enabled: true
+  brightness: 80%
+  battery_color_mode: discrete
+  battery_low_threshold: 20
+  battery_warning_threshold: 50
+  night_mode:
+    enabled: true
+    brightness: 30%
+    start_time: "22:00"
+    end_time: "07:00"
 
 sensor:
   - platform: ups_hid
