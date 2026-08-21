@@ -148,6 +148,47 @@ if len(padding) == 2:
     check("padding: q.bit_size", q.bit_size, 16)
     check("padding: q.bit_offset (Padding mitgezaehlt)", q.bit_offset, 16)
 
+# Zwei gleichnamige Collections auf derselben Ebene, je eine Usage darin --
+# muessen einen Instanzindex bekommen (NUT-Schreibweise, siehe mge-hid.c:
+# "UPS.OutletSystem.Outlet.[2].OutletID"). Herleitung von Hand, nicht aus der
+# Ausgabe des Werkzeugs abgeschrieben: zwei "Outlet"-Collections (Power Device
+# Page 0x20) direkt unter "UPS", jede mit einer "OutletID"-Usage (0x21) und
+# Report-ID 6 -- erwartet werden die Pfade "UPS.Outlet.[1].OutletID" und
+# "UPS.Outlet.[2].OutletID".
+REPEATED_SIBLINGS = bytes([
+    0x05, 0x84,              # Usage Page (Power Device)
+    0x09, 0x04,              # Usage (UPS)
+    0xA1, 0x01,              # Collection (Application)
+    0x85, 0x06,              #   Report ID (6)
+    0x09, 0x20,              #   Usage (Outlet)               -- erste Instanz
+    0xA1, 0x00,              #   Collection (Physical)
+    0x09, 0x21,              #     Usage (OutletID)
+    0x75, 0x08,              #     Report Size (8)
+    0x95, 0x01,              #     Report Count (1)
+    0xB1, 0x02,              #     Feature (Data,Var,Abs)
+    0xC0,                    #   End Collection
+    0x09, 0x20,              #   Usage (Outlet)               -- zweite Instanz
+    0xA1, 0x00,              #   Collection (Physical)
+    0x09, 0x21,              #     Usage (OutletID)
+    0x75, 0x08,              #     Report Size (8)
+    0x95, 0x01,              #     Report Count (1)
+    0xB1, 0x02,              #     Feature (Data,Var,Abs)
+    0xC0,                    #   End Collection
+    0xC0,                    # End Collection
+])
+
+repeated = mod.parse(REPEATED_SIBLINGS)
+check("wiederholte collections: zwei Usages", len(repeated), 2)
+if len(repeated) == 2:
+    r1, r2 = repeated
+    check("wiederholte collections: erste instanz", r1.path, "UPS.Outlet.[1].OutletID")
+    check("wiederholte collections: zweite instanz", r2.path, "UPS.Outlet.[2].OutletID")
+
+# Nicht wiederholte, aber verschachtelte Collections bleiben ohne Index --
+# dieselbe NESTED-Struktur wie oben, nur zur Klarheit hier erneut als
+# Gegenprobe: "PowerSummary" kommt nur einmal vor.
+check("nicht wiederholt: kein index im pfad", nested[0].path, "UPS.PowerSummary.RemainingCapacity")
+
 # Unbekannte Usage faellt auf Hexdarstellung zurueck, statt zu raten.
 check("unbekannte Usage", mod.usage_name(0x84, 0x7E), "0x84:0x7E")
 check("bekannte Usage", mod.usage_name(0x84, 0x35), "PercentLoad")

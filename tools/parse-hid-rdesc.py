@@ -11,7 +11,7 @@ Ergebnis ist tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv.
     python3 tools/parse-hid-rdesc.py <hexdatei> --format tsv
 """
 import argparse
-from collections import namedtuple
+from collections import Counter, namedtuple
 
 Usage = namedtuple(
     "Usage",
@@ -120,6 +120,68 @@ def _signed(value, nbytes):
     return value - (1 << bits) if value & (1 << (bits - 1)) else value
 
 
+def _collect_collection_events(data):
+    """Erste Abtastung: sammelt (Elternknoten, Name) je geoeffneter Collection,
+    in Auftrittsreihenfolge -- der Index in dieser Liste ist der Knoten-ID
+    dieser Collection.
+
+    Gebraucht, um Instanzindizes zu vergeben (NUT-Schreibweise
+    "Outlet.[2]", siehe mge-hid.c): ob ein Name unter EINEM BESTIMMTEN
+    Elternknoten mehrfach vorkommt, weiss man erst, wenn der ganze
+    Deskriptor gesehen ist -- ein einzelner Durchlauf kann das beim ersten
+    Auftreten noch nicht wissen.
+
+    Der Elternknoten wird ueber eine Knoten-ID identifiziert (die wievielte
+    Collection insgesamt geoeffnet wurde), nicht ueber den Namen des
+    Elternpfads. Das ist absichtlich strenger als "gleicher Name auf
+    gleicher Tiefe": drei "Outlet"-Collections unter EINER "OutletSystem"
+    sind echte Geschwister und werden [1]/[2]/[3]. Eine "PresentStatus"-
+    Collection, die in jedem der drei Outlets je einmal vorkommt, ist dagegen
+    NICHT wiederholt -- sie hat in jedem Outlet einen eigenen, nur einmal
+    besetzten Elternknoten. Ueber den Namen "Outlet" als Elternschluessel
+    (statt ueber die Knoten-ID) wuerden diese drei unabhaengigen
+    PresentStatus-Collections faelschlich als eine dreifach wiederholte
+    Gruppe gezaehlt und bekaemen einen sinnlosen Index.
+    """
+    events = []            # (parent_node_id, name) je Collection, Index = Knoten-ID
+    page = 0
+    pending = []
+    stack = []              # Knoten-IDs der offenen Collections
+    i = 0
+    n = len(data)
+    while i < n:
+        prefix = data[i]
+        if prefix == 0xFE:
+            size = data[i + 1] if i + 1 < n else 0
+            i += 3 + size
+            continue
+        size = prefix & 0x03
+        size = 4 if size == 3 else size
+        tag = prefix & 0xFC
+        raw = data[i + 1 : i + 1 + size]
+        value = int.from_bytes(raw, "little") if raw else 0
+        i += 1 + size
+
+        if tag == 0x04:                      # Usage Page (global)
+            page = value
+        elif tag == 0x08:                    # Usage (local)
+            if size == 4:
+                pending.append((value >> 16, value & 0xFFFF))
+            else:
+                pending.append((page, value))
+        elif tag == 0xA0:                    # Collection
+            name = usage_name(*pending[-1]) if pending else f"Collection{value:02X}"
+            parent = stack[-1] if stack else None
+            events.append((parent, name))
+            stack.append(len(events) - 1)
+            pending.clear()
+        elif tag == 0xC0:                    # End Collection
+            if stack:
+                stack.pop()
+            pending.clear()
+    return events
+
+
 def parse(data):
     """Laeuft die Items ab und gibt eine Usage je deklariertem Feld zurueck."""
     usages = []
@@ -132,7 +194,14 @@ def parse(data):
     unit = 0
     unit_exponent = 0
     pending = []          # Usages, die auf das naechste Main-Item warten
-    collection = []       # Namen der offenen Collections
+    collection = []       # Anzeigenamen der offenen Collections, ggf. mit
+                           # "[n]"-Instanzindex fuer wiederholte Namen
+    collection_ids = []   # Knoten-IDs derselben offenen Collections, parallel
+                           # zu collection -- der Elternschluessel fuer den
+                           # Index-Zaehler (siehe _collect_collection_events)
+    collection_counts = Counter(_collect_collection_events(data))
+    collection_seen = Counter()
+    next_node_id = 0
     bit_offset = {}       # (report_id, report_type) -> naechster freier Bitoffset
 
     i = 0
@@ -174,11 +243,28 @@ def parse(data):
                 pending.append((page, value))
         elif tag == 0xA0:                    # Collection
             name = usage_name(*pending[-1]) if pending else f"Collection{value:02X}"
-            collection.append(name)
+            # Instanzindex nur, wenn derselbe Name unter demselben Elternknoten
+            # mehrfach vorkommt (Beleg fuer die Schreibweise: mge-hid.c,
+            # "UPS.OutletSystem.Outlet.[2].OutletID" fuer den zweiten von drei
+            # gleichnamigen Outlet-Collections unter EINER OutletSystem). Sonst
+            # bleibt der Pfad unveraendert, damit bestehende Zuordnungen nicht
+            # brechen. Knoten-ID statt Elternname als Schluessel: siehe
+            # Docstring von _collect_collection_events fuer den Unterschied.
+            parent_id = collection_ids[-1] if collection_ids else None
+            key = (parent_id, name)
+            collection_seen[key] += 1
+            display_name = (f"{name}.[{collection_seen[key]}]"
+                             if collection_counts[key] > 1 else name)
+            node_id = next_node_id
+            next_node_id += 1
+            collection.append(display_name)
+            collection_ids.append(node_id)
             pending.clear()
         elif tag == 0xC0:                    # End Collection
             if collection:
                 collection.pop()
+            if collection_ids:
+                collection_ids.pop()
             pending.clear()
         elif tag in MAIN_TYPES:              # Input / Output / Feature
             report_type = MAIN_TYPES[tag]
