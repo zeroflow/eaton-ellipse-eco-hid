@@ -251,9 +251,13 @@ nicht deklariert (`battery.voltage`, `battery.voltage.nominal`, `battery.runtime
 dem Gerät, sondern liefert per `HU_FLAG_ABSENT` einen festen Text, sobald der
 zugehörige `OutletID`-Pfad existiert.
 
-Zu den Timern ein Nachtrag zum Abschnitt „Bewusst nicht exportiert" weiter oben: die
+Zu den Timern ein Nachtrag zum Abschnitt „Bewusst nicht exportiert" weiter oben: der
+Ausschluss folgt aus dem falschen Wert, nicht (nur) aus der toten Aufrufkette. Die
 Ableitung `-delay_shutdown` steht in `read_missing_dynamic_values()`, und diese Funktion
-ruft das Eaton-Protokoll nirgends auf — der Code ist tot. Dasselbe gilt für
+ruft das Eaton-Protokoll nirgends auf — der Code ist tot. Das allein wäre aber kein
+hinreichender Ausschlussgrund: selbst mit funktionierendem Aufruf lieferte dieselbe
+Ableitung bei den hier konfigurierten Verzögerungen -20 bzw. -30 statt der
+NUT-Konvention -1 für „kein Countdown aktiv" (siehe oben). Dasselbe gilt für
 `read_timer_data()`, das vollständig auskommentiert ist.
 
 Nicht in der Tabelle, aber beim Lesen der Quellen aufgefallen: `binary_sensor` `on_battery`

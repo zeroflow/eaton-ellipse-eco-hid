@@ -67,10 +67,10 @@ UPS.PowerSummary.CapacityMode	0x0C	-	-	-	offen	Report 0x0C wird nicht gelesen; p
 UPS.PowerSummary.Country	0x15	-	-	-	offen	Report 0x15 wird nicht gelesen; UpsData hat kein Feld fuer die Laenderkennung und NUT kennt keine Variable dafuer
 UPS.PowerSummary.DelayBeforeShutdown	0x09	config.delay_shutdown	ups.delay.shutdown	sensor:ups_delay_shutdown	exportiert	-
 UPS.PowerSummary.DelayBeforeShutdown	0x09	config.delay_shutdown	-	number:shutdown	exportiert	Bedienelement: set_shutdown_delay() schreibt denselben Report 0x09 mit 32 Bit
-UPS.PowerSummary.DelayBeforeShutdown	0x09	test.timer_shutdown	ups.timer.shutdown	-	ausgelassen	bewusst nicht exportiert: die Ableitung -delay_shutdown steht in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird
+UPS.PowerSummary.DelayBeforeShutdown	0x09	test.timer_shutdown	ups.timer.shutdown	-	ausgelassen	Ableitung -delay_shutdown liefert -20 statt der NUT-Konvention -1 fuer "kein Countdown aktiv"; die Ableitung steht zudem in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird -- der Ausschluss bleibt auch bei funktionierendem Aufruf richtig
 UPS.PowerSummary.DelayBeforeStartup	0x0A	config.delay_start	ups.delay.start	sensor:ups_delay_start	exportiert	-
 UPS.PowerSummary.DelayBeforeStartup	0x0A	config.delay_start	-	number:start	exportiert	-
-UPS.PowerSummary.DelayBeforeStartup	0x0A	test.timer_start	ups.timer.start	-	ausgelassen	bewusst nicht exportiert: die Ableitung -delay_start steht in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird
+UPS.PowerSummary.DelayBeforeStartup	0x0A	test.timer_start	ups.timer.start	-	ausgelassen	Ableitung -delay_start liefert -30 statt der NUT-Konvention -1 fuer "kein Countdown aktiv"; die Ableitung steht zudem in read_missing_dynamic_values(), das vom Eaton-Protokoll nie aufgerufen wird -- der Ausschluss bleibt auch bei funktionierendem Aufruf richtig
 UPS.PowerSummary.DesignCapacity	0x0C	-	-	-	offen	Report 0x0C wird nicht gelesen; parse_battery_static_capacity_report() ist in protocol_eaton.h deklariert, aber nirgends definiert
 UPS.PowerSummary.FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Flusskennung der PowerSummary), ups_hid kennt keine Flow-/Outlet-Struktur
 UPS.PowerSummary.FullChargeCapacity	0x0C	-	-	-	offen	Report 0x0C wird nicht gelesen; parse_battery_static_capacity_report() ist in protocol_eaton.h deklariert, aber nirgends definiert
