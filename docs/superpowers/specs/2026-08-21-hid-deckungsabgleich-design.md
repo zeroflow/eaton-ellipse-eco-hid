@@ -126,8 +126,11 @@ im Stil von `tests/static_init_no_logging_test.sh`. Fünf Prüfungen:
    *und* wird in `get_ups_var` (`:764`) behandelt. Beides, weil ein Whitelist-Eintrag ohne Zweig
    still leer bleibt.
 3. **Vorwärts Entity** — jeder nichtleere `esphome_entity`-Typ existiert in der jeweiligen
-   Plattformdatei (`sensor.py`, `binary_sensor.py`, `text_sensor.py`, `number.py`, `button.py`)
-   *und* ist in `eaton-ellipse-eco.yaml` instanziiert.
+   Plattformdatei (`sensor.py`, `binary_sensor.py`, `text_sensor.py`, `number.py`)
+   *und* ist in `eaton-ellipse-eco.yaml` instanziiert. **`button.py` ist bewusst ausgenommen**
+   (Präzisierung aus dem Implementierungsplan, `plan:67`): Buttons schreiben, statt zu messen,
+   und sind in NUT Instant Commands (`INSTCMD`), keine Variablen — sie gehören nicht in eine
+   Tabelle, die Messwerte verfolgt.
 4. **Vorwärts Protokoll** — bei `status: exportiert` und nichtleerer `report_id` wird diese
    Report-ID in `protocol_eaton.cpp` gelesen.
 5. **Rückwärts** — jeder Whitelist-Eintrag in `nut_server.cpp` und jede `ups_hid`-Entity in
