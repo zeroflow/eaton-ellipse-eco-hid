@@ -53,26 +53,29 @@ Python-Standardbibliothek parsen lässt; YAML bräuchte PyYAML, das dieses Repo 
 Preis: Begründungen sind einzeilig. Die ausführliche Fassung bleibt in
 `docs/nut-variablen-abgleich.md`.
 
+Jede Zelle ist entweder ein Wert oder `-` (unbelegt) — **nie leer**, damit ein fehlendes Feld nicht
+wie ein leerer Wert aussieht.
+
 | Spalte | Inhalt | Beispiel |
 |---|---|---|
-| `hid_usage` | Usage-Pfad in der Schreibweise von `mge-hid.c`, oder `—` | `UPS.PowerSummary.RemainingCapacity` |
-| `report_id` | Report-ID als Hex, oder `—` | `0x06` |
-| `ups_hid_field` | Feld im Datenmodell, oder leer | `battery.level` |
-| `nut_var` | NUT-Variablenname, oder leer | `battery.charge` |
-| `esphome_entity` | `<plattform>:<type>`, oder leer | `sensor:battery_level` |
+| `hid_usage` | Usage-Pfad in der Schreibweise von `mge-hid.c`, oder `-` | `UPS.PowerSummary.RemainingCapacity` |
+| `report_id` | Report-ID als Hex, oder `-` | `0x06` |
+| `ups_hid_field` | Feld im Datenmodell, oder `-` | `battery.level` |
+| `nut_var` | NUT-Variablenname, oder `-` | `battery.charge` |
+| `esphome_entity` | `<plattform>:<type>`, oder `-` | `sensor:battery_level` |
 | `status` | `exportiert` \| `offen` \| `ausgelassen` | `exportiert` |
-| `begruendung` | Pflicht bei `offen`/`ausgelassen`, sonst leer | `Outlet-Konzept fehlt im Datenmodell` |
+| `begruendung` | Pflicht bei `offen`/`ausgelassen`, sonst `-` | `Outlet-Konzept fehlt im Datenmodell` |
 
 Drei Eigenschaften der Tabelle:
 
-- **Leere Zellen sind zulässig und aussagekräftig.** Eine Usage ohne `nut_var` ist eine Lücke, kein
-  Fehler — sie muss `status: offen` mit Begründung tragen. Aus „18 Variablen fehlen" wird eine
+- **Unbelegte Zellen tragen `-` und sind aussagekräftig.** Eine Usage ohne `nut_var` ist eine Lücke,
+  kein Fehler — sie muss `status: offen` mit Begründung tragen. Aus „18 Variablen fehlen" wird eine
   Liste mit je einem Satz Begründung.
 - **Die Prüfung läuft in beide Richtungen.** Nicht nur „hat jede Usage ein Ziel", sondern auch „hat
   jeder Whitelist-Eintrag eine Quelle". `battery.voltage`, `input.voltage.nominal` und
   `ups.power.nominal` stehen heute in der Whitelist, erscheinen aber nie in der `upsc`-Ausgabe.
 - **Zeilen ohne HID-Usage existieren.** `device.type` ist die Konstante `"ups"`, `ups.status` wird
-  aus PresentStatus-Bits zusammengesetzt. Sie tragen `hid_usage: —` und eine Herkunftsangabe in
+  aus PresentStatus-Bits zusammengesetzt. Sie tragen `hid_usage: -` und eine Herkunftsangabe in
   `begruendung`.
 
 ## Anforderungen
