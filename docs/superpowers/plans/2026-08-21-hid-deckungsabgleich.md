@@ -158,6 +158,13 @@ void rdesc_transfer_callback(usb_transfer_t *t) {
     if (abandoned) {
         // Der Aufrufer ist laengst zurueck und hat nichts freigegeben.
         // Wir besitzen Transfer, Semaphore und Kontext und raeumen selbst auf.
+        //
+        // Diese Zeile ist der eigentliche Diagnosewert: sie sagt, ob der Transfer
+        // spaeter doch noch fertig wurde (status=0) oder abgelehnt (status=4 STALL).
+        // Ohne sie endet der Timeout-Pfad ohne jede Aussage ueber die Ursache.
+        ESP_LOGW(ESP32_USB_TAG,
+                 "GET_DESCRIPTOR(0x22) late completion after abandon: usb_transfer_status=%d, %zu bytes",
+                 (int) t->status, (size_t) t->actual_num_bytes);
         vSemaphoreDelete(req->sem);
         usb_host_transfer_free(t);
         delete req;
@@ -217,8 +224,21 @@ esp_err_t Esp32UsbTransport::get_report_descriptor(std::vector<uint8_t> &result)
     ESP_LOGI(ESP32_USB_TAG, "HID report descriptor announced as %u bytes on interface %u",
              report_len, device_.interface_num);
 
+    // Datenstufe auf ganze Pakete aufrunden. hcd_dwc.c:2117 programmiert die
+    // Datenstufe mit num_bytes - 8 und merkt ausdruecklich an, dass mehr Bytes
+    // noetig sein koennen als wLength: der DWC-Kern uebertraegt in ganzen
+    // MPS-Paketen. 909 Byte sind kein Vielfaches von 64.
+    usb_device_info_t dev_info;
+    uint16_t mps0 = 64;
+    if (usb_host_device_info(device_.dev_hdl, &dev_info) == ESP_OK && dev_info.bMaxPacketSize0 > 0) {
+        mps0 = dev_info.bMaxPacketSize0;
+    }
+    const size_t data_stage = ((report_len + mps0 - 1) / mps0) * mps0;
+    ESP_LOGI(ESP32_USB_TAG, "Data stage padded from %u to %zu bytes (MPS0=%u)",
+             report_len, data_stage, mps0);
+
     usb_transfer_t *transfer = nullptr;
-    size_t transfer_size = sizeof(usb_setup_packet_t) + report_len;
+    size_t transfer_size = sizeof(usb_setup_packet_t) + data_stage;
     ret = usb_host_transfer_alloc(transfer_size, 0, &transfer);
     if (ret != ESP_OK) {
         set_last_error("Failed to allocate report descriptor transfer: " + std::string(esp_err_to_name(ret)));
@@ -260,8 +280,11 @@ esp_err_t Esp32UsbTransport::get_report_descriptor(std::vector<uint8_t> &result)
         return ret;
     }
 
-    const bool signalled = xSemaphoreTake(req->sem,
-                                          pdMS_TO_TICKS(timing::USB_SEMAPHORE_TIMEOUT_MS)) == pdTRUE;
+    // 5 s statt der ueblichen 1 s: nur fuer diese Diagnose. Wenn das Geraet
+    // ueberhaupt antwortet, soll die Wartezeit nicht der Grund sein, warum wir
+    // es nicht sehen.
+    const uint32_t kRdescWaitMs = 5000;
+    const bool signalled = xSemaphoreTake(req->sem, pdMS_TO_TICKS(kRdescWaitMs)) == pdTRUE;
 
     bool caller_owns;
     taskENTER_CRITICAL(&req->lock);
@@ -279,7 +302,7 @@ esp_err_t Esp32UsbTransport::get_report_descriptor(std::vector<uint8_t> &result)
         set_last_error("Report descriptor request timeout");
         ESP_LOGE(ESP32_USB_TAG,
                  "GET_DESCRIPTOR(0x22) timed out after %u ms; transfer abandoned to callback",
-                 (unsigned) timing::USB_SEMAPHORE_TIMEOUT_MS);
+                 (unsigned) kRdescWaitMs);
         return ESP_ERR_TIMEOUT;
     }
 
