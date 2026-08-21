@@ -295,7 +295,7 @@ wifi_ssid: "unused-ethernet-only"
 wifi_password: "unused-ethernet-only"
 nut_ups_hid__ota_password: "0123456789abcdef"
 
-eaton_ups_api_key: "RK7+NEghQoREoFMRmF2OvUGSl4ouCl2E9DtkgyKhyWs="
+eaton_ups_api_key: "<hier einen frischen Key einsetzen: openssl rand -base64 32>"
 eaton_ups_ota_password: "0123456789abcdef"
 nut_username: "monitor"
 nut_password: "ups123"
