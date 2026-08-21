@@ -1,0 +1,190 @@
+substitutions:
+  device_name: eaton-ellipse-eco
+  friendly_name: "Eaton Ellipse ECO 1200"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.8.0
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+# WICHTIG: USB-Serial-JTAG und USB-OTG teilen sich GPIO19/20 auf dem ESP32-S3.
+# Der Logger MUSS auf UART0 laufen, sonst kollidiert er mit dem USB-Host.
+logger:
+  level: INFO
+  baud_rate: 115200
+  hardware_uart: UART0
+  logs:
+    ups_hid: INFO
+    ups_hid.esp32_usb: INFO
+    nut_server: INFO
+
+# Waveshare ESP32-S3-ETH: W5500 über SPI, gespeist per PoE Module (B).
+ethernet:
+  type: W5500
+  clk_pin: GPIO13
+  mosi_pin: GPIO11
+  miso_pin: GPIO12
+  cs_pin: GPIO14
+  interrupt_pin: GPIO10
+  reset_pin: GPIO9
+  clock_speed: 26.67MHz
+
+api:
+  encryption:
+    key: !secret eaton_ups_api_key
+
+ota:
+  - platform: esphome
+    password: !secret eaton_ups_ota_password
+
+web_server:
+  port: 80
+
+external_components:
+  - source:
+      type: local
+      path: esphome-components/components
+    components: [ups_hid, nut_server]
+
+# Eaton Ellipse ECO 1200: VID 0x0463 (MGE Office Protection Systems), PID 0xffff.
+# Für 0x0463 ist kein Vendor-Protokoll registriert -> ProtocolFactory greift auf
+# "Generic HID" zurück. protocol: auto ist damit korrekt.
+ups_hid:
+  id: ups_monitor
+  update_interval: 10s
+  protocol: auto
+  protocol_timeout: 15s
+  fallback_nominal_voltage: 230V
+
+nut_server:
+  ups_hid_id: ups_monitor
+  port: 3493
+  ups_name: "eaton"
+  username: !secret nut_username
+  password: !secret nut_password
+  max_clients: 5
+
+sensor:
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: battery_level
+    name: "Battery Charge"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: battery_charge_low
+    name: "Battery Charge Low"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: runtime
+    name: "Battery Runtime"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: input_voltage
+    name: "Input Voltage"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: input_transfer_low
+    name: "Input Transfer Low"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: input_transfer_high
+    name: "Input Transfer High"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: output_voltage
+    name: "Output Voltage"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: frequency
+    name: "Output Frequency"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: load_percent
+    name: "UPS Load"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: ups_realpower_nominal
+    name: "UPS Realpower Nominal"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: ups_delay_shutdown
+    name: "UPS Delay Shutdown"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: ups_delay_start
+    name: "UPS Delay Start"
+
+binary_sensor:
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: online
+    name: "UPS Online"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: on_battery
+    name: "UPS On Battery"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: low_battery
+    name: "UPS Low Battery"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: charging
+    name: "UPS Charging"
+
+text_sensor:
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: manufacturer
+    name: "UPS Manufacturer"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: model
+    name: "UPS Model"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: serial_number
+    name: "UPS Serial"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: firmware_version
+    name: "UPS Firmware"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: status
+    name: "UPS Status"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: protocol
+    name: "UPS Protocol"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: battery_type
+    name: "Battery Type"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: ups_beeper_status
+    name: "UPS Beeper Status"
+
+button:
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    beeper_action: disable
+    name: "Beeper Disable"
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    test_action: battery_quick
+    name: "Battery Test Quick"
+
+number:
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    delay_type: shutdown
+    name: "Shutdown Delay"

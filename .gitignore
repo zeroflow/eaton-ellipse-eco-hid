@@ -3,3 +3,4 @@ esphome-components/
 .esphome-cache/
 secrets.yaml
 .superpowers/
+.cache/
