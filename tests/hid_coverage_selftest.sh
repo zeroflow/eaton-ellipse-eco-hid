@@ -112,6 +112,14 @@ cases = [
      GOOD + "UPS.X\t0x06\t-\t-\toffen\tzu wenig Spalten\n", "Spalten"),
     ("nut_var nicht in der Whitelist",
      GOOD + "UPS.X\t0x06\t-\tups.erfunden\t-\texportiert\t-\n", "ups.erfunden"),
+    # Ruling zu Task 4 (Nacharbeit): die Whitelist-/get_ups_var-Pflicht fuer
+    # nut_var gilt nur noch bei status "exportiert" (siehe Kommentar in
+    # hid_coverage.py:check()). Zwei Faelle, die genau diese Bedingung an
+    # derselben Variable in beide Richtungen pruefen.
+    ("nut_var bei 'ausgelassen' ohne Whitelist-Eintrag meldet nichts",
+     GOOD + "UPS.Z\t0x06\t-\tups.erfunden.z\t-\tausgelassen\tnur dokumentiert, nie exportiert\n", None),
+    ("nut_var bei 'exportiert' ohne Whitelist-Eintrag meldet weiterhin",
+     GOOD + "UPS.Z\t0x06\t-\tups.erfunden.z\t-\texportiert\t-\n", "ups.erfunden.z"),
     # Zwei getrennte Faelle. Vorher stand hier einer mit einem Typ, den die
     # synthetische sensor.py gar nicht kennt: dann greift die frueherer elif-Stufe
     # "Typ fehlt in sensor.py", deren Meldung denselben Namen enthaelt -- der Fall

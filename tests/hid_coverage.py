@@ -218,7 +218,17 @@ def check(root, table_path):
     report_ids = sources["Eaton-Report-IDs"]
 
     for r in rows:
-        if r.nut_var != EMPTY:
+        # Die Whitelist- und get_ups_var-Pflicht gilt nur bei status
+        # "exportiert". Bei "offen"/"ausgelassen" dokumentiert nut_var, welcher
+        # NUT-Variable die Usage entspraeche -- ohne zu verlangen, dass sie
+        # tatsaechlich exportiert wird. Sonst erzeugen bewusst nie exportierte
+        # Variablen (z.B. ups.timer.shutdown, die zwoelf outlet.*) dauerhafte
+        # Falschmeldungen, und die Zuordnung Usage -> NUT-Variable landet in
+        # Prosa statt in der Spalte. Wer diese Bedingung entfernt, um die
+        # Pruefung zu "verschaerfen", baut genau diesen Ausfallmodus wieder
+        # ein. Die Rueckrichtung -- jeder Whitelist-Eintrag braucht eine
+        # Zeile -- bleibt unten unveraendert in Kraft.
+        if r.nut_var != EMPTY and r.status == "exportiert":
             if r.nut_var not in whitelist:
                 problems.append(
                     f"Zeile {r.lineno}: nut_var '{r.nut_var}' fehlt in der Whitelist "
