@@ -87,7 +87,7 @@ UPS.PowerSummary.PowerSummaryID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung 
 UPS.PowerSummary.PresentStatus.ACPresent	0x01	power.input_voltage	input.voltage	sensor:input_voltage	exportiert	Kein Messwert, sondern ein Konfigurationswert: bei gesetztem ACPresent-Bit setzt parse_present_status_report() die in eaton-ellipse-eco.yaml konfigurierte fallback_nominal_voltage und veroeffentlicht sie als input.voltage
 UPS.PowerSummary.PresentStatus	0x01	power.status	ups.status	text_sensor:status	exportiert	Aus den Bits von Report 0x01 zusammengesetzt: OL/OB aus ACPresent, LB, CHRG, ALARM
 UPS.PowerSummary.PresentStatus.ACPresent	0x01	power.status	-	binary_sensor:online	exportiert	online kommt aus input_voltage_valid(), das nur bei gesetztem ACPresent-Bit wahr wird
-UPS.PowerSummary.PresentStatus.ACPresent	0x01	power.status	-	binary_sensor:on_battery	offen	update_sensors() setzt on_battery nie auf true: der Zweig greift nur bei gueltiger Eingangsspannung und liefert dort false
+UPS.PowerSummary.PresentStatus.ACPresent	0x01	power.status	-	binary_sensor:on_battery	exportiert	-
 UPS.PowerSummary.PresentStatus.ACPresent	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
 UPS.PowerSummary.PresentStatus.BelowRemainingCapacityLimit	0x01	battery.charge_low	-	binary_sensor:low_battery	offen	Bit wird nicht als Zustand gemeldet, sondern ueberschreibt battery.charge_low mit der Konstanten 20; low_battery entsteht aus level <= charge_low
 UPS.PowerSummary.PresentStatus.BelowRemainingCapacityLimit	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
