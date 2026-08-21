@@ -127,7 +127,8 @@ Läuft unter `192.168.4.187`, per OTA aktualisierbar. Am Gerät verifiziert:
 Die Ellipse ECO 1200 haengt am OTG-Adapter und wird ausgelesen: `EATON` · `Ellipse ECO 1200` ·
 Seriennummer `000000000` · Firmware `02` · Input 230,0 V · 50,0 Hz · Output 230,0 V ·
 Batterie 100 % (`PbAcid`) · Laufzeit 50 min · Last 6–7 % · `Online`. Der NUT-Server liefert
-25 Variablen, siehe `docs/nut-variablen-abgleich.md`.
+25 Variablen, siehe `docs/nut-variablen-abgleich.md`. Abschaltschwelle 20 %, ueber das
+Number-Entity `Battery Charge Low Threshold` einstellbar.
 
 Firmware: `.esphome/build/eaton-ellipse-eco/build/firmware.factory.bin` (Erstflash, Offset `0x0`)
 bzw. `firmware.ota.bin`. Build: RAM 21,2 %, Flash 12,1 % von 8 MB App-Partition.
@@ -163,7 +164,7 @@ e08e7a5  feat: onboard-ws2812 als ups-status-led aktivieren
 
 Dazu der Commit, der dieses Dokument auf den Stand nach Task 6 bringt.
 
-### Komponenten-Repo (`fix/platform-guards-and-socket-namespace`, 8 Commits, **nicht gepusht**)
+### Komponenten-Repo (`fix/platform-guards-and-socket-namespace`, 9 Commits, **nicht gepusht**)
 
 ```
 c98f397  fix(ups-hid): guard platform files with USE_* macros
@@ -174,6 +175,7 @@ c98f397  fix(ups-hid): guard platform files with USE_* macros
 74ebc11  feat(ups-hid): Eaton/MGE-Protokoll fuer Vendor 0x0463 uebernehmen
 a14721f  fix(ups-hid): never log while registering the Eaton protocol
 8dabc47  fix(ups-hid): read the Ellipse ECO's short reports, stop writing in read_data
+a85827b  feat(ups-hid): make the low battery threshold a settable number
 ```
 
 ---
@@ -372,9 +374,10 @@ Vorlage ausdruecklich als `// FIXME` markiert.
 **Offen:** Erster Lesezyklus blockiert lang — `ups_hid took a long time for an operation
 (1207 ms), max is 50 ms`, danach rund 140 ms. Unkritisch, aber im Blick behalten.
 
-**Zu entscheiden:** Die Abschaltschwelle der USV steht durch den entfernten Schreibzugriff auf
-30 %, urspruenglich waren es 20 %. Zuruecksetzen ginge nur mit einem HID-Schreibzugriff; ein
-Bedienelement dafuer gibt es in `ups_hid` nicht (`number.py` kennt nur die drei Delay-Werte).
+**Erledigt:** Die Abschaltschwelle steht wieder auf 20 %. Statt eines einmaligen
+Schreibvorgangs hat `ups_hid` ein regulaeres Bedienelement bekommen (`type: battery_charge_low`
+in der `number`-Plattform), ueber das der Wert gesetzt wurde. Details in
+`docs/nut-variablen-abgleich.md`.
 
 ### Task 7 — erledigt
 Vollstaendig in `docs/nut-variablen-abgleich.md`. Kurzfassung: Referenz 41 Variablen, ESP32

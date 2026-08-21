@@ -21,10 +21,10 @@ Erhebung: `LIST VAR eaton` gegen `192.168.4.187:3493`, Firmware `build_time_str
 
 ## Abgedeckt, Wert identisch
 
-`battery.charge` · `battery.runtime` · `device.mfr` · `device.model` · `device.serial` ·
-`device.type` · `input.transfer.high` · `input.transfer.low` · `output.voltage` ·
-`ups.delay.shutdown` · `ups.delay.start` · `ups.firmware` · `ups.mfr` · `ups.model` ·
-`ups.productid` · `ups.serial` · `ups.status` · `ups.vendorid`
+`battery.charge` · `battery.charge.low` · `battery.runtime` · `device.mfr` · `device.model` ·
+`device.serial` · `device.type` · `input.transfer.high` · `input.transfer.low` ·
+`output.voltage` · `ups.delay.shutdown` · `ups.delay.start` · `ups.firmware` · `ups.mfr` ·
+`ups.model` · `ups.productid` · `ups.serial` · `ups.status` · `ups.vendorid`
 
 ## Abgedeckt, Wert weicht ab
 
@@ -34,7 +34,6 @@ Erhebung: `LIST VAR eaton` gegen `192.168.4.187:3493`, Firmware `build_time_str
 | `output.voltage.nominal` | 230 | 230.0 | Formatierung: `format_nut_value()` gibt Fließkommawerte mit einer Nachkommastelle aus |
 | `battery.type` | PbAc | PbAcid | `ups_hid` normalisiert die Chemiebezeichnung bewusst auf die NUT-Kennung (`constants_ups.h:110`); `usbhid-ups` reicht den USB-Deskriptor roh durch |
 | `ups.beeper.status` | disabled | enabled | Kein Zuordnungsfehler. Der Rohwert von Report `0x1f` ist `0x02`, und die Zuordnung 1=disabled / 2=enabled / 3=muted entspricht der NUT-Konvention. Die Referenzaufnahme ist älter als der aktuelle Gerätezustand |
-| `battery.charge.low` | 20 | 30 | **Von uns verursacht.** Das übernommene Eaton-Protokoll rief `set_remaining_capacity_limit(30)` bei jedem Lesezyklus auf und hat die Schwelle der USV von 20 % auf 30 % gezogen. Der Schreibzugriff ist entfernt, der Wert in der USV steht aber weiterhin auf 30 % |
 
 ## Zusätzlich, nicht in der Referenz
 
@@ -108,11 +107,33 @@ Transport-Objekt die Werte kennt. `read_ups_data()` setzt sie jetzt nach jedem
 
 ---
 
-## Zu entscheiden
+## Abschaltschwelle: zurückgesetzt und jetzt bedienbar
 
-Die Abschaltschwelle der USV steht durch den entfernten Schreibzugriff auf 30 %, ursprünglich
-waren es 20 %. Der Wert lässt sich nur mit einem HID-Schreibzugriff zurücksetzen; ein
-Bedienelement dafür gibt es in `ups_hid` nicht (`number.py` kennt nur die drei Delay-Werte).
+Der entfernte Schreibzugriff hatte die Schwelle der USV von 20 % auf 30 % gezogen. Statt eines
+einmaligen Schreibvorgangs bekam `ups_hid` ein reguläres Bedienelement:
+
+```yaml
+number:
+  - platform: ups_hid
+    type: battery_charge_low
+    name: "Battery Charge Low Threshold"
+```
+
+Damit wurde der Wert auf 20 % zurückgesetzt. `battery.charge.low` deckt sich seither wieder mit
+der Referenz.
+
+Die `number`-Plattform kannte bisher nur `delay_type:` mit den drei Delay-Werten. Der Schlüssel
+heißt jetzt `type:`; `delay_type:` bleibt für bestehende Konfigurationen gültig. Einheit,
+Geräteklasse und Wertebereich kommen typabhängig aus einem Validator statt aus Schema-Defaults —
+ein Schema-Default würde den Schlüssel immer vorhanden machen, sodass der typspezifische Wert nie
+zum Zug käme. Dieselbe Falle steckte in `sensor_schema()` und ist dort bereits behoben.
+
+Zwei Nebenbefunde dabei:
+
+- `ups_hid.cpp` aktualisierte registrierte `number`-Entities gar nicht — die Schleife war leer.
+  Die Entities zeigten nur, was zuletzt geschrieben wurde, nie den Gerätewert.
+- Der Sensortyp `battery_charge_low` stand in `sensor.py`, hatte aber keinen Zweig in
+  `update_sensors()`. Der Sensor blieb dauerhaft auf `NA`.
 
 ---
 
@@ -132,7 +153,7 @@ VAR eaton ups.firmware "02"
 VAR eaton ups.vendorid "0463"
 VAR eaton ups.productid "ffff"
 VAR eaton battery.charge "100"
-VAR eaton battery.charge.low "30"
+VAR eaton battery.charge.low "20"
 VAR eaton battery.runtime "3000"
 VAR eaton battery.type "PbAcid"
 VAR eaton input.voltage "230.0"
@@ -141,8 +162,9 @@ VAR eaton input.transfer.low "184.0"
 VAR eaton input.transfer.high "264.0"
 VAR eaton output.voltage "230.0"
 VAR eaton output.voltage.nominal "230.0"
-VAR eaton ups.load "7"
+VAR eaton ups.load "6"
 VAR eaton ups.beeper.status "enabled"
 VAR eaton ups.delay.shutdown "20"
 VAR eaton ups.delay.start "30"
-END LIST VAR eaton```
+END LIST VAR eaton
+```

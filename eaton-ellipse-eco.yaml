@@ -226,5 +226,13 @@ button:
 number:
   - platform: ups_hid
     ups_hid_id: ups_monitor
-    delay_type: shutdown
+    type: shutdown
     name: "Shutdown Delay"
+
+  # Abschaltschwelle der USV (NUT: battery.charge.low). Schreibt per HID in die
+  # USV, wenn der Wert geaendert wird -- kein Config-Wert, der bei jedem Start
+  # neu gesetzt wird. Ab Werk stand das Geraet auf 20 %.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: battery_charge_low
+    name: "Battery Charge Low Threshold"
