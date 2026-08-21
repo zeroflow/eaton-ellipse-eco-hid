@@ -16,7 +16,7 @@ UPS.BatterySystem.Charger.PresentStatus.VoltageTooHigh	0x03	-	-	-	ausgelassen	Do
 UPS.BatterySystem.Charger.PresentStatus.VoltageTooLow	0x03	-	-	-	offen	Ladespannung zu niedrig: parse_voltage_status_report() loggt das Byte nur, UpsData hat kein Feld fuer den Ladezustand
 UPS.BatterySystem.Charger.PresentStatus.VoltageTooLow	0x03	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
 UPS.Flow.ConfigApparentPower	0x0D	power.apparent_power_nominal	ups.power.nominal	-	offen	Report 0x0D wird nur fuer die Frequenz gelesen; die Bytes 1-2 bleiben unausgewertet, apparent_power_nominal wird nie befuellt
-UPS.Flow.ConfigFrequency	0x0D	power.frequency	input.frequency	sensor:frequency	exportiert	Kein Messwert, sondern die Nennfrequenz des Flows (parse_frequency_from_report() liest Byte 3 von Report 0x0D); NUT fuehrt das als output.frequency.nominal, hier aber unter dem falschen Namen input.frequency veroeffentlicht
+UPS.Flow.ConfigFrequency	0x0D	power.output_frequency_nominal	output.frequency.nominal	-	exportiert	Nennfrequenz des Flows, kein Eingangsmesswert; usbhid-ups bildet dieselbe Usage auf output.frequency.nominal ab
 UPS.Flow.ConfigVoltage	0x12	power.output_voltage_nominal	output.voltage.nominal	sensor:output_voltage_nominal	exportiert	UPS.Flow.ConfigVoltage ist der Nennwert des Ausgangsflusses, wie in usbhid-ups (mge-hid.c)
 UPS.Flow.FlowID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung des Flows), ups_hid kennt keine Flow-/Outlet-Struktur
 UPS.HistorySystem.Event.[1].Code	0x18	-	-	-	offen	Ereignisspeicher: Report 0x18 wird nicht gelesen, UpsData hat keine Ereignisliste
@@ -123,6 +123,7 @@ UPS.PowerSummary.RunTimeToEmpty	0x06	-	-	-	ausgelassen	Doppeldeklaration als Inp
 -	-	battery.runtime_low	battery.runtime.low	-	ausgelassen	Kein RemainingTimeLimit im Deskriptor; der frueher abgeleitete Wert las die oberen Bytes von RunTimeToEmpty
 -	-	battery.mfr_date	battery.mfr.date	-	ausgelassen	Im Report-Deskriptor der Ellipse ECO nicht deklariert
 -	-	power.input_voltage_nominal	input.voltage.nominal	-	ausgelassen	Nicht deklariert; UPS.Flow.ConfigVoltage (Report 0x12) ist der Nennwert des Ausgangs
+-	-	power.frequency	input.frequency	-	ausgelassen	Ellipse ECO deklariert keine Eingangsfrequenz-Usage; power.frequency bleibt NAN, Report 0x0D liefert nur die Nennfrequenz des Ausgangsflusses (Zeile 19, output.frequency.nominal)
 -	-	config.input_sensitivity	input.sensitivity	-	ausgelassen	Im Report-Deskriptor der Ellipse ECO nicht deklariert
 -	-	power.realpower_nominal	ups.realpower.nominal	sensor:ups_realpower_nominal	ausgelassen	Keine ConfigActivePower im Deskriptor; deklariert ist nur ConfigApparentPower (Reports 0x0D und 0x11)
 -	-	-	outlet.desc	-	ausgelassen	mge-hid.c: outlet.desc haengt zwar am Pfad UPS.OutletSystem.Outlet.[1].OutletID, liest ihn aber nicht -- HU_FLAG_ABSENT liefert den festen Text "Main Outlet" allein aus dem Vorhandensein des Pfads. Der Deskriptor deklariert kein iName fuer Outlets; ups_hid hat zudem keine Outlet-Struktur
