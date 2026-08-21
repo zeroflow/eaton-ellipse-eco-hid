@@ -152,13 +152,15 @@ e08e7a5  feat: onboard-ws2812 als ups-status-led aktivieren
 4cd2050  fix: log-level auf DEBUG, damit dump_config ueberhaupt erscheint
 ```
 
-### Komponenten-Repo (`fix/platform-guards-and-socket-namespace`, 4 Commits, **nicht gepusht**)
+### Komponenten-Repo (`fix/platform-guards-and-socket-namespace`, 6 Commits, **nicht gepusht**)
 
 ```
 c98f397  fix(ups-hid): guard platform files with USE_* macros
 2f5e771  fix(nut-server): qualify BSD socket calls with ::
 8b4b7af  fix(ups-hid): apply entity defaults via config instead of runtime setters
 137740c  fix(nut-server): never log the PASSWORD command's argument
+6493b38  fix(ups_hid): register protocols so they survive linking  (Upstream-PR #31, cherry-pick)
+74ebc11  feat(ups-hid): Eaton/MGE-Protokoll fuer Vendor 0x0463 uebernehmen
 ```
 
 ---
@@ -202,6 +204,56 @@ Altgerät weiterläuft, dessen Key erneuern.
 
 ---
 
+## Nachtrag 2026-08-21: Abgleich mit den Upstream-PRs
+
+### Was doppelt war
+
+| Unser Commit | Upstream | Ergebnis |
+|---|---|---|
+| `2f5e771` socket-Namensraum | PR #25 (1 Aufrufstelle), Issue #23 | unsere Fassung ist Superset, nichts zu holen |
+| `c98f397` `USE_*`-Guards | PR #30 (`AUTO_LOAD` statt Guards) | anderer Weg, gleiches Ziel; beides vertraeglich |
+| `8b4b7af` Entity-Defaults | PR #29, Issue #15 | doppelt — **aber PR #29 laesst `accuracy_decimals=1` im `sensor_schema()` stehen, sein Default-Zweig ist damit toter Code.** Unsere Fassung behebt das mit |
+| `137740c` PASSWORD-Logging | — | nur bei uns |
+
+### Vierte Fehlerklasse, von uns uebersehen: PR #31
+
+`REGISTER_UPS_PROTOCOL_FOR_VENDOR` registriert aus einem statischen Objekt im anonymen
+Namensraum. ESPHome linkt ohne `WHOLE_ARCHIVE`, der Linker zieht eine Objektdatei nur bei
+einem ungeloesten Symbol aus dem Archiv — also nie. **Am eigenen Image nachgewiesen:** in
+`firmware.elf` vom 11:44 fehlten die Strings aller drei Protokolle (`Detecting Generic HID
+Protocol`, `Detecting APC HID Protocol`, `ups_hid.cyberpower_hid`) vollstaendig, waehrend die
+Factory selbst drin war. Die Registries waren zur Laufzeit leer; Task 6 haette
+`Trying 0 fallback protocols` geliefert und nicht die erwartete Erfolgsmeldung.
+
+PR #31 registriert die mitgelieferten Protokolle zusaetzlich explizit aus
+`register_builtin_protocols()` und entfernt jedes Logging vom Registrierungspfad — dort laeuft
+statische Initialisierung, `esp_log_printf_()` prueft `global_logger` nur unter `ESPHOME_DEBUG`
+auf null. PR #18 ist die Teilmenge davon und wird mit abgedeckt.
+
+### Eaton-Protokoll aus Issue #6
+
+Issue #6 ist unser Geraet (`Ellipse ECO`, Vendor `0x0463`). Zwei Erkenntnisse daraus:
+
+1. Das **Generic-HID-Protokoll crasht** auf Eaton-Geraeten — Task-Watchdog, weil einzelne
+   Report-IDs nie antworten (Log bricht nach `HID GET_REPORT: type=0x01, id=0x30` ab).
+2. Es gibt ein fertiges Vendor-Protokoll, das nie als PR eingereicht wurde:
+   `mundschenk-at/ups-esphome-components@eaton2` (getestet an einer Eaton 3S 850),
+   weitergefuehrt in `MikN313/ups-esphome-components@eaton3ellipseOK` (Stand 2026-08-06,
+   Ellipse ECO inkl. Load Percentage).
+
+Uebernommen wurde daraus nur das Substanzielle: `protocol_eaton.cpp/.h`, die Registrierung, die
+Konstanten/Enums, `output_voltage_nominal` und die Report-Sperre in `hid_get_report()` — letztere
+anders als in der Vorlage auf Vendor `0x0463` begrenzt, damit andere Hersteller diese Reports
+weiter abfragen. Die Allman-Reformatierung der Vorlage (ca. 1700 Zeilen Rauschen in
+`transport_esp32.cpp`, `nut_server.cpp` u.a.) wurde nicht uebernommen; ein Diff mit `-w` zeigt,
+dass dort ausser der Report-Sperre nichts Funktionales steckt.
+
+**Verifiziert:** Nach dem Rebuild enthaelt `firmware.elf` alle vier Protokolle. Das Image liegt
+per OTA auf dem Geraet, `192.168.4.187` ist stabil (`Boot seems successful; resetting boot loop
+counter`, kein Rollback), Ethernet und NUT-Server laufen, `ups_hid` wartet auf die USV.
+
+---
+
 ## Offen
 
 ### Task 6 — Inbetriebnahme mit USV
@@ -209,10 +261,12 @@ USV per OTG-Adapter anstecken. Erwartet im Log:
 `[I][ups_hid.factory]: Successfully created fallback protocol 'Generic HID Protocol' for vendor 0x0463`,
 LED wechselt von blau auf grün.
 
-**Die eigentliche offene Frage:** Ob das Generic-HID-Protokoll die Ellipse ECO überhaupt bedient.
-Das Upstream-README führt Eaton/MGE als „⚠️ Limited" und nennt nur Vendor `0x06DA` — diese USV
-meldet `0x0463`. Für `0x0463` ist kein Vendor-Protokoll registriert, es greift der
-Generic-HID-Fallback. Ob und welche Felder er füllt, zeigt erst das Gerät.
+**Erwartung jetzt anders:** Statt des Generic-Fallbacks greift das uebernommene Eaton-Protokoll
+(Prioritaet 100 fuer Vendor `0x0463`). Zu sehen sein muss:
+`[I][ups_hid.factory]: Protocol registry: 3 vendor-specific, 1 fallback`, danach
+`Eaton HID protocol detected via report 0x..`. Welche Felder die Ellipse ECO 1200 tatsaechlich
+liefert, zeigt erst das Geraet — an der ECO 800 fehlten laut Issue #6 Modell- und
+Herstellerangabe.
 
 ### Task 7 — NUT-Variablenabgleich
 `upsc`-Ausgabe des ESP32 gegen die Referenzliste des bestehenden NUT-Servers stellen. Der
@@ -223,6 +277,10 @@ Generic-HID-Fallback. Ob und welche Felder er füllt, zeigt erst das Gerät.
 ### Task 8 — Upstream-PR
 Vor jeder Veröffentlichung zu klären: Die vier Komponenten-Commits stammen von
 `claude-bot <claude-bot@gitea.local>`, einer Adresse, die GitHub keinem Konto zuordnen kann.
+
+Fuer die drei doppelten Fixes lohnt kein Konkurrenz-PR — sinnvoller ist ein Kommentar an PR #29
+mit dem `accuracy_decimals`-Befund. Eigenstaendig bleiben das PASSWORD-Logging und der folgende
+Punkt. Das Eaton-Protokoll gehoert eigentlich als PR von seinen Autoren eingereicht.
 
 **Vierter Upstream-Befund, noch nicht behoben:** `ups_status_led.h:5` inkludiert
 `time/real_time_clock.h` ungeschützt, obwohl `time` nicht auto-geladen wird. Ohne `time:`-Komponente
