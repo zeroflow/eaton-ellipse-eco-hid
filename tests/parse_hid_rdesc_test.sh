@@ -60,6 +60,30 @@ if len(usages) == 2:
     check("b.bit_size", b.bit_size, 32)
     check("b.bit_offset", b.bit_offset, 8)
 
+# Verschachtelte Collections: der aeusserste Name muss im Pfad bleiben.
+# UPS (Application) -> PowerSummary (Logical) -> RemainingCapacity
+NESTED = bytes([
+    0x05, 0x84,              # Usage Page (Power Device)
+    0x09, 0x04,              # Usage (UPS)
+    0xA1, 0x01,              # Collection (Application)
+    0x09, 0x24,              #   Usage (PowerSummary)
+    0xA1, 0x02,              #   Collection (Logical)
+    0x85, 0x06,              #     Report ID (6)
+    0x05, 0x85,              #     Usage Page (Battery System)
+    0x09, 0x66,              #     Usage (RemainingCapacity)
+    0x75, 0x08,              #     Report Size (8)
+    0x95, 0x01,              #     Report Count (1)
+    0xB1, 0x02,              #     Feature (Data,Var,Abs)
+    0xC0,                    #   End Collection
+    0xC0,                    # End Collection
+])
+
+nested = mod.parse(NESTED)
+check("verschachtelt: eine Usage", len(nested), 1)
+if nested:
+    check("verschachtelt: voller Pfad", nested[0].path, "UPS.PowerSummary.RemainingCapacity")
+    check("verschachtelt: report_id", nested[0].report_id, 6)
+
 # Unbekannte Usage faellt auf Hexdarstellung zurueck, statt zu raten.
 check("unbekannte Usage", mod.usage_name(0x84, 0x7E), "0x84:0x7E")
 check("bekannte Usage", mod.usage_name(0x84, 0x35), "PercentLoad")

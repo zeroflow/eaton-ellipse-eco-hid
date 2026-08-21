@@ -11,7 +11,6 @@ Ergebnis ist tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv.
     python3 tools/parse-hid-rdesc.py <hexdatei> --format tsv
 """
 import argparse
-import sys
 from collections import namedtuple
 
 Usage = namedtuple(
@@ -166,8 +165,11 @@ def parse(data):
                     offset += report_size
                     continue
                 pg, us = pending[min(slot, len(pending) - 1)]
-                path = ".".join(collection[1:] + [usage_name(pg, us)]) if len(collection) > 1 \
-                    else ".".join(collection + [usage_name(pg, us)])
+                # Voller Pfad einschliesslich der aeussersten Collection. HID-PDC-
+                # Deskriptoren verschachteln PowerSummary/Battery/Input/Output
+                # innerhalb der UPS-Application-Collection; ein verkuerzter Pfad
+                # wuerde die Zuordnung zur NUT-Variablen systematisch verfehlen.
+                path = ".".join(collection + [usage_name(pg, us)])
                 usages.append(Usage(
                     report_id=report_id, report_type=report_type, path=path,
                     bit_size=report_size, bit_offset=offset,
