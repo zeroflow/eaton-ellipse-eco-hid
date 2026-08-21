@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Docker-Wrapper für ESPHome. Es muss kein ESPHome lokal installiert sein.
+#
+#   ./build.sh config   eaton-ellipse-eco.yaml
+#   ./build.sh compile  eaton-ellipse-eco.yaml
+#   ./build.sh run      eaton-ellipse-eco.yaml
+#   ESPHOME_VERSION=2026.7.4 ./build.sh compile nut-ups-hid.yaml
+set -euo pipefail
+
+ESPHOME_VERSION="${ESPHOME_VERSION:-2026.8.0}"
+IMAGE="ghcr.io/esphome/esphome:${ESPHOME_VERSION}"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CACHE_DIR="${ESPHOME_CACHE_DIR:-${PROJECT_DIR}/.esphome-cache}"
+
+usage() {
+  cat <<'USAGE'
+Verwendung: ./build.sh <befehl> [yaml-datei] [weitere esphome-argumente...]
+
+Befehle:
+  config   <yaml>   Konfiguration validieren und expandiert ausgeben
+  compile  <yaml>   Firmware bauen
+  clean    <yaml>   Buildverzeichnis dieser Konfiguration löschen
+  upload   <yaml>   Firmware per OTA flashen
+  logs     <yaml>   Logs des laufenden Geräts anzeigen
+  run      <yaml>   compile + upload + logs
+  idedata  <yaml>   Compiler-/Include-Pfade ausgeben (für IDEs)
+  version           ESPHome-Version des verwendeten Images anzeigen
+
+Umgebungsvariablen:
+  ESPHOME_VERSION    Image-Tag von ghcr.io/esphome/esphome (Default: 2026.8.0)
+  ESPHOME_CACHE_DIR  PlatformIO-Cache (Default: <projekt>/.esphome-cache)
+USAGE
+}
+
+cmd="${1:-}"
+case "$cmd" in
+  ""|-h|--help|help) usage; exit 0 ;;
+  config|compile|clean|upload|logs|run|idedata|version) shift ;;
+  *) echo "Unbekannter Befehl: ${cmd}" >&2; echo >&2; usage >&2; exit 2 ;;
+esac
+
+yaml=""
+if [[ "$cmd" != "version" ]]; then
+  yaml="${1:-}"
+  if [[ -z "$yaml" ]]; then
+    echo "Fehler: ${cmd} braucht eine YAML-Datei." >&2; exit 2
+  fi
+  if [[ ! -f "${PROJECT_DIR}/${yaml}" ]]; then
+    echo "Fehler: ${PROJECT_DIR}/${yaml} existiert nicht." >&2; exit 2
+  fi
+  shift
+fi
+
+mkdir -p "$CACHE_DIR"
+
+docker_args=(
+  --rm
+  --user "$(id -u):$(id -g)"
+  -e HOME=/config
+  -v "${PROJECT_DIR}:/config"
+  -v "${CACHE_DIR}:/cache"
+)
+# OTA-Upload, Logs und run brauchen Zugriff aufs LAN inkl. mDNS-Discovery.
+case "$cmd" in
+  upload|logs|run) docker_args+=( --network host ) ;;
+esac
+# Achtung: nicht als "[[ -t 1 ]] && ..." schreiben — unter set -e beendet das
+# den Skriptlauf, sobald die Ausgabe kein TTY ist (Pipe, CI, tee).
+if [[ -t 1 ]]; then
+  docker_args+=( -t )
+fi
+
+exec docker run "${docker_args[@]}" "$IMAGE" "$cmd" ${yaml:+"$yaml"} "$@"
