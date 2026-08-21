@@ -91,7 +91,7 @@ UPS.PowerSummary.PresentStatus.ACPresent	0x01	power.status	-	binary_sensor:on_ba
 UPS.PowerSummary.PresentStatus.ACPresent	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
 UPS.PowerSummary.PresentStatus.BelowRemainingCapacityLimit	0x01	battery.charge_low	-	binary_sensor:low_battery	offen	Bit wird nicht als Zustand gemeldet, sondern ueberschreibt battery.charge_low mit der Konstanten 20; low_battery entsteht aus level <= charge_low
 UPS.PowerSummary.PresentStatus.BelowRemainingCapacityLimit	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
-UPS.PowerSummary.PresentStatus.Charging	0x01	battery.status	-	binary_sensor:charging	offen	update_sensors() hat keinen Zweig fuer charging; die Entity bleibt false und ups.status CHRG entsteht heuristisch aus level < 100
+UPS.PowerSummary.PresentStatus.Charging	0x01	battery.status	-	binary_sensor:charging	exportiert	-
 UPS.PowerSummary.PresentStatus.Charging	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
 UPS.PowerSummary.PresentStatus.CommunicationLost	0x01	-	-	-	offen	parse_present_status_report() liest das Bit aus, uebernimmt es aber in kein Feld von UpsData
 UPS.PowerSummary.PresentStatus.CommunicationLost	0x01	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
