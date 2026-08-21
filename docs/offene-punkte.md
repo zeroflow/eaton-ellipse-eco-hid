@@ -10,10 +10,11 @@ die Anforderungen in der zugehörigen Spec, der Ist-Zustand der Variablen in
 
 ## Wo wir stehen
 
-Das Gerät bietet laut Report-Deskriptor **94 Usages** an. Davon kommen **29** im NUT-Server
-oder als ESPHome-Entity an. Die übrigen 65 sind nicht mehr unbekannt, sondern in
-`tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv` einzeln begründet — 55 als `offen`,
-33 als bewusst `ausgelassen`.
+Das Gerät bietet laut Report-Deskriptor **94 Usages** an. Das ist eine andere Zählung als die
+der Deckungstabelle: `tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv` hat **118 Zeilen**,
+davon **103** mit einer echten Deskriptor-Usage (**74** unterschiedliche Pfade darunter — manche
+Usage steht in mehreren Zeilen) und **15** für abgeleitete oder konstante Werte ohne eigene
+Usage. Nach Status aufgeschlüsselt: **34** `exportiert`, **50** `offen`, **34** `ausgelassen`.
 
 Der Abgleich läuft ohne Gerät:
 

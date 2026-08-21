@@ -447,7 +447,7 @@ Quelltext widerlegt, nicht nur vermutet:
    die lesbare Meldung `ERR MAX-CLIENTS ...` und schliesst erst danach — ein voller Server
    saehe wie eine Fehlermeldung aus, nicht wie ein Verbindungsabbruch. Die fehlgeschlagenen
    Laeufe bekamen auf `USERNAME` ein `OK` zurueck, hielten also einen Slot.
-2. **Kein abgelehntes Passwort.** `nut_server.cpp:631-655` zaehlt bei falschem Passwort nur
+2. **Kein abgelehntes Passwort.** `nut_server.cpp:632-661` zaehlt bei falschem Passwort nur
    `login_attempts` hoch und antwortet `ERR ACCESS-DENIED`; getrennt wird erst beim dritten
    Fehlversuch, und der Zaehler steht bei Verbindungsaufbau auf 0 (Zeile 206).
 
