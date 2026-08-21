@@ -31,7 +31,7 @@ assert_contains() {  # $1=Suchtext  $2=Beschreibung  Rest=Kommando
   fi
 }
 
-assert_exit 0 "build.sh ist ausführbar und zeigt Hilfe" test -x "$BUILD"
+assert_exit 0 "build.sh ist ausführbar"                   test -x "$BUILD"
 assert_exit 0 "--help liefert Exit 0"                    "$BUILD" --help
 assert_exit 2 "unbekannter Befehl liefert Exit 2"        "$BUILD" bogus-command
 assert_exit 2 "fehlende YAML liefert Exit 2"             "$BUILD" compile
