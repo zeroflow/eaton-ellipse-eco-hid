@@ -137,7 +137,7 @@ bzw. `firmware.ota.bin`. Build: RAM 21,2 %, Flash 12,1 % von 8 MB App-Partition.
 
 ## Commits
 
-### Projekt-Repo (`claude/eaton-nut-ups-bridge`, 19 Commits)
+### Projekt-Repo (`claude/eaton-nut-ups-bridge`, 37 Commits)
 
 ```
 700ff84  chore: ausgangszustand
@@ -162,7 +162,9 @@ e08e7a5  feat: onboard-ws2812 als ups-status-led aktivieren
 35366a9  test: logging in statischer initialisierung verhindern
 ```
 
-Dazu der Commit, der dieses Dokument auf den Stand nach Task 6 bringt.
+Dazu die Commits, die dieses Dokument fortschreiben, und die Commits der HID-Deckungsabgleich-
+Sitzung (Tasks 2 und 3, siehe Abschnitt „HID-Deckungsabgleich" weiter unten) — zusammen ergibt das
+die 37 Commits von `git rev-list --count HEAD`.
 
 ### Komponenten-Repo (`fix/platform-guards-and-socket-namespace`, 9 Commits, **nicht gepusht**)
 
@@ -437,7 +439,85 @@ eigenem Test.
 
 ---
 
+## Nachtrag 2026-08-21: HID-Deckungsabgleich
+
+Eigene Planungssitzung, eigene Spec und eigener Plan:
+`docs/superpowers/specs/2026-08-21-hid-deckungsabgleich-design.md` und
+`docs/superpowers/plans/2026-08-21-hid-deckungsabgleich.md`. Ziel: nachweisen, dass jeder
+Messwert, den die Ellipse ECO per HID hergibt, entweder im NUT-Server und in den
+ESPHome-Entities ankommt oder mit Begründung als offen markiert ist. Neunteiliger Plan,
+Tasks 4–9 hängen an Task 1.
+
+### Was fertig ist
+
+- **Task 2 — `tools/parse-hid-rdesc.py`** (Test: `tests/parse_hid_rdesc_test.sh`). HID-Item-Parser:
+  liest einen Report-Deskriptor (Hexdatei) und erzeugt eine Usage-Liste mit Report-ID, Bitgröße,
+  -offset und Pfad, unter Verwendung der Usage-Tabellen der Power Device Page (`0x84`) und der
+  Battery System Page (`0x85`). Läuft einmalig von Hand, nicht im Testpfad. `--format tsv` erzeugt
+  das Tabellenskelett für Task 4.
+- **Task 3 — `tests/hid_coverage.py`** (Tests: `tests/hid_coverage_selftest.sh`,
+  `tests/hid_coverage_test.sh`). Der Deckungsprüfer: liest die Deckungstabelle und prüft sie in
+  beide Richtungen gegen `nut_server.cpp` (Whitelist und `get_ups_var()`), die Plattformdateien von
+  `ups_hid` (`sensor.py`, `binary_sensor.py`, `text_sensor.py`, `number.py`), `protocol_eaton.cpp`
+  und `eaton-ellipse-eco.yaml`. Läuft ohne Gerät, ohne Netz, ohne ESPHome.
+- **`tools/nut-vars.py`** — Ersatz für das nicht installierte `upsc`: liest NUT-Zugangsdaten aus
+  `secrets.yaml`, meldet sich am NUT-Server an (`USERNAME`/`PASSWORD`) und gibt `LIST VAR` aus,
+  schließt die Verbindung immer.
+
+### Warum Task 1 geparkt ist
+
+Task 1 sollte den HID-Report-Deskriptor per `GET_DESCRIPTOR(0x22)` vom Gerät holen und als
+Fixture `tests/fixtures/eaton-ellipse-eco.rdesc.hex` einchecken — die Grundwahrheit für den
+gesamten Abgleich. Das Gerät **deklariert** auf Interface 0 einen 909-Byte-Report-Deskriptor,
+**liefert ihn aber nicht aus**. Drei Anläufe, zwei Geräteabstürze:
+
+1. **Erstfassung → Absturz.** `get_report_descriptor()` hielt Callback-Kontext und Semaphore auf
+   dem Stack und gab bei Zeitüberschreitung den noch laufenden USB-Transfer frei, obwohl der
+   Callback laut `usb_host.h` erst später aus dem `usb_client_task` feuert. Ursache per lokal
+   nachgebauter Spike-ELF belegt, nicht vermutet: `assert(urb->hcd_ptr == pipe && ...)` in
+   `hcd_urb_dequeue()`, `hcd_dwc.c:2661`, gemeldet als `Fault - IllegalInstruction`.
+2. **Eigentumsfix → kein Absturz, aber Zeitüberschreitung.** Kontext auf den Heap verlegt, Transfer
+   bei Zeitüberschreitung nicht mehr freigegeben. Ergebnis: „HID report descriptor announced as
+   909 bytes on interface 0", danach `GET_DESCRIPTOR(0x22)` nach 1000 ms Zeitüberschreitung. Kein
+   Fixture.
+3. **MPS-Aufrundung + Statusprotokollierung → erneut Absturz.** Datenstufe auf ganze
+   USB-Pakete (MPS) aufgerundet und der Callback-Status auch nach Zeitüberschreitung protokolliert,
+   um zwischen „Puffergröße falsch" und „Gerät lehnt den Pfad ab" zu unterscheiden. Ergebnis: ein
+   neuer, unabhängiger Absturz (per PC/Backtrace-Vergleich von einem RTC-Rest aus Lauf 1
+   unterschieden), stiller Bootloader-Rollback. Rollback danach zweimal gegengeprüft, Gerät gesund.
+
+### Die Warnung
+
+**Vor einem vierten Versuch ist die Architekturfrage zu klären, nicht blind nachzuflashen.** Der
+Abruf hängt in `detect_protocol()`, mitten im Erkennungspfad während `setup()` — ob der
+USB-Host-Stack dort überhaupt eine zweite Control-Übertragung verträgt, ist ungeprüft. Ein Abruf
+aus der Update-Schleife statt aus `setup()` wäre ein anderer Ansatz, kein weiterer Patch auf
+demselben Muster. `superpowers:systematic-debugging` Phase 4.5 verlangt ab dem dritten Fehlschlag
+genau das: Architektur infrage stellen und mit dem Menschen sprechen, statt einen vierten Fix zu
+versuchen. Das Gerät überwacht produktiv eine laufende USV — jeder weitere Blindversuch riskiert
+einen weiteren Absturz während des Betriebs.
+
+### Der Wegwerf-Zweig
+
+`spike/hid-report-descriptor` in `esphome-components`, drei Commits (`936fba7`, `b7bd6d3`,
+`f0851fb`), **bewusst nicht in den Arbeitszweig gemerged** — er bleibt als Zweig bestehen, falls
+die Funktion später für einen Upstream-PR wiederbelebt wird.
+
+### Was offen ist
+
+Tasks 4–9 brauchen `tests/fixtures/eaton-ellipse-eco.rdesc.hex` aus Task 1 und sind deshalb
+**nicht dispatched**. Die Rückfalloption steht bereits in der Spec-Risikotabelle, ist aber eine
+neue Entscheidung: die USV kurz an einen Linux-Host stecken und den Deskriptor dort per
+`/sys/kernel/debug/hid/*/rdesc` lesen, einen anderen Erhebungsansatz verfolgen (z. B. Abruf aus der
+Update-Schleife), oder den Maßstab von „Grundwahrheit Deskriptor" auf „Parität mit der
+Referenzimplementierung" zurückstufen. **Diese Entscheidung liegt beim Menschen.**
+
+---
+
 ## Detailprotokoll
 
 Alle Zwischenschritte, Reviews und Entscheidungen inklusive Begründung stehen im SDD-Ledger unter
 `.superpowers/sdd/2026-08-21-eaton-nut-ups-esp32s3-eth/progress.md` (gitignored).
+
+Die Sitzung zum HID-Deckungsabgleich (Tasks 1–3, Rulings, Abschlussreview) hat ihr eigenes
+Ledger: `.superpowers/sdd/2026-08-21-hid-deckungsabgleich/progress.md` (ebenfalls gitignored).

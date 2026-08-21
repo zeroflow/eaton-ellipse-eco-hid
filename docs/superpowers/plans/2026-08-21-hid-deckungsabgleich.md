@@ -10,6 +10,12 @@
 
 **Spec:** `docs/superpowers/specs/2026-08-21-hid-deckungsabgleich-design.md`
 
+> **Status (2026-08-21):** Task 2 und Task 3 sind erledigt. Task 1 ist nach drei gescheiterten
+> Anläufen (zwei Geräteabstürze) vom Menschen geparkt — Details, Ursachenanalyse und die offene
+> Rückfallentscheidung stehen in `ARBEITSSTAND.md`, Abschnitt „HID-Deckungsabgleich". Tasks 4–9
+> sind blockiert, solange `tests/fixtures/eaton-ellipse-eco.rdesc.hex` aus Task 1 fehlt, und
+> wurden nicht dispatched.
+
 ## Global Constraints
 
 - **Sprache:** Kommentare, Commit-Nachrichten und Dokumentation auf Deutsch, ohne Umlaute in Commit-Betreffzeilen (bestehende Konvention, siehe `git log`).
