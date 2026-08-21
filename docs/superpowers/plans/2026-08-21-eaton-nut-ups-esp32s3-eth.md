@@ -884,6 +884,7 @@ ota:
 web_server:
   port: 80
   auth:
+    type: digest
     username: !secret web_username
     password: !secret web_password
 
