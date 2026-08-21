@@ -1,0 +1,106 @@
+# Deckungstabelle Eaton Ellipse ECO 1200.
+#
+# Eine Zeile je Usage, die der Geraete-Deskriptor deklariert, plus Zeilen fuer
+# abgeleitete oder konstante Werte (hid_usage "-"). Jede Zelle ist ein Wert
+# oder "-"; nie leer.
+#
+# status: exportiert | offen | ausgelassen. begruendung ist Pflicht, sobald
+# status nicht "exportiert" ist.
+#
+# Quelle: tests/fixtures/eaton-ellipse-eco.rdesc.hex
+# Geprueft von: tests/hid_coverage_test.sh
+# hid_usage	report_id	ups_hid_field	nut_var	esphome_entity	status	begruendung
+UPS.BatterySystem.Battery.AudibleAlarmControl	0x20	-	-	-	offen	noch nicht zugeordnet
+UPS.BatterySystem.Charger.PresentStatus.VoltageTooHigh	0x03	-	-	-	offen	noch nicht zugeordnet
+UPS.BatterySystem.Charger.PresentStatus.VoltageTooHigh	0x03	-	-	-	offen	noch nicht zugeordnet
+UPS.BatterySystem.Charger.PresentStatus.VoltageTooLow	0x03	-	-	-	offen	noch nicht zugeordnet
+UPS.BatterySystem.Charger.PresentStatus.VoltageTooLow	0x03	-	-	-	offen	noch nicht zugeordnet
+UPS.Flow.ConfigApparentPower	0x0D	-	-	-	offen	noch nicht zugeordnet
+UPS.Flow.ConfigFrequency	0x0D	-	-	-	offen	noch nicht zugeordnet
+UPS.Flow.ConfigVoltage	0x12	-	-	-	offen	noch nicht zugeordnet
+UPS.Flow.FlowID	0x0B	-	-	-	offen	noch nicht zugeordnet
+UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	noch nicht zugeordnet
+UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	noch nicht zugeordnet
+UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	noch nicht zugeordnet
+UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	noch nicht zugeordnet
+UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	noch nicht zugeordnet
+UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	noch nicht zugeordnet
+UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	noch nicht zugeordnet
+UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	noch nicht zugeordnet
+UPS.HistorySystem.Event.Code	0x18	-	-	-	offen	noch nicht zugeordnet
+UPS.HistorySystem.Event.EventID	0x17	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.ConfigApparentPower	0x11	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.FlowID	0x0B	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.OutletID	0x0B	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.PresentStatus.Switchable	0x0C	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.ECOControl	0x0F	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.FlowID	0x0B	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.OutletID	0x0B	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.PresentStatus.Switchable	0x19	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.ECOControl	0x0F	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.FlowID	0x0B	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.OutletID	0x0B	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.PresentStatus.Present	0x02	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.PresentStatus.Switchable	0x16	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.Outlet.PresentStatus.SwitchOnOff	0x02	-	-	-	offen	noch nicht zugeordnet
+UPS.OutletSystem.OutletSystemID	0x0B	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerConverter.Inverter.PresentStatus.InternalFailure	0x03	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerConverter.Inverter.PresentStatus.InternalFailure	0x03	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerConverter.Output.HighVoltageTransfer	0x13	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerConverter.Output.LowVoltageTransfer	0x14	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerConverter.Output.OutputID	0x0B	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerConverter.Output.PresentStatus.ShortCircuit	0x03	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerConverter.Output.PresentStatus.ShortCircuit	0x03	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerConverter.Output.Voltage	0x0E	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerConverter.PowerConverterID	0x0B	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerConverter.Rectifier.PresentStatus.DCBusUnbalanced	0x03	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerConverter.Rectifier.PresentStatus.DCBusUnbalanced	0x03	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.AudibleAlarmControl	0x1F	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.CapacityGranularity1	0x0C	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.CapacityMode	0x0C	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.Country	0x15	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.DelayBeforeShutdown	0x09	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.DelayBeforeStartup	0x0A	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.DesignCapacity	0x0C	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.FlowID	0x0B	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.FullChargeCapacity	0x0C	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.iDeviceChemistry	0x10	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.iManufacturer	0x10	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.iModel	0x10	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.iProduct	0x10	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.iSerialNumber	0x10	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.iVersion	0x10	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PercentLoad	0x07	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PowerSummaryID	0x0B	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.ACPresent	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.ACPresent	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.BelowRemainingCapacityLimit	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.BelowRemainingCapacityLimit	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.Charging	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.Charging	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.CommunicationLost	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.CommunicationLost	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.Discharging	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.Discharging	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.Good	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.Good	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.InternalFailure	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.InternalFailure	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.NeedReplacement	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.NeedReplacement	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.Overload	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.Overload	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.ShutdownImminent	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.PresentStatus.ShutdownImminent	0x01	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.RemainingCapacity	0x06	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.RemainingCapacity	0x06	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.RemainingCapacityLimit	0x08	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.RemainingCapacityLimitSetting	0x22	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.RunTimeToEmpty	0x06	-	-	-	offen	noch nicht zugeordnet
+UPS.PowerSummary.RunTimeToEmpty	0x06	-	-	-	offen	noch nicht zugeordnet
