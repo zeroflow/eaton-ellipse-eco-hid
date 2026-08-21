@@ -1,0 +1,48 @@
+# Board: Generic ESP32-S3 Board (Generic)
+# Definition: definitions/boards/generic-esp32s3/manifest.yaml
+
+esphome:
+  name: nut-ups-hid
+  friendly_name: nut-ups-hid
+
+esp32:
+  variant: esp32s3
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: "RK7+NEghQoREoFMRmF2OvUGSl4ouCl2E9DtkgyKhyWs="
+
+ota:
+  - platform: esphome
+    password: !secret nut_ups_hid__ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: nut-ups-hid Fallback Hotspot
+    password: "SvougIJSGDOs"
+
+captive_portal:
+
+external_components:
+  - source: github://bullshit/esphome-components
+    components: [ ups_hid, nut_server ]  # Add more components as needed
+
+# UPS HID component configuration
+ups_hid:
+  id: my_ups
+  update_interval: 10s
+
+# # NUT Server configuration
+# nut_server:
+#   ups_hid_id: my_ups
+#   port: 3493
+#   ups_name: "esphome_ups"
+#   username: "monitor"
+#   password: "ups123"
+#   max_clients: 5

@@ -1,0 +1,5 @@
+esphome-components/
+.esphome/
+.esphome-cache/
+secrets.yaml
+.superpowers/
