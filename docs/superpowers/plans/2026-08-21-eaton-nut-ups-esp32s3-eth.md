@@ -297,8 +297,8 @@ nut_ups_hid__ota_password: "0123456789abcdef"
 
 eaton_ups_api_key: "<hier einen frischen Key einsetzen: openssl rand -base64 32>"
 eaton_ups_ota_password: "0123456789abcdef"
-nut_username: "monitor"
-nut_password: "ups123"
+nut_username: "<NUT-Benutzername>"
+nut_password: "<NUT-Passwort>"
 ```
 
 `.gitignore`:
@@ -340,8 +340,8 @@ nut_server:
   ups_hid_id: my_ups
   port: 3493
   ups_name: "esphome_ups"
-  username: "monitor"
-  password: "ups123"
+  username: !secret nut_username
+  password: !secret nut_password
   max_clients: 5
 ```
 
