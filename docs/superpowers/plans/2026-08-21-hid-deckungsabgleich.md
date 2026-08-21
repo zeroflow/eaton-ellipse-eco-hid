@@ -117,6 +117,57 @@ In `transport_esp32.h` zur öffentlichen Schnittstelle, neben `get_string_descri
 In `transport_esp32.cpp` unmittelbar hinter `get_string_descriptor()` (endet vor `std::string Esp32UsbTransport::get_last_error()`). Der Aufbau ist bewusst derselbe wie bei `get_string_descriptor` — Control-Pipe, Semaphore, Callback — mit drei Unterschieden: Empfänger ist das Interface statt des Geräts, `wIndex` trägt die Interface-Nummer, und die Länge stammt aus dem HID-Klassen-Deskriptor.
 
 ```cpp
+namespace {
+
+// Kontext einer laufenden Deskriptor-Abfrage.
+//
+// WICHTIG: liegt auf dem Heap, nicht auf dem Stack des Aufrufers. Laut
+// usb_host.h laeuft der Callback aus usb_host_client_handle_events() -- hier im
+// usb_client_task (transport_esp32.cpp:460) -- und kann deshalb *nach* einer
+// Zeitueberschreitung des Aufrufers noch feuern. Eine fruehere Fassung hielt
+// Kontext und Semaphore auf dem Stack und gab bei Zeitueberschreitung den noch
+// laufenden Transfer frei. Ergebnis: assert(urb->hcd_ptr == pipe && ...) in
+// hcd_urb_dequeue() (hcd_dwc.c:2661) schlug fehl, das Geraet startete neu und
+// der Bootloader rollte still zurueck.
+//
+// Eigentumsregel: genau eine Seite raeumt auf. Wer das ist, wird unter
+// `lock` entschieden -- der Aufrufer, wenn der Callback rechtzeitig fertig war,
+// sonst der Callback selbst.
+struct RdescRequest {
+    SemaphoreHandle_t sem{nullptr};
+    esp_err_t result{ESP_ERR_TIMEOUT};
+    usb_transfer_status_t status{USB_TRANSFER_STATUS_ERROR};
+    size_t actual_bytes{0};
+    bool completed{false};
+    bool abandoned{false};
+    portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
+};
+
+void rdesc_transfer_callback(usb_transfer_t *t) {
+    auto *req = static_cast<RdescRequest *>(t->context);
+
+    bool abandoned;
+    taskENTER_CRITICAL(&req->lock);
+    req->status = t->status;
+    req->result = (t->status == USB_TRANSFER_STATUS_COMPLETED) ? ESP_OK : ESP_FAIL;
+    req->actual_bytes = t->actual_num_bytes;
+    req->completed = true;
+    abandoned = req->abandoned;
+    taskEXIT_CRITICAL(&req->lock);
+
+    if (abandoned) {
+        // Der Aufrufer ist laengst zurueck und hat nichts freigegeben.
+        // Wir besitzen Transfer, Semaphore und Kontext und raeumen selbst auf.
+        vSemaphoreDelete(req->sem);
+        usb_host_transfer_free(t);
+        delete req;
+        return;
+    }
+    xSemaphoreGive(req->sem);
+}
+
+}  // namespace
+
 esp_err_t Esp32UsbTransport::get_report_descriptor(std::vector<uint8_t> &result) {
     result.clear();
 
@@ -163,7 +214,7 @@ esp_err_t Esp32UsbTransport::get_report_descriptor(std::vector<uint8_t> &result)
         return ESP_ERR_INVALID_SIZE;
     }
 
-    ESP_LOGD(ESP32_USB_TAG, "HID report descriptor announced as %u bytes on interface %u",
+    ESP_LOGI(ESP32_USB_TAG, "HID report descriptor announced as %u bytes on interface %u",
              report_len, device_.interface_num);
 
     usb_transfer_t *transfer = nullptr;
@@ -174,10 +225,20 @@ esp_err_t Esp32UsbTransport::get_report_descriptor(std::vector<uint8_t> &result)
         return ret;
     }
 
+    auto *req = new RdescRequest();
+    req->sem = xSemaphoreCreateBinary();
+    if (!req->sem) {
+        usb_host_transfer_free(transfer);
+        delete req;
+        return ESP_ERR_NO_MEM;
+    }
+
     transfer->device_handle = device_.dev_hdl;
     transfer->bEndpointAddress = 0;  // Control endpoint
     transfer->num_bytes = transfer_size;
     transfer->timeout_ms = timing::USB_CONTROL_TRANSFER_TIMEOUT_MS;
+    transfer->context = req;
+    transfer->callback = rdesc_transfer_callback;
 
     usb_setup_packet_t *setup = (usb_setup_packet_t *) transfer->data_buffer;
     setup->bmRequestType = USB_BM_REQUEST_TYPE_DIR_IN |
@@ -188,48 +249,59 @@ esp_err_t Esp32UsbTransport::get_report_descriptor(std::vector<uint8_t> &result)
     setup->wIndex = device_.interface_num;
     setup->wLength = report_len;
 
-    SemaphoreHandle_t done_sem = xSemaphoreCreateBinary();
-    if (!done_sem) {
-        usb_host_transfer_free(transfer);
-        return ESP_ERR_NO_MEM;
-    }
-
-    struct {
-        SemaphoreHandle_t sem;
-        esp_err_t result;
-        size_t actual_bytes;
-    } ctx = {done_sem, ESP_ERR_TIMEOUT, 0};
-
-    transfer->context = &ctx;
-    transfer->callback = [](usb_transfer_t *t) {
-        auto *c = static_cast<decltype(ctx) *>(t->context);
-        c->result = (t->status == USB_TRANSFER_STATUS_COMPLETED) ? ESP_OK : ESP_FAIL;
-        c->actual_bytes = t->actual_num_bytes;
-        xSemaphoreGive(c->sem);
-    };
-
     ret = usb_host_transfer_submit_control(device_.client_hdl, transfer);
-    if (ret == ESP_OK) {
-        if (xSemaphoreTake(done_sem, pdMS_TO_TICKS(timing::USB_SEMAPHORE_TIMEOUT_MS)) == pdTRUE) {
-            ret = ctx.result;
-            if (ret == ESP_OK && ctx.actual_bytes > sizeof(usb_setup_packet_t)) {
-                const uint8_t *data = transfer->data_buffer + sizeof(usb_setup_packet_t);
-                size_t len = ctx.actual_bytes - sizeof(usb_setup_packet_t);
-                result.assign(data, data + len);
-            } else {
-                set_last_error("Report descriptor request returned no data");
-                ret = ESP_FAIL;
-            }
-        } else {
-            set_last_error("Report descriptor request timeout");
-            ret = ESP_ERR_TIMEOUT;
-        }
-    } else {
+    if (ret != ESP_OK) {
+        // Nicht in Flug -- der Aufrufer raeumt auf.
         set_last_error("Failed to submit report descriptor request: " + std::string(esp_err_to_name(ret)));
+        ESP_LOGE(ESP32_USB_TAG, "GET_DESCRIPTOR(0x22) submit failed: %s", esp_err_to_name(ret));
+        vSemaphoreDelete(req->sem);
+        usb_host_transfer_free(transfer);
+        delete req;
+        return ret;
     }
 
-    vSemaphoreDelete(done_sem);
+    const bool signalled = xSemaphoreTake(req->sem,
+                                          pdMS_TO_TICKS(timing::USB_SEMAPHORE_TIMEOUT_MS)) == pdTRUE;
+
+    bool caller_owns;
+    taskENTER_CRITICAL(&req->lock);
+    if (!signalled && !req->completed) {
+        req->abandoned = true;   // ab hier gehoert alles dem Callback
+        caller_owns = false;
+    } else {
+        caller_owns = true;
+    }
+    taskEXIT_CRITICAL(&req->lock);
+
+    if (!caller_owns) {
+        // Den laufenden Transfer NICHT freigeben. Genau das hat zuvor
+        // hcd_urb_dequeue() zum Absturz gebracht.
+        set_last_error("Report descriptor request timeout");
+        ESP_LOGE(ESP32_USB_TAG,
+                 "GET_DESCRIPTOR(0x22) timed out after %u ms; transfer abandoned to callback",
+                 (unsigned) timing::USB_SEMAPHORE_TIMEOUT_MS);
+        return ESP_ERR_TIMEOUT;
+    }
+
+    ret = req->result;
+    const usb_transfer_status_t status = req->status;
+    const size_t actual = req->actual_bytes;
+
+    if (ret == ESP_OK && actual > sizeof(usb_setup_packet_t)) {
+        const uint8_t *data = transfer->data_buffer + sizeof(usb_setup_packet_t);
+        result.assign(data, data + (actual - sizeof(usb_setup_packet_t)));
+    } else {
+        // Der Transferstatus ist die eigentliche Diagnose: STALL heisst, das
+        // Geraet lehnt GET_DESCRIPTOR(0x22) am Interface ab.
+        ESP_LOGE(ESP32_USB_TAG, "GET_DESCRIPTOR(0x22) failed: usb_transfer_status=%d, %zu bytes",
+                 (int) status, actual);
+        set_last_error("Report descriptor request returned no data");
+        ret = (ret == ESP_OK) ? ESP_FAIL : ret;
+    }
+
+    vSemaphoreDelete(req->sem);
     usb_host_transfer_free(transfer);
+    delete req;
     return ret;
 }
 ```
@@ -284,7 +356,15 @@ Stimmen sie nicht überein, hat der Bootloader still auf das alte Image zurückg
 
 Aus derselben Logsitzung die Zeilen `HID report descriptor: N bytes` und alle `RDESC ….` Zeilen sichern.
 
-**Wenn stattdessen `HID report descriptor unavailable: …` erscheint:** hier abbrechen und melden. Der Rückfall (USV kurz an einen Linux-Host, `/sys/kernel/debug/hid/*/rdesc`) ist laut Spec eine neue Entscheidung, keine automatische Fortsetzung.
+**Wenn stattdessen ein Fehler erscheint:** die genaue Zeile sichern und melden, dann abbrechen. Drei Ausgaben sind zu unterscheiden, sie sagen Verschiedenes:
+
+| Ausgabe | Bedeutung |
+|---|---|
+| `GET_DESCRIPTOR(0x22) submit failed: …` | Die Anfrage ging gar nicht erst raus — Zustandsproblem im Host-Stack |
+| `GET_DESCRIPTOR(0x22) failed: usb_transfer_status=N` | Das Gerät hat geantwortet, aber ablehnend. `N=3` ist STALL: die USV unterstützt die Abfrage am Interface nicht |
+| `GET_DESCRIPTOR(0x22) timed out after 1000 ms` | Keine Antwort binnen einer Sekunde |
+
+Der Rückfall (USV kurz an einen Linux-Host, `/sys/kernel/debug/hid/*/rdesc`) ist laut Spec eine neue Entscheidung, keine automatische Fortsetzung.
 
 - [ ] **Step 10: Fixture anlegen**
 
@@ -313,6 +393,12 @@ print(len(b),'bytes, first item 0x%02X, last byte 0x%02X'%(b[0],b[-1]))
 "
 ```
 Expected: Die Byteanzahl entspricht der geloggten Zahl, das erste Item ist `0x05` (Usage Page) und das letzte Byte `0xC0` (End Collection).
+
+- [ ] **Step 11b: Upstream-Befund festhalten**
+
+`Esp32UsbTransport::get_string_descriptor()` (`transport_esp32.cpp:300`) hat denselben Eigentumsfehler: Kontext und Semaphore liegen auf dem Stack, und bei Zeitüberschreitung gibt die Funktion den noch laufenden Transfer frei. Dort löst es nur deshalb nie aus, weil String-Deskriptoren klein sind und sofort beantwortet werden.
+
+In `ARBEITSSTAND.md` unter den Upstream-Kandidaten ergänzen — mit dem Beleg aus dieser Fehlersuche (`assert` in `hcd_urb_dequeue`, `hcd_dwc.c:2661`). Nicht hier mitfixen: das ist eine eigene Änderung an Bestandscode und gehört in einen eigenen Commit mit eigenem Test.
 
 - [ ] **Step 12: Fixture committen**
 
