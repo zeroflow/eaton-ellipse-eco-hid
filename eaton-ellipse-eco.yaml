@@ -107,7 +107,7 @@ sensor:
   - platform: ups_hid
     ups_hid_id: ups_monitor
     type: frequency
-    name: "Output Frequency"
+    name: "Input Frequency"
   - platform: ups_hid
     ups_hid_id: ups_monitor
     type: load_percent
