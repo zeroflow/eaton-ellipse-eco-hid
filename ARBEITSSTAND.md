@@ -520,3 +520,23 @@ Alle Zwischenschritte, Reviews und Entscheidungen inklusive Begründung stehen i
 
 Die Sitzung zum HID-Deckungsabgleich (Tasks 1–3, Rulings, Abschlussreview) hat ihr eigenes
 Ledger: `.superpowers/sdd/2026-08-21-hid-deckungsabgleich/progress.md` (ebenfalls gitignored).
+
+
+### Erhebung am Linux-Rechner
+
+`tools/collect-hid-rdesc.sh` holt den Deskriptor direkt vom Kernel, ohne Firmware-Aenderung
+und ohne Flash-Runde:
+
+```bash
+sudo ./tools/collect-hid-rdesc.sh                    # Eaton Ellipse ECO (Default 0463:ffff)
+python3 tools/parse-hid-rdesc.py tests/fixtures/eaton-ellipse-eco.rdesc.hex
+```
+
+Das Skript probiert drei Quellen in dieser Reihenfolge: `/sys/kernel/debug/hid/*/rdesc`
+(funktioniert auch, wenn `usbhid-ups` das Geraet beansprucht), `usbhid-dump` aus `usbutils`,
+und `lsusb -v`. Es prueft die Plausibilitaet (erstes Item `0x05`, letztes Byte `0xC0`) und
+schreibt unmittelbar das Fixture-Format, das `tools/parse-hid-rdesc.py` liest.
+
+Getestet ist bisher nur der debugfs-Zweig, gegen einen nachgebauten `rdesc`. Die beiden
+anderen Zweige sind ungeprueft -- auf diesem Rechner sind weder `lsusb` noch `usbhid-dump`
+installiert.
