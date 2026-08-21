@@ -137,7 +137,7 @@ bzw. `firmware.ota.bin`. Build: RAM 21,2 %, Flash 12,1 % von 8 MB App-Partition.
 
 ## Commits
 
-### Projekt-Repo (`claude/eaton-nut-ups-bridge`, 37 Commits)
+### Projekt-Repo (`claude/eaton-nut-ups-bridge`, 44 Commits, Stand f149873)
 
 ```
 700ff84  chore: ausgangszustand
@@ -162,11 +162,10 @@ e08e7a5  feat: onboard-ws2812 als ups-status-led aktivieren
 35366a9  test: logging in statischer initialisierung verhindern
 ```
 
-Dazu die Commits, die dieses Dokument fortschreiben, und die Commits der HID-Deckungsabgleich-
-Sitzung (Tasks 2 und 3, siehe Abschnitt „HID-Deckungsabgleich" weiter unten) — zusammen ergibt das
-die 37 Commits von `git rev-list --count HEAD`.
+Dazu kommen Commits, die dieses Dokument fortschreiben, und die Commits der HID-Deckungsabgleich-
+Sitzung (Tasks 2 und 3, siehe Abschnitt „HID-Deckungsabgleich" weiter unten). Insgesamt ergibt `git rev-list --count HEAD` auf Stand f149873 genau 44 Commits — die Differenz zu den 37 in der Tabelle oben sind diese Begleit- und Dokumentationskommits.
 
-### Komponenten-Repo (`fix/platform-guards-and-socket-namespace`, 9 Commits, **nicht gepusht**)
+### Komponenten-Repo (`fix/platform-guards-and-socket-namespace`, 9 Commits auf diesem Zweig, **nicht gepusht**)
 
 ```
 c98f397  fix(ups-hid): guard platform files with USE_* macros
