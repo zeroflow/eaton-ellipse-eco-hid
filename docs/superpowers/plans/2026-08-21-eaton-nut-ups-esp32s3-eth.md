@@ -854,13 +854,9 @@ esp32:
 # WICHTIG: USB-Serial-JTAG und USB-OTG teilen sich GPIO19/20 auf dem ESP32-S3.
 # Der Logger MUSS auf UART0 laufen, sonst kollidiert er mit dem USB-Host.
 logger:
-  level: INFO
+  level: DEBUG
   baud_rate: 115200
   hardware_uart: UART0
-  logs:
-    ups_hid: INFO
-    ups_hid.esp32_usb: INFO
-    nut_server: INFO
 
 # Waveshare ESP32-S3-ETH: W5500 über SPI, gespeist per PoE Module (B).
 ethernet:
