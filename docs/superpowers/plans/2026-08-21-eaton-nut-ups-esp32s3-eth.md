@@ -299,6 +299,8 @@ eaton_ups_api_key: "<hier einen frischen Key einsetzen: openssl rand -base64 32>
 eaton_ups_ota_password: "0123456789abcdef"
 nut_username: "<NUT-Benutzername>"
 nut_password: "<NUT-Passwort>"
+web_username: "<Webserver-Benutzername>"
+web_password: "<Webserver-Passwort>"
 ```
 
 `.gitignore`:
@@ -881,6 +883,9 @@ ota:
 
 web_server:
   port: 80
+  auth:
+    username: !secret web_username
+    password: !secret web_password
 
 external_components:
   - source:
