@@ -4,16 +4,16 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 01
 current_phase_name: erholungsleiter-entkoppeln-und-beobachtbar-machen
-status: executing
-stopped_at: Completed 01-03-PLAN.md
-last_updated: "2026-08-23T21:25:01.337Z"
+status: verifying
+stopped_at: Completed 01-04-PLAN.md
+last_updated: "2026-08-23T21:36:14.171Z"
 last_activity: 2026-08-23
 last_activity_desc: Phase 01 execution started
 progress:
   total_phases: 1
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
-  completed_plans: 3
+  completed_plans: 4
 ---
 
 # Project State
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 
 Phase: 01 (erholungsleiter-entkoppeln-und-beobachtbar-machen) — EXECUTING
 Plan: 4 of 4
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-08-23 — Phase 01 execution started
 
-Progress: [████████░░] 75%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -61,6 +61,7 @@ Progress: [████████░░] 75%
 | Phase 01 P01 | 26min | 3 tasks | 5 files |
 | Phase 01 P02 | 50min | 2 tasks | 6 files |
 | Phase 01 P03 | ~25min | 3 tasks | 3 files |
+| Phase 01 P04 | ~20min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -80,6 +81,7 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Phase ?]: [Phase 01] 01-03: debug:-Komponente deckt DIAG-04/05 vollstaendig als YAML ab, kein Kind-Repo-Code; entity_category/state_class direkt in der YAML gesetzt statt ueber eine Python-Typtabelle
 - [Phase ?]: [Phase 01] 01-03: Zeitstempel-Sensor (device_class: timestamp) tritt neben seconds_since_last_read, nicht an dessen Stelle (D-12); traegt bewusst kein state_class
 - [Phase ?]: [Phase 01] 01-03: Grenzen der Aussagekraft in docs/hid-robustheit.md § 11 dokumentiert, acht Punkte je mit Belegstatus gemessen/belegt/abgeleitet
+- [Phase ?]: [Phase 01] 01-04: Provenienzkette (PROV-01..03) vollstaendig -- component-sha.sh, strukturelle Argumentreihenfolge in build.sh, upload.sh verweigert unklaren Checkout (Exitcode 6) und meldet abweichende SHA nach dem Flash (Exitcode 5), bestehende Exitcode-Systematik 0-4 unveraendert (D-15/D-16/D-17)
 
 ### Pending Todos
 
@@ -101,6 +103,6 @@ Keine.
 
 ## Session Continuity
 
-Last session: 2026-08-23T21:25:01.329Z
-Stopped at: Completed 01-03-PLAN.md
+Last session: 2026-08-23T21:36:14.163Z
+Stopped at: Completed 01-04-PLAN.md
 Resume file: None

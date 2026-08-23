@@ -33,9 +33,9 @@
 
 ### Provenienz (PROV)
 
-- [ ] **PROV-01**: Der Build bindet die Commit-SHA des `esphome-components`-Checkouts ein, sodass am Gerät ablesbar ist, welcher Fork-Stand läuft
-- [ ] **PROV-02**: `upload.sh` belegt nach dem Flashen neben `build_time_str` auch die Komponenten-SHA und meldet eine Abweichung als Fehler
-- [ ] **PROV-03**: Die laufende Komponenten-SHA ist als HA-Entity sichtbar, sodass sich der 14-Tage-Nachweis eindeutig einem Codestand zuordnen lässt
+- [x] **PROV-01**: Der Build bindet die Commit-SHA des `esphome-components`-Checkouts ein, sodass am Gerät ablesbar ist, welcher Fork-Stand läuft
+- [x] **PROV-02**: `upload.sh` belegt nach dem Flashen neben `build_time_str` auch die Komponenten-SHA und meldet eine Abweichung als Fehler
+- [x] **PROV-03**: Die laufende Komponenten-SHA ist als HA-Entity sichtbar, sodass sich der 14-Tage-Nachweis eindeutig einem Codestand zuordnen lässt
 
 ### Deckungsabgleich abschließen (HID)
 

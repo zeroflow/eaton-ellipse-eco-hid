@@ -77,7 +77,7 @@ Beobachtungsfrist überhaupt etwas belegen kann.
 
   5. Build, Upload-Nachweis und HA-Entity tragen dieselbe Komponenten-SHA; `upload.sh` meldet eine
      Abweichung als Fehler, statt sie durchgehen zu lassen.
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans executed
 
 Plans:
 **Wave 1**
@@ -94,7 +94,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 01-04-PLAN.md — Provenienzkette: SHA von `git rev-parse` über Build und Boot-Log bis in HA und `upload.sh` (PROV-01..03)
+- [x] 01-04-PLAN.md — Provenienzkette: SHA von `git rev-parse` über Build und Boot-Log bis in HA und `upload.sh` (PROV-01..03)
 
 **Cross-cutting constraints:**
 
@@ -215,7 +215,7 @@ der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Erholungsleiter entkoppeln und beobachtbar machen | 3/4 | In Progress|  |
+| 1. Erholungsleiter entkoppeln und beobachtbar machen | 4/4 | In Progress|  |
 | 2. Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe | 0/TBD | Not started | - |
 | 3. Upstream-Rückgabe | 0/TBD | Not started | - |
 | 4. Weg für neue USVs | 0/TBD | Not started | - |
