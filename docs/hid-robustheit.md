@@ -777,3 +777,85 @@ Abschnitt 4 bleibt unveraendert — er ist der Untersuchungsstand.
 - Die als **offen** markierten Befunde oben.
 - **Upstream** (Abschnitt 9): weder die Meldung an `bullshit/esphome-components` noch die
   an Espressif ist abgesetzt.
+
+---
+
+## 11. Grenzen der Aussagekraft
+
+*Nachgetragen am 2026-08-23 zusammen mit den Diagnose-Entities aus Plan 01-03. Acht Grenzen
+dessen, was der Beobachtbarkeitsstrang aus Abschnitt 7 und die neuen Entities aus diesem Plan
+belegen — und was sie ausdruecklich nicht belegen. Jeder Punkt traegt seinen Belegstatus:
+*gemessen*, *belegt* (durch Codeinspektion oder Betriebshistorie) oder *abgeleitet*
+(Vermutung, nicht am Geraet nachgewiesen).
+
+1. **Reset-Ursachen, die nicht sauber getrennt werden** (*abgeleitet*). `esp_reset_reason()`
+   unterscheidet zuverlaessig `ESP_RST_SW` — den bewussten `safe_reboot()` der
+   Erholungsstufe 4 — von `ESP_RST_TASK_WDT` und `ESP_RST_PANIC`. Die Trennung zwischen
+   Task-Watchdog und Interrupt-Watchdog dagegen ist nicht zuverlaessig, wenn der
+   Panik-Handler selbst ueberzieht. Das ist aus der Watchdog-Eskalationskette (Watchdog 5 s,
+   `PANIC=y`, Abschnitt 10 „Was danach noch offen ist") *abgeleitet*, nicht am Geraet
+   gemessen — ein Panik-Reset kann als „Watchdog" erscheinen, obwohl die genauere Ursache
+   eine andere war. Fuer die Auswertung heisst das: „Reset Reason" != `ESP_RST_SW` ist ein
+   verlaesslicher Beleg fuer „kein geplanter Neustart", die Feinunterscheidung darunter nicht.
+
+2. **Ein stiller Bootloader-Rollback sieht aus wie ein normaler Boot** (*belegt*). Mit
+   `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE` startet ein abstuerzendes Abbild automatisch auf
+   dem alten Slot neu, bevor `esp_ota_mark_app_valid_cancel_rollback()` laeuft (siehe
+   Kopfkommentar von `upload.sh`) — die Reset-Grund-Entity sagt dazu nichts, ein Rollback ist
+   von einem normalen Boot ueber `esp_reset_reason()` nicht zu unterscheiden. Einziger
+   Nachweis ist der Abgleich aus `upload.sh` (Bauzeit gegen das Boot-Banner, ab Plan 01-04
+   zusaetzlich die Komponenten-SHA). Das ist *belegt*: in diesem Projekt sind bereits zwei
+   Abstuerze genau so unbemerkt geblieben, bis der Bauzeit-Abgleich sie aufdeckte.
+
+3. **Stromausfall und harter Abzug sind von aussen nicht zu unterscheiden.** Fuer Home
+   Assistant ist beides schlicht `unavailable`; das Geraet haengt an PoE und kann in diesem
+   Fall nichts mehr melden. Keine Entity dieser Phase kann das aufloesen — es gibt keinen
+   Kanal, der ausserhalb des Geraets selbst liegt.
+
+4. **text_sensor-Entities landen nicht in der Langzeitstatistik** (*belegt*,
+   Codeinspektion + ESPHome-Doku). „Reset Reason", „Letzter Erholungsgrund", „Letzte
+   Erholung", „USB State" und die kuenftige Komponenten-SHA sind auf die reguläre
+   Recorder-Historie angewiesen und verschwinden mit dem Purge. Die belastbaren Groessen
+   ueber 14 Tage sind die numerischen Zaehler mit `state_class`
+   (`recovery_errors_stage1/2/4`, `usb_recovery_cycles`, `usb_recovery_reboots`, die fuenf
+   `debug:`-Heap-/Loop-Kennzahlen). Die Recorder-Aufbewahrung selbst — ob der Standardwert
+   von 10 Tagen ueberhaupt bis zum Purge reicht — gehoert zu Phase 2 (SOAK-01) und ist hier
+   ausdruecklich noch nicht erledigt.
+
+5. **Der Zeitstempel des letzten Lesezyklus ist grob gerastert** (*belegt*, aus dem
+   ESPHome-Datentyp). Ein ESPHome-Sensorwert ist ein `float`; bei Unix-Zeitstempeln dieser
+   Groessenordnung (rund 1,8 Milliarden) betraegt der kleinste darstellbare Abstand rund
+   128 Sekunden — ein `float` hat 24 Bit Mantisse, `2^31 / 2^24 ≈ 128`. Sekundengenau bleibt
+   deshalb `seconds_since_last_read`; „Letzter erfolgreicher Lesezyklus" beantwortet nur die
+   Frage „wann ungefaehr", nicht „auf welche Sekunde genau".
+
+6. **Die Erholungsleiter ist geraeteseitig nicht vorab geprueft** (*belegt*,
+   Codeinspektion). Die vorhandene Simulation (`SimulatedTransport`) liefert fuer das
+   Neuoeffnen des Geraets und den Port-Zyklus bewusst keinen vorgetaeuschten Erfolg — die
+   Stufenabfolge ist deshalb am Rechner nicht durchspielbar. Der Nachweis dieser Phase
+   beschraenkt sich auf Uebersetzbarkeit (`./build.sh compile`) und statische
+   Quelltextpruefungen (`tests/recovery_entkopplung_test.sh`,
+   `tests/diagnose_entities_test.sh`). Ob die Leiter im echten Ausfall so laeuft, wie der
+   Quelltext es nahelegt, ist erst am Geraet zu sehen.
+
+7. **Stufe 3 ist nicht deaktiviert, sondern wirkungslos** (*gemessen*, M1). Messung M1
+   (`docs/hid-robustheit/pruefung-v3-portpower.md`) hat den USB-Root-Port als nicht stromlos
+   schaltbar belegt — VBUS bleibt konstant bei 4,8 V. Die Stufe wird deshalb seit Plan 01-01
+   gar nicht mehr gebaut (`UPS_HID_ENABLE_PORT_POWER_CYCLE`, Default 0). Ein Zaehler „USB
+   Recovery Cycles" bei 0 belegt hier nichts ueber die Wirksamkeit der Erholung — er zeigt
+   nur, dass ein Pfad nie lief, der nie laufen kann.
+
+8. **Eine stoerungsfreie Frist belegt nicht, dass die Leiter greift.** Ein Ausfall wird
+   bewusst nicht provoziert (`.planning/PROJECT.md`, „Out of Scope"). Bleibt die
+   Beobachtungsfrist ohne Aussetzer, belegt sie **kein Ausfall aufgetreten** — nicht „die
+   Erholungsleiter hat gegriffen". Dieser Satz gehoert woertlich in die spaetere Auswertung:
+   eine ruhige HA-Historie ist ein guenstiges Ergebnis, aber kein Nachweis fuer die Wirkung
+   der Stufen 1, 2 oder 4.
+
+**Was sich spaeter noch schliessen liesse:** Punkt 4 (Recorder-Aufbewahrung) ist Phase 2
+(SOAK-01) und laesst sich vor Tag 0 der Beobachtungsfrist beheben. Punkt 6 (Verhalten der
+Leiter im echten Ausfall) laesst sich nur durch einen tatsaechlichen Ausfall am Geraet
+schliessen — provoziert wird er dafuer trotzdem nicht (Punkt 8). Die uebrigen Punkte (1, 3,
+5, 7, 8) sind dauerhafte Eigenschaften der Hardware, des Datentyps oder der bewussten
+Entscheidung gegen einen provozierten Ausfall und bleiben unabhaengig vom weiteren Projekt
+bestehen.
