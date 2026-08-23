@@ -697,3 +697,71 @@ laut `diff -q` byte-identisch). Wo zwei Berichte fuer dieselbe Stelle um ein bis
 abweichende Nummern nennen, ist das oben vermerkt. Die IDF-Belege beziehen sich durchgehend auf
 `/home/claude/eaton/.esphome-cache/idf/frameworks/5.5.5/components/`, also auf genau die
 Version, gegen die diese Firmware baut (`version.txt` = `v5.5.5`).
+
+---
+
+## 10. Stand der Umsetzung
+
+*Nachgetragen am 2026-08-23 nach dem Umsetzungszyklus
+(`docs/superpowers/plans/2026-08-23-hid-robustheit-umsetzung.md`). Die Abschnitte 1 bis 9
+bleiben unveraendert — sie sind der Untersuchungsstand, nicht der Umsetzungsstand.*
+
+Die Arbeit lief auf zwei Branches: `fix/hid-robustheit` in `esphome-components/`
+(Komponente) und `claude/eaton-nut-ups-bridge` im Elternrepo (Konfiguration und
+Dokumentation). Die Kurz-Hashes unten beziehen sich auf den Komponenten-Branch, sofern
+nicht anders vermerkt.
+
+### Je Befund aus Abschnitt 4
+
+| Stelle | Stand | Commit(s) |
+|---|---|---|
+| `transport_esp32.cpp:197,292,383` — EP0-Transfer ohne Zeitlimit, Callback laeuft nie, Leck | **teilweise** — der Use-after-free nach dem Timeout ist weg (Kontext auf dem Heap, geteiltes Eigentum). Das Leck selbst bleibt **bewusst** stehen: freigeben, solange der Stack den Transfer noch fuehrt, waere schlimmer. Der haengende Transfer ist jetzt zaehlbar und wird von Stufe 3 aufgeloest. Ein Zeitbudget im Lesepfad ist **offen** (Task 8) | `d338c7b`, `e85a7bc`, `7ef9dc4`, `f1c5c14`, `af7f9eb` |
+| `transport_esp32.cpp:829` — nach `DEV_GONE` fragt niemand den Bus erneut ab (Art II, **der Vorfall**) | **behoben** — die Erholungsleiter fragt nach: Stufe 1 gezielte Neuerkennung, Stufe 2 schliessen und neu oeffnen, Stufe 3 Port-Zyklus, Stufe 4 Neustart; ausgeloest auf **jedem** Zweig von `update()` | `4a61e5f`, `e11130c`, `f868e34`, `af7f9eb`, `72771a5`, `d139ac4`, `d325582` |
+| `transport_esp32.cpp:858-860` — Fehlerpfad schliesst ohne `interface_release()` | **behoben** — lokale Variable fuehrt mit, ob der Claim stand; beide Rueckgaben werden geprueft | `619e716` |
+| `ups_hid.cpp:62` — `mark_failed()` haelt den Poller bis zum Neustart an | **behoben** — Erkennungsfehler beenden den Poller nicht mehr | `3bcaaaa` |
+| `nut_server.cpp:1026-1040`, `:529` — keine Alterspruefung, `OB ALARM` aus Nichtdaten | **behoben** — `ups_data_fresh()` prueft Link **und** Alter, `GET VAR` antwortet `DATA-STALE`; `read_ups_data()` leert `ups_data_` nicht mehr vor dem Lesen | `adfefe7`, `6bdfd9e`, `fbc507e` |
+| `transport_esp32.cpp:867-885` — `handle_device_gone()` ueberspringt das Aufraeumen, prueft keine Rueckgaben | **teilweise** — Aufraeumen und Neu-Oeffnen liegen jetzt an einer Stelle, die Rueckgaben werden geprueft. Die Bedingung `dev_hdl == device_.dev_hdl` steht weiter, ist aber keine Sackgasse mehr: die Leiter laeuft unabhaengig davon an | `619e716`, `4e06f5a` |
+| `transport_esp32.cpp:215,313,401` — `new ControlTransferCtx()` ohne `std::nothrow` | **offen** — kein Task des Zyklus hat es verlangt, `submit_control_transfer()` blieb ausdruecklich liegen | — |
+| `transport_esp32.cpp:141,193,222` — rohe Handle-Lesungen vom Loop-Task | **behoben** — alle drei Transferpfade ziehen eine Kopie unter `device_mutex_` | `96ed9a0` |
+| `transport_esp32.cpp:528-558`, `:920-949` — `teardown_usb_host()` ist nicht vertrauenswuerdig | **bewusst ausgelassen** — die Erholungsleiter benutzt `teardown_usb_host()` an keiner Stelle. Der Befund gilt weiter, liegt aber nur noch auf dem Fehlerpfad von `initialize()` und auf `deinitialize()`, das im Betrieb keinen Aufrufer hat. Das Gegenstueck `usb_host_lib_unblock()` gibt es jetzt — es weckt den Lib-Task fuer Stufe 3 | `af7f9eb` |
+| `ups_hid.cpp:80-84` — Wiederholungszweig faellt ueber die Factory auf Generic HID durch | **behoben** — gezielte, scheibenweise Neuerkennung des zuletzt bewaehrten Protokolls; der Factory-Zweig ist im laufenden Ausfall gesperrt | `4a61e5f`, `bb0d9e8`, `2856825` |
+| `ups_hid.cpp:57,77` — ein Zaehler fuer zwei Fehlerarten | **behoben** — `detect_failures_` und `read_failures_` getrennt, je nur vom eigenen Erfolg geloescht | `c21295f` |
+| `transport_esp32.cpp:955-982` — Client-Task dreht bei dauerhaftem Fehler im Kreis | **offen** — der Zweig ist unveraendert. Die **Folge** ist entschaerft: die Stufen 3 und 4 kommen jetzt darueber hinweg, statt dass der Zustand bis zum Neustart von Hand bestehen bleibt | — |
+| `transport_esp32.cpp:222,320,408` gegen `:592`, `:760` — Client-API aus drei Tasks | **teilweise** — `close`/`open`/`interface_release` der Erholung laufen ausdruecklich **nur** im `usb_client_task`, nicht auf dem Loop-Task; die bestehenden Transferpfade bleiben, wie sie waren | `e11130c` |
+| `transport_esp32.cpp:61` — `control_transfer_done()` dampft sechs Status auf `ESP_OK`/`ESP_FAIL` ein | **behoben** — roher `usb_transfer_status_t` bleibt erhalten, `NO_DEVICE`/`STALL`/`CANCELED` bekommen eigene Fehlercodes | `0217151` |
+| `transport_esp32.cpp:76` → `:91` → `:592` → `:777` — `initialize()` kann sich selbst verklemmen | **offen** — der `lock_guard` am Anfang von `initialize()` steht unveraendert. Der Wiedereintritt in `initialize()` ist ausdruecklich Task 8 | — |
+| `usbh.c:1058` — `assert(num_ctrl_xfers_inflight == 0)` bei `device_close()` aus fremdem Task | **behoben** — `inflight_control()` ist konservativ (hochgezaehlt vor der Handle-Kopie, heruntergezaehlt im Callback), und Stufe 2 wartet im `usb_client_task` darauf, bevor sie schliesst | `e85a7bc`, `7ef9dc4`, `f1c5c14`, `e11130c`, `7b5e87e` |
+| `ups_hid.h:157`, `ups_hid.cpp:72` — `last_successful_read_` wird nie gelesen | **behoben** — `millis_since_last_read()`, `UINT32_MAX` fuer „nie gelesen", atomar; Leser sind der NUT-Server, die Diagnose-Entities und die LB-Sperre der Stufe 4 | `6bdfd9e`, `adfefe7`, `d139ac4` |
+| `ups_hid.h:156` — `connected_` ist ein totes Duplikat | **offen** — nur die Begruendung daneben ist richtiggestellt (es ist ein veralteter Altwert von **vor** der Enumeration, kein ungesetztes Feld). Das Feld selbst aufzuraeumen hat kein Task verlangt | `d139ac4` (nur der Kommentar) |
+| `ups_hid.cpp:661-671` — `cleanup()` waere ein Use-after-free zweier Tasks | **offen** — `cleanup()` hat weiterhin keinen Aufrufer, und keine Erholungsstufe ruft es | — |
+| `constants_ups.h:240-252`, `ups_hid.cpp:41` — kein `usb_reason` fuer „verbunden, aber Lesen scheitert"; Entity friert nach `mark_failed()` ein | **behoben** — jeder Zweig benennt sich selbst, `usb_state` fuehrt zusaetzlich `conn= proto= rd= det= cyc= rec=`, und `mark_failed()` fuer Erkennungsfehler ist weg | `35251da`, `1d0f133`, `3bcaaaa`, `d139ac4` |
+| `transport_esp32.cpp:963` — `USB_CLIENT_EVENT_TIMEOUT_MS` an einen `TickType_t` | **offen** — der Aufruf ist unveraendert. Folgenlos, solange `CONFIG_FREERTOS_HZ=1000` gilt, was fuer diesen Build zutrifft | — |
+| `transport_esp32.cpp:637-694` — `find_endpoints()` ohne jedes `transfer_submit()` | **bewusst ausgelassen** — Entwurfsentscheidung, kein Vertragsbruch; der ganze Verkehr laeuft ueber EP0 | — |
+| `transport_esp32.cpp:655,661` — `ep_offset` nicht je Index zurueckgesetzt | **behoben** | `45476bc` |
+
+### Je Stufe aus Abschnitt 5
+
+| Stufe | Stand | Commit(s) |
+|---|---|---|
+| Vorbedingungen (Aufraeumen, Handles, `ALL_FREE`, Statuserhalt, `inflight_control()`) | umgesetzt | `619e716`, `96ed9a0`, `2f6f6f3`, `0217151`, `45476bc`, `e85a7bc`, `7ef9dc4` |
+| Stufe 0 — Ausloeser und Buchfuehrung | umgesetzt; die Leiter wird auf **jedem** Zweig von `update()` geprueft, nicht nur im Lese-Fehlerzweig | `c21295f`, `e33edd0`, `d325582` |
+| Stufe 1 — Protokoll gezielt neu erkennen, in Scheiben | umgesetzt | `4a61e5f`, `2856825`, `bb0d9e8`, `a069c68` |
+| Stufe 2 — Geraet schliessen und neu oeffnen (`usb_client_task`) | umgesetzt | `4e06f5a`, `f1c5c14`, `e11130c`, `f868e34`, `7b5e87e`, `596658a` |
+| Stufe 3 — Root-Port stromlos schalten (`usb_lib_task`) | umgesetzt, **standardmaessig aus** bis M1–M3 | `af7f9eb`, `72771a5`, `6ffc21d`, `175d7fa` |
+| Stufe 4 — selbstbegrenzter Geraeteneustart | umgesetzt, **standardmaessig aus** bis M1–M3; Budget im NVS, LB-Sperre ueber die Alterspruefung, Beweissicherung dreifach | `d139ac4` |
+| Beobachtbarkeit (Abschnitt 7) | umgesetzt; Entities in der Konfiguration instanziiert | `35251da`, `1d0f133`, `d139ac4`; Elternrepo: die Konfiguration |
+| NUT-Seite (Abschnitt 6) | umgesetzt | `fbc507e`, `adfefe7`, `6bdfd9e` |
+| Hardware — schaltbare VBUS-Leitung | **nicht umgesetzt** und ohne M4 auch nicht entscheidbar | — |
+
+### Was danach noch offen ist
+
+- **M1 bis M3 am Geraet** (Abschnitt 8). Bis sie gemacht sind, bleibt `usb_recovery: false`,
+  und damit schlafen die Stufen 3 und 4. Eingetragen in `docs/offene-punkte.md`.
+- **Zeitbudget fuer den normalen Lesezyklus, Ersterkennung nach dem Booten, Wiedereintritt
+  in `initialize()`** — bewusst als eigener Task zurueckgestellt. `read_ups_data()` kennt
+  weiterhin kein Zeitlimit; mit `protocol_timeout: 15s` gegen ein Watchdogfenster von 5 s
+  ist das der letzte Pfad der Komponente, der den Loop-Task ueber den Watchdog hinaus
+  anhalten kann.
+- Die als **offen** markierten Befunde oben.
+- **Upstream** (Abschnitt 9): weder die Meldung an `bullshit/esphome-components` noch die
+  an Espressif ist abgesetzt.

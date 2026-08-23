@@ -39,7 +39,25 @@ bewusst nicht einzeln nachgeholt, sondern in einen einzigen gebündelten Geräte
 verschoben, damit die USV nicht für jeden Task einzeln neu geflasht werden muss.
 
 ### Gebündelter Gerätedurchgang
-Ein OTA-Flash, danach für jeden zurückgestellten Task die zugehörige Prüfung am laufenden Gerät:
+
+**Vorrang: M1 bis M3 aus dem HID-Robustheits-Zyklus.** Sie gehören an den Anfang desselben
+Durchgangs, weil an ihnen ein Schalter hängt, der bis dahin aus bleiben muss. Herleitung und
+Erwartungswerte stehen in [`hid-robustheit.md`](hid-robustheit.md), Abschnitt 8.
+
+| # | Was messen | Womit | Was es entscheidet |
+|---|---|---|---|
+| M1 | Feuert der Disconnect beim Abschalten des Root-Ports überhaupt? | Power-OFF aus dem `usb_lib_task` auslösen und anhalten, `./build.sh logs eaton-ellipse-eco.yaml` mitschneiden. Erwartet binnen 2 s: `USB device disconnected`, danach `All devices freed` | Bleibt es aus, trägt Erholungsstufe 3 auf dieser Hardware nicht — dann bleibt nur `safe_reboot()` |
+| M2 | Kommt das Gerät nach dem Power-ON zurück? | Direkt danach Power-ON. Erwartet: `New USB device detected` binnen ~3 s, danach `Eaton HID protocol detected via report 0x06` und ein frischer `ups.load` über `tools/nut-vars.py` | Wirksamkeit der Stufe 3 |
+| M3 | Fällt VBUS wirklich nicht? | USB-C-Power-Meter in die Strecke (PoE allein, kein USB-Kabel zum PC); vor, während und nach M1/M2 ablesen. Erwartet 4,75–5,25 V durchgehend unverändert | Fällt die Spannung doch, wird die USV mit zurückgesetzt, und „Fehler liegt geräteseitig" entfällt als Restrisiko |
+
+**Was danach zu tun ist.** Gehen M1 und M2 auf, wird in `eaton-ellipse-eco.yaml`
+`usb_recovery: true` gesetzt — und erst dann. Bis dahin schlafen die Erholungsstufen 3
+(Port-Zyklus) und 4 (selbstbegrenzter Neustart); die Stufen 1 und 2 laufen unabhängig davon.
+Fällt M1 durch, bleibt der Schalter dauerhaft aus, und der Abschnitt „Stufe 3" in
+`hid-robustheit.md` bekommt das als Ergebnis eingetragen.
+
+**Danach**, im selben Durchgang, für jeden zurückgestellten Task des Deckungsabgleichs die
+zugehörige Prüfung am laufenden Gerät:
 Byte-Offset und Wert von `output.frequency.nominal` (Task 6), die korrigierten Whitelist-
 Begründungen inklusive des neuen Lesezweigs für `ups.power.nominal` (Task 7), die drei neuen
 Entities in der `upsc`-Ausgabe bzw. den ESPHome-Entities (Task 8), dass die geänderten

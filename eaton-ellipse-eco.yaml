@@ -71,15 +71,19 @@ ups_hid:
   protocol: auto
   protocol_timeout: 15s
   fallback_nominal_voltage: 230V
-  # Erholungsstufe 3: Root-Port stromlos schalten und wieder einschalten -- die
+  # Erholungsstufe 3 (Root-Port stromlos schalten und wieder einschalten -- die
   # Software-Entsprechung des Umsteckens und der einzige oeffentliche Weg, einen
-  # dauerhaft eingereihten EP0-Transfer wieder loszuwerden.
+  # dauerhaft eingereihten EP0-Transfer wieder loszuwerden) und Stufe 4 (automatischer
+  # Geraeteneustart als letzter Ausweg, hoechstens zwei je Ausfall und drei je 24 h).
   #
-  # Bleibt aus, bis die Messungen M1 bis M3 aus docs/hid-robustheit.md, Abschnitt 8, am
-  # Geraet gemacht sind: dass der Disconnect beim Abschalten auf dieser Hardware
-  # ueberhaupt feuert, belegt nur ein Kommentar von Espressif (hcd_dwc.c:1233), kein
-  # Datenblatt. Faellt der Zyklus durch, laeuft er ins Leere -- und sein Fehlausgang ist
-  # ein Neustart. Erst messen, dann einschalten.
+  # Beide bleiben aus, bis die Messungen M1 bis M3 aus docs/hid-robustheit.md,
+  # Abschnitt 8, am Geraet gemacht sind: dass der Disconnect beim Abschalten auf dieser
+  # Hardware ueberhaupt feuert, belegt nur ein Kommentar von Espressif (hcd_dwc.c:1233),
+  # kein Datenblatt. Faellt der Zyklus durch, laeuft er ins Leere -- und sein Fehlausgang
+  # ist ein Neustart. Erst messen, dann einschalten.
+  #
+  # Die Stufen 1 (Protokoll neu erkennen) und 2 (Geraet schliessen und neu oeffnen)
+  # laufen unabhaengig von diesem Schalter und sind immer aktiv.
   usb_recovery: false
 
 nut_server:
@@ -174,6 +178,61 @@ sensor:
     type: ups_delay_start
     name: "UPS Delay Start"
 
+  # Diagnose der USB-Strecke. Diese vier kommen nicht aus einem HID-Report, sondern bei
+  # jedem update() direkt aus dem Laufzeitzustand -- auch und gerade dann, wenn gar
+  # nichts mehr gelesen werden kann. Der Ausfall vom 2026-08-23 war nur aus einem
+  # Boot-Log zu rekonstruieren, das nach einem Neustart weg ist; als Entities landen
+  # dieselben Werte im Recorder von Home Assistant und ueberleben ihn.
+  # entity_category: diagnostic, damit sie nicht zwischen den Messwerten der USV stehen.
+  #
+  # Alter des letzten erfolgreichen Lesezyklus: die Zeitachse, auf der sich alle
+  # anderen Werte ueberhaupt erst auf ein Ereignis beziehen lassen. Im Ausfall eine
+  # gerade Rampe, an der der Abrisszeitpunkt noch Tage spaeter auf die Sekunde
+  # ablesbar ist.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: seconds_since_last_read
+    name: "Sekunden seit letztem Lesezyklus"
+    entity_category: diagnostic
+
+  # Messung M8: fuehrt der USB-Host-Stack das Geraet ueberhaupt noch? 1 bei getrennter
+  # Verbindung heisst, die billige Erholungsstufe 2 genuegt; 0 heisst, es hilft nur der
+  # Port-Zyklus oder mehr. Genau diese Unterscheidung fehlte im letzten Ausfall.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: usb_devices
+    name: "USB Devices"
+    entity_category: diagnostic
+
+  # Messung M6: Stufen von rund 300 B je versuchtem Report belegen haengengebliebene
+  # Transfers unmittelbar, ein flacher Verlauf widerlegt sie. Der Wert bewegt sich
+  # staendig minimal -- delta filtert das weg, ohne die Stufen zu verlieren.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: free_heap_internal
+    name: "Freier interner Heap"
+    entity_category: diagnostic
+    filters:
+      - delta: 256
+
+  # Wie oft musste die Bruecke den USB-Root-Port stromlos schalten (Erholungsstufe 3)?
+  # Solange usb_recovery aus ist, bleibt der Wert bei 0 -- steigt er je, ist das der
+  # Beleg, dass die Stufe wirklich gebraucht wurde.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: usb_recovery_cycles
+    name: "USB Recovery Cycles"
+    entity_category: diagnostic
+
+  # Wie oft hat sich die Bruecke selbst neu gestartet (Erholungsstufe 4)? Dieser Zaehler
+  # liegt als einziger im NVS und nicht im RAM: er zaehlt genau das Ereignis, das den
+  # RAM loescht. Steigt er ohne dass jemand am Geraet war, lief die letzte Stufe.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: usb_recovery_reboots
+    name: "USB Recovery Reboots"
+    entity_category: diagnostic
+
 binary_sensor:
   - platform: ups_hid
     ups_hid_id: ups_monitor
@@ -191,6 +250,18 @@ binary_sensor:
     ups_hid_id: ups_monitor
     type: charging
     name: "UPS Charging"
+
+  # Die Erholungsleiter hat aufgegeben: Stufe 4 wollte neu starten und durfte nicht,
+  # weil ihr Budget erschoepft ist (hoechstens zwei Neustarts je Ausfall, hoechstens
+  # drei je 24 h). Ab hier tut die Firmware von sich aus nichts mehr -- es hilft nur
+  # noch der Neustart-Knopf oder das Umstecken. Das ist ein anderer Zustand als "die
+  # Erholung arbeitet noch", und ohne diese Entity sind die beiden von aussen nicht zu
+  # unterscheiden. Der richtige Ort fuer eine Benachrichtigung in Home Assistant.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: usb_recovery_given_up
+    name: "USB Recovery Given Up"
+    entity_category: diagnostic
 
 text_sensor:
   - platform: ups_hid
@@ -240,6 +311,17 @@ text_sensor:
     ups_hid_id: ups_monitor
     type: usb_state
     name: "USB State"
+    entity_category: diagnostic
+
+  # Beweissicherung der Erholungsstufe 4: der vollstaendige Zustand unmittelbar vor dem
+  # letzten automatischen Neustart. Er steht im NVS und wird nach dem Boot wieder
+  # veroeffentlicht -- ein automatischer Neustart loescht sonst die einzige Spur des
+  # Ausfalls, den er beheben soll, genau wie am 2026-08-23 das Boot-Log.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: last_recovery
+    name: "Letzte Erholung"
+    entity_category: diagnostic
 
 button:
   # Fernneustart. Am 2026-08-23 hing die USB-Verbindung zur USV: die Firmware
