@@ -5,15 +5,15 @@ milestone_name: milestone
 current_phase: 01
 current_phase_name: erholungsleiter-entkoppeln-und-beobachtbar-machen
 status: executing
-stopped_at: Completed 01-01-PLAN.md
-last_updated: "2026-08-23T20:55:10.044Z"
+stopped_at: Completed 01-02-PLAN.md
+last_updated: "2026-08-23T21:13:12.093Z"
 last_activity: 2026-08-23
 last_activity_desc: Phase 01 execution started
 progress:
   total_phases: 1
   completed_phases: 0
   total_plans: 4
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 ## Current Position
 
 Phase: 01 (erholungsleiter-entkoppeln-und-beobachtbar-machen) — EXECUTING
-Plan: 2 of 4
+Plan: 3 of 4
 Status: Ready to execute
 Last activity: 2026-08-23 — Phase 01 execution started
 
-Progress: [███░░░░░░░] 25%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
@@ -59,6 +59,7 @@ Progress: [███░░░░░░░] 25%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 01 P01 | 26min | 3 tasks | 5 files |
+| Phase 01 P02 | 50min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -73,6 +74,8 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - Kein künstlich provozierter Ausfall vor der Beobachtungsfrist — der Preis ist bewusst gezahlt
 - [Phase ?]: D-02/D-04/D-06: Schalter zu stage4_auto_reboot umbenannt, by_stage2_exhausted als eigener Stufe-4-Ausloeser (~3-4 min statt 30), stage3_reboot_request() als vollstaendig geschuetzte Helferfunktion mit ungeschuetztem Aufruf und #else-nullptr-Stub
 - [Phase ?]: D-07: nur LB-Sperre, keine Sperre auf reinen Batteriebetrieb -- Abweichung von REQUIREMENTS.md/RECOV-05 im Code dokumentiert, Wortlautkorrektur folgt beim Phasenuebergang
+- [Phase ?]: D-10/D-11 (01-02): Fehlerzaehler je Stufe speisen sich aus total_attempts (nicht attempts); letzter Fehlergrund geht zusaetzlich als stabiles Enum-Marken-Set neben dem bestehenden Freitextkanal last_recovery nach aussen
+- [Phase ?]: 01-02: ups_hid.h inkludiert jetzt constants_ups.h -- RecoveryFailureReason wird als Member-/Parametertyp direkt im Header gebraucht
 
 ### Pending Todos
 
@@ -94,6 +97,6 @@ Keine.
 
 ## Session Continuity
 
-Last session: 2026-08-23T20:55:10.036Z
-Stopped at: Completed 01-01-PLAN.md
+Last session: 2026-08-23T21:13:12.085Z
+Stopped at: Completed 01-02-PLAN.md
 Resume file: None

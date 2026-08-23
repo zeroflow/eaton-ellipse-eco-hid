@@ -15,8 +15,8 @@
 
 ### Beobachtbarkeit (DIAG)
 
-- [ ] **DIAG-01**: Jede Erholungsstufe hat einen eigenen Fehlerzähler als HA-Entity (`state_class: total_increasing`, `entity_category: diagnostic`) — nicht nur die heutigen Summenzähler
-- [ ] **DIAG-02**: Der letzte Fehlergrund ist als `text_sensor` mit stabilen, kurzen Enum-Werten sichtbar (kein Freitext)
+- [x] **DIAG-01**: Jede Erholungsstufe hat einen eigenen Fehlerzähler als HA-Entity (`state_class: total_increasing`, `entity_category: diagnostic`) — nicht nur die heutigen Summenzähler
+- [x] **DIAG-02**: Der letzte Fehlergrund ist als `text_sensor` mit stabilen, kurzen Enum-Werten sichtbar (kein Freitext)
 - [ ] **DIAG-03**: Der Zeitpunkt des letzten erfolgreichen Reads ist als Entity mit `device_class: timestamp` sichtbar, sodass HA die Lücke selbst ableiten kann
 - [ ] **DIAG-04**: Der Reset-Grund des letzten Neustarts ist als HA-Entity sichtbar und unterscheidet Watchdog/Panik von bewusstem `safe_reboot()`
 - [ ] **DIAG-05**: Heap-Kennzahlen (freier Speicher, Fragmentierung) und Schleifenlaufzeit sind als Diagnose-Entities sichtbar, damit schleichende Verschlechterung vor dem Ausfall erkennbar wird
