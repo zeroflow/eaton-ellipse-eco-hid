@@ -71,20 +71,22 @@ ups_hid:
   protocol: auto
   protocol_timeout: 15s
   fallback_nominal_voltage: 230V
-  # Erholungsstufe 3 (Root-Port stromlos schalten und wieder einschalten -- die
-  # Software-Entsprechung des Umsteckens und der einzige oeffentliche Weg, einen
-  # dauerhaft eingereihten EP0-Transfer wieder loszuwerden) und Stufe 4 (automatischer
-  # Geraeteneustart als letzter Ausweg, hoechstens zwei je Ausfall und drei je 24 h).
+  # Erholungsstufe 3 (Root-Port stromlos schalten und wieder einschalten) ist auf
+  # dieser Hardware per M1 widerlegt -- der USB-Root-Port des Waveshare ESP32-S3-ETH
+  # ist nicht stromlos schaltbar, VBUS bleibt gemessen konstant bei 4,8 V
+  # (docs/hid-robustheit/pruefung-v3-portpower.md). Die Stufe wird deshalb gar nicht
+  # gebaut (UPS_HID_ENABLE_PORT_POWER_CYCLE in ups_hid.h, Default 0); dafuer gibt es
+  # keinen Konfigurationsschluessel.
   #
-  # Beide bleiben aus, bis die Messungen M1 bis M3 aus docs/hid-robustheit.md,
-  # Abschnitt 8, am Geraet gemacht sind: dass der Disconnect beim Abschalten auf dieser
-  # Hardware ueberhaupt feuert, belegt nur ein Kommentar von Espressif (hcd_dwc.c:1233),
-  # kein Datenblatt. Faellt der Zyklus durch, laeuft er ins Leere -- und sein Fehlausgang
-  # ist ein Neustart. Erst messen, dann einschalten.
+  # Erholungsstufe 4 (automatischer Geraeteneustart als letzter Ausweg, hoechstens
+  # zwei je Ausfall und drei je 24 h) ist davon seit der Entkopplung unabhaengig und
+  # bewusst scharf: ein kurzer Neustart ist fuer HA/pfSense/Proxmox verkraftbar, ein
+  # Haenger bis zum Umstecken nicht. Ihre Selbstbegrenzung liegt im NVS (RebootBudget)
+  # und ueberlebt den Neustart, den sie begrenzt.
   #
   # Die Stufen 1 (Protokoll neu erkennen) und 2 (Geraet schliessen und neu oeffnen)
   # laufen unabhaengig von diesem Schalter und sind immer aktiv.
-  usb_recovery: false
+  stage4_auto_reboot: true
 
 nut_server:
   ups_hid_id: ups_monitor
