@@ -71,6 +71,16 @@ ups_hid:
   protocol: auto
   protocol_timeout: 15s
   fallback_nominal_voltage: 230V
+  # Erholungsstufe 3: Root-Port stromlos schalten und wieder einschalten -- die
+  # Software-Entsprechung des Umsteckens und der einzige oeffentliche Weg, einen
+  # dauerhaft eingereihten EP0-Transfer wieder loszuwerden.
+  #
+  # Bleibt aus, bis die Messungen M1 bis M3 aus docs/hid-robustheit.md, Abschnitt 8, am
+  # Geraet gemacht sind: dass der Disconnect beim Abschalten auf dieser Hardware
+  # ueberhaupt feuert, belegt nur ein Kommentar von Espressif (hcd_dwc.c:1233), kein
+  # Datenblatt. Faellt der Zyklus durch, laeuft er ins Leere -- und sein Fehlausgang ist
+  # ein Neustart. Erst messen, dann einschalten.
+  usb_recovery: false
 
 nut_server:
   ups_hid_id: ups_monitor
