@@ -99,7 +99,8 @@ Die Weboberfläche des Geräts (Port 80) ist passwortgeschützt. Die Zugangsdate
 [C][ethernet:xxx]:   IP Address: 192.168.x.x
 [I][ups_hid.esp32_usb:xxx]: Initializing ESP32 USB transport
 [I][ups_hid.esp32_usb:xxx]: USB Host tasks created successfully
-[I][ups_hid.factory:xxx]: Successfully created fallback protocol 'Generic HID Protocol' for vendor 0x0463
+[I][ups_hid.eaton_hid:xxx]: Eaton HID protocol detected via report 0x06 (6 bytes)
+[I][ups_hid.factory:xxx]: Successfully created protocol 'Eaton HID Protocol' for vendor 0x0463
 [C][nut_server:xxx]: NUT Server:
 [C][nut_server:xxx]:   Port: 3493
 [C][nut_server:xxx]:   UPS Name: eaton

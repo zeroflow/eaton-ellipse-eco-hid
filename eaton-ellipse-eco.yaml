@@ -60,8 +60,11 @@ external_components:
     components: [ups_hid, nut_server, ups_status_led]
 
 # Eaton Ellipse ECO 1200: VID 0x0463 (MGE Office Protection Systems), PID 0xffff.
-# Für 0x0463 ist kein Vendor-Protokoll registriert -> ProtocolFactory greift auf
-# "Generic HID" zurück. protocol: auto ist damit korrekt.
+# Für 0x0463 ist das Eaton-Protokoll registriert (protocol_factory.cpp, VENDOR_ID_EATON).
+# Vendor-Protokolle werden vor dem Fallback probiert, das Gerät wird über Report 0x06
+# erkannt -> es läuft "Eaton HID Protocol", nicht "Generic HID". protocol: auto ist damit
+# korrekt. Nicht auf "generic" umstellen: Generic HID läuft auf Eaton-Geräten in den
+# Task-Watchdog, weil einzelne Report-IDs nie antworten (Upstream-Issue #6).
 ups_hid:
   id: ups_monitor
   update_interval: 10s
