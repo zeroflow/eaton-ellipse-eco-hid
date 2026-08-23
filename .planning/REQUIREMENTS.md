@@ -100,16 +100,66 @@ Zurückgestellt, nicht Teil dieses Meilensteins.
 
 ## Rückverfolgbarkeit
 
-Wird bei der Roadmap-Erstellung gefüllt.
+Bei der Roadmap-Erstellung gefüllt (2026-08-23). Jede v1-Anforderung ist genau einer Phase
+zugeordnet; Phasendetails in `.planning/ROADMAP.md`.
 
 | Anforderung | Phase | Status |
 |---|---|---|
-| — | — | Offen |
+| RECOV-01 | Phase 1 | Offen |
+| RECOV-02 | Phase 1 | Offen |
+| RECOV-03 | Phase 1 | Offen |
+| RECOV-04 | Phase 1 | Offen |
+| RECOV-05 | Phase 1 | Offen |
+| DIAG-01 | Phase 1 | Offen |
+| DIAG-02 | Phase 1 | Offen |
+| DIAG-03 | Phase 1 | Offen |
+| DIAG-04 | Phase 1 | Offen |
+| DIAG-05 | Phase 1 | Offen |
+| DIAG-06 | Phase 1 | Offen |
+| DIAG-07 | Phase 1 | Offen |
+| PROV-01 | Phase 1 | Offen |
+| PROV-02 | Phase 1 | Offen |
+| PROV-03 | Phase 1 | Offen |
+| SOAK-01 | Phase 2 | Offen |
+| SOAK-02 | Phase 2 | Offen |
+| HID-01 | Phase 2 | Offen |
+| HID-02 | Phase 2 | Offen |
+| HID-03 | Phase 2 | Offen |
+| HID-04 | Phase 2 | Offen |
+| PR-01 | Phase 3 | Offen |
+| PR-02 | Phase 3 | Offen |
+| PR-03 | Phase 3 | Offen |
+| PR-04 | Phase 3 | Offen |
+| PR-05 | Phase 3 | Offen |
+| PR-06 | Phase 3 | Offen |
+| TOOL-01 | Phase 4 | Offen |
+| TOOL-02 | Phase 4 | Offen |
+| TOOL-03 | Phase 4 | Offen |
+| TOOL-04 | Phase 4 | Offen |
+| DOC-01 | Phase 4 | Offen |
+| DOC-02 | Phase 4 | Offen |
+| DOC-03 | Phase 4 | Offen |
+| DOC-04 | Phase 4 | Offen |
+| DOC-05 | Phase 4 | Offen |
+| DOC-06 | Phase 4 | Offen |
+| SOAK-03 | Phase 5 | Offen |
+| SOAK-04 | Phase 5 | Offen |
+| SOAK-05 | Phase 5 | Offen |
 
 **Abdeckung:**
 - v1-Anforderungen: 40 gesamt
-- Phasen zugeordnet: 0
-- Nicht zugeordnet: 40 ⚠️
+- Phasen zugeordnet: 40 ✓
+- Nicht zugeordnet: 0
+
+**Je Phase:**
+
+| Phase | Anforderungen | Anzahl |
+|---|---|---|
+| Phase 1 — Erholungsleiter entkoppeln und beobachtbar machen | RECOV-01..05, DIAG-01..07, PROV-01..03 | 15 |
+| Phase 2 — Gerätedurchgang: Rollout, Deckungsabgleich, Startfreigabe | SOAK-01, SOAK-02, HID-01..04 | 6 |
+| Phase 3 — Upstream-Rückgabe | PR-01..06 | 6 |
+| Phase 4 — Weg für neue USVs | TOOL-01..04, DOC-01..06 | 10 |
+| Phase 5 — Dauerbetriebsnachweis | SOAK-03, SOAK-04, SOAK-05 | 3 |
 
 ---
 *Anforderungen definiert: 2026-08-23*
