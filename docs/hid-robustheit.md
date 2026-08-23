@@ -748,10 +748,20 @@ nicht anders vermerkt.
 | Stufe 1 — Protokoll gezielt neu erkennen, in Scheiben | umgesetzt | `4a61e5f`, `2856825`, `bb0d9e8`, `a069c68` |
 | Stufe 2 — Geraet schliessen und neu oeffnen (`usb_client_task`) | umgesetzt | `4e06f5a`, `f1c5c14`, `e11130c`, `f868e34`, `7b5e87e`, `596658a` |
 | Stufe 3 — Root-Port stromlos schalten (`usb_lib_task`) | umgesetzt, **standardmaessig aus** bis M1–M3 | `af7f9eb`, `72771a5`, `6ffc21d`, `175d7fa` |
-| Stufe 4 — selbstbegrenzter Geraeteneustart | umgesetzt, **standardmaessig aus** bis M1–M3; Budget im NVS, LB-Sperre ueber die Alterspruefung, Beweissicherung dreifach | `d139ac4` |
+| Stufe 4 — selbstbegrenzter Geraeteneustart | umgesetzt, **standardmaessig aus** bis M1–M3; Budget im NVS, LB-Sperre ueber die Alterspruefung, Beweissicherung dreifach | `d139ac4`, `9382f2f` |
 | Beobachtbarkeit (Abschnitt 7) | umgesetzt; Entities in der Konfiguration instanziiert | `35251da`, `1d0f133`, `d139ac4`; Elternrepo: die Konfiguration |
 | NUT-Seite (Abschnitt 6) | umgesetzt | `fbc507e`, `adfefe7`, `6bdfd9e` |
 | Hardware — schaltbare VBUS-Leitung | **nicht umgesetzt** und ohne M4 auch nicht entscheidbar | — |
+
+### Waehrend der Umsetzung neu gefunden
+
+Zwei Befunde, die in Abschnitt 4 nicht stehen, weil sie dort noch niemand gesehen hatte.
+Abschnitt 4 bleibt unveraendert — er ist der Untersuchungsstand.
+
+| Stelle | Befund | Stand |
+|---|---|---|
+| `transport_esp32.cpp`, `device_count()` | **Ein Neustartpfad, den keine Selbstbegrenzung erreicht.** `usb_host_lib_info()` lief bei jedem Poll auf dem **Loop-Task** und nimmt ueber `usbh_devs_num()` `mux_lock` mit `portMAX_DELAY` (`usbh.c:796`). Dieselbe Sperre wird andernorts ueber einen **unbegrenzten Wartepunkt** gehalten: `handle_epn_halt_flush()` (`usbh.c:523-534`) nimmt sie und ruft darunter `hcd_pipe_command(HALT)`; dessen `_pipe_cmd_halt()` wartet in `_internal_pipe_event_wait()` mit `ulTaskNotifyTake(pdTRUE, portMAX_DELAY)` (`hcd_dwc.c:1785` → `:710-723`). Bleibt die Kanalbestaetigung aus — der verkeilte Bus, gegen den die ganze Leiter gebaut ist —, haengt der Loop-Task dort fest, der Task-Watchdog (5 s, `PANIC=y`) feuert, und der daraus folgende Panik-Neustart ist **kein** `safe_reboot()`: er zaehlt in keinem Budget. Das ist die Bootschleife, gegen die Stufe 4 gebaut ist, auf einem Weg an ihr vorbei. Ein Kommentar an der Stelle hat die Sperrlage zweimal falsch beschrieben und den Befund dadurch verdeckt | **behoben** — der Wert wird im `usb_client_task` erhoben, der Loop-Task liest nur ein Atomic; ein Tick-Stempel laesst ihn nach `timing::DEVICE_COUNT_MAX_AGE_MS` ehrlich auf „unbekannt" fallen, statt einen stehengebliebenen Zaehlerstand als Messung auszugeben (`9382f2f`) |
+| `components/ups_hid/sensor.py`, `_apply_type_defaults()` | **Injektion am Validator vorbei.** Die Funktion laeuft in `cv.All(schema, …)` **nach** dem Schema; roh eingesetzte Vorgaben kommen an keiner Pruefung mehr vorbei. Bei `state_class` erzeugte das `set_state_class("measurement")` mit einem `const char*` statt `sensor::StateClass` — die generierte `main.cpp` uebersetzt nicht. **Latent**, solange keine YAML einen Typ mit dieser Vorgabe instanziierte; aufgefallen erst beim Verdrahten der Diagnose-Entities | **behoben** — der konkrete Fall in `d139ac4`, das Muster strukturell in `9382f2f`: beide `_apply_type_defaults()` schicken jede Vorgabe durch den Validator der jeweiligen ESPHome-Komponente, und ein Selbsttest beim Laden verweigert einen Vorgabeschluessel ohne Validator |
 
 ### Was danach noch offen ist
 
@@ -761,7 +771,9 @@ nicht anders vermerkt.
   in `initialize()`** — bewusst als eigener Task zurueckgestellt. `read_ups_data()` kennt
   weiterhin kein Zeitlimit; mit `protocol_timeout: 15s` gegen ein Watchdogfenster von 5 s
   ist das der letzte Pfad der Komponente, der den Loop-Task ueber den Watchdog hinaus
-  anhalten kann.
+  anhalten kann — und ein Watchdog-Panik-Reboot geht an der Selbstbegrenzung der Stufe 4
+  vorbei, weil er kein `safe_reboot()` ist. Das ist nach dem `device_count()`-Befund oben
+  der **einzige** verbliebene Neustartpfad dieser Art.
 - Die als **offen** markierten Befunde oben.
 - **Upstream** (Abschnitt 9): weder die Meldung an `bullshit/esphome-components` noch die
   an Espressif ist abgesetzt.
