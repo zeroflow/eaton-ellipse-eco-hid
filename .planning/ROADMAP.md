@@ -67,7 +67,13 @@ Beobachtungsfrist überhaupt etwas belegen kann.
      nicht zuverlässig erkennbar sind.
   5. Build, Upload-Nachweis und HA-Entity tragen dieselbe Komponenten-SHA; `upload.sh` meldet eine
      Abweichung als Fehler, statt sie durchgehen zu lassen.
-**Plans**: TBD (voraussichtlich 3: Entkopplung / Diagnose-Entities / Provenienz)
+**Plans:** 4 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — Erholungsleiter entkoppeln: Stufe 3 hinter Compile-Guard, Stufe 4 an eigenen Schalter und eigenen Auslöser (RECOV-01..05)
+- [ ] 01-02-PLAN.md — Diagnose-Quellen im Kind-Repo: Fehlerzähler je Stufe und Fehlergrund als Enum (DIAG-01, DIAG-02)
+- [ ] 01-03-PLAN.md — Diagnose-Entities und Grenzen im Eltern-Repo: `debug:`, Zeitstempel, Klassifizierung, Dokumentation (DIAG-03..07)
+- [ ] 01-04-PLAN.md — Provenienzkette: SHA von `git rev-parse` über Build und Boot-Log bis in HA und `upload.sh` (PROV-01..03)
 
 ### Phase 2: Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe
 **Goal**: In einem einzigen Termin am produktiven Gerät läuft der neue Stand, liefern alle
@@ -162,7 +168,7 @@ der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Erholungsleiter entkoppeln und beobachtbar machen | 0/TBD | Not started | - |
+| 1. Erholungsleiter entkoppeln und beobachtbar machen | 0/4 | Not started | - |
 | 2. Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe | 0/TBD | Not started | - |
 | 3. Upstream-Rückgabe | 0/TBD | Not started | - |
 | 4. Weg für neue USVs | 0/TBD | Not started | - |
