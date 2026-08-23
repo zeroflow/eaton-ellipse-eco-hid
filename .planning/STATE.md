@@ -5,15 +5,15 @@ milestone_name: milestone
 current_phase: 01
 current_phase_name: erholungsleiter-entkoppeln-und-beobachtbar-machen
 status: executing
-stopped_at: Completed 01-02-PLAN.md
-last_updated: "2026-08-23T21:13:12.093Z"
+stopped_at: Completed 01-03-PLAN.md
+last_updated: "2026-08-23T21:25:01.337Z"
 last_activity: 2026-08-23
 last_activity_desc: Phase 01 execution started
 progress:
   total_phases: 1
   completed_phases: 0
   total_plans: 4
-  completed_plans: 2
+  completed_plans: 3
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 ## Current Position
 
 Phase: 01 (erholungsleiter-entkoppeln-und-beobachtbar-machen) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
 Last activity: 2026-08-23 — Phase 01 execution started
 
-Progress: [█████░░░░░] 50%
+Progress: [████████░░] 75%
 
 ## Performance Metrics
 
@@ -60,6 +60,7 @@ Progress: [█████░░░░░] 50%
 |------|----------|-------|-------|
 | Phase 01 P01 | 26min | 3 tasks | 5 files |
 | Phase 01 P02 | 50min | 2 tasks | 6 files |
+| Phase 01 P03 | ~25min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -76,6 +77,9 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Phase ?]: D-07: nur LB-Sperre, keine Sperre auf reinen Batteriebetrieb -- Abweichung von REQUIREMENTS.md/RECOV-05 im Code dokumentiert, Wortlautkorrektur folgt beim Phasenuebergang
 - [Phase ?]: D-10/D-11 (01-02): Fehlerzaehler je Stufe speisen sich aus total_attempts (nicht attempts); letzter Fehlergrund geht zusaetzlich als stabiles Enum-Marken-Set neben dem bestehenden Freitextkanal last_recovery nach aussen
 - [Phase ?]: 01-02: ups_hid.h inkludiert jetzt constants_ups.h -- RecoveryFailureReason wird als Member-/Parametertyp direkt im Header gebraucht
+- [Phase ?]: [Phase 01] 01-03: debug:-Komponente deckt DIAG-04/05 vollstaendig als YAML ab, kein Kind-Repo-Code; entity_category/state_class direkt in der YAML gesetzt statt ueber eine Python-Typtabelle
+- [Phase ?]: [Phase 01] 01-03: Zeitstempel-Sensor (device_class: timestamp) tritt neben seconds_since_last_read, nicht an dessen Stelle (D-12); traegt bewusst kein state_class
+- [Phase ?]: [Phase 01] 01-03: Grenzen der Aussagekraft in docs/hid-robustheit.md § 11 dokumentiert, acht Punkte je mit Belegstatus gemessen/belegt/abgeleitet
 
 ### Pending Todos
 
@@ -97,6 +101,6 @@ Keine.
 
 ## Session Continuity
 
-Last session: 2026-08-23T21:13:12.085Z
-Stopped at: Completed 01-02-PLAN.md
+Last session: 2026-08-23T21:25:01.329Z
+Stopped at: Completed 01-03-PLAN.md
 Resume file: None

@@ -17,11 +17,11 @@
 
 - [x] **DIAG-01**: Jede Erholungsstufe hat einen eigenen Fehlerzähler als HA-Entity (`state_class: total_increasing`, `entity_category: diagnostic`) — nicht nur die heutigen Summenzähler
 - [x] **DIAG-02**: Der letzte Fehlergrund ist als `text_sensor` mit stabilen, kurzen Enum-Werten sichtbar (kein Freitext)
-- [ ] **DIAG-03**: Der Zeitpunkt des letzten erfolgreichen Reads ist als Entity mit `device_class: timestamp` sichtbar, sodass HA die Lücke selbst ableiten kann
-- [ ] **DIAG-04**: Der Reset-Grund des letzten Neustarts ist als HA-Entity sichtbar und unterscheidet Watchdog/Panik von bewusstem `safe_reboot()`
-- [ ] **DIAG-05**: Heap-Kennzahlen (freier Speicher, Fragmentierung) und Schleifenlaufzeit sind als Diagnose-Entities sichtbar, damit schleichende Verschlechterung vor dem Ausfall erkennbar wird
-- [ ] **DIAG-06**: Alle neuen Diagnose-Entities tragen korrekte `entity_category`, `device_class` und `state_class`, sodass HA sie in die Langzeitstatistik aufnimmt
-- [ ] **DIAG-07**: Die Grenzen der Aussagekraft sind dokumentiert — insbesondere welche Reset-Ursachen auf diesem Chip nicht zuverlässig erkannt werden
+- [x] **DIAG-03**: Der Zeitpunkt des letzten erfolgreichen Reads ist als Entity mit `device_class: timestamp` sichtbar, sodass HA die Lücke selbst ableiten kann
+- [x] **DIAG-04**: Der Reset-Grund des letzten Neustarts ist als HA-Entity sichtbar und unterscheidet Watchdog/Panik von bewusstem `safe_reboot()`
+- [x] **DIAG-05**: Heap-Kennzahlen (freier Speicher, Fragmentierung) und Schleifenlaufzeit sind als Diagnose-Entities sichtbar, damit schleichende Verschlechterung vor dem Ausfall erkennbar wird
+- [x] **DIAG-06**: Alle neuen Diagnose-Entities tragen korrekte `entity_category`, `device_class` und `state_class`, sodass HA sie in die Langzeitstatistik aufnimmt
+- [x] **DIAG-07**: Die Grenzen der Aussagekraft sind dokumentiert — insbesondere welche Reset-Ursachen auf diesem Chip nicht zuverlässig erkannt werden
 
 ### Dauerbetriebsnachweis (SOAK)
 
