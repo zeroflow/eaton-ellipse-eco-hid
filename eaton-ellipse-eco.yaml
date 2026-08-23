@@ -220,7 +220,27 @@ text_sensor:
     type: ups_beeper_status
     name: "UPS Beeper Status"
 
+  # Zustand der USB-Strecke im Klartext, mit Grund. Anders als alle anderen
+  # Entities hier wird der auch dann fortgeschrieben, wenn KEINE Verbindung
+  # steht -- sonst ist von aussen nicht zu unterscheiden, ob gar kein Geraet am
+  # Bus haengt oder ob es sich meldet und erst das Claim des HID-Interface
+  # scheitert. Genau diese Unterscheidung fehlte am 2026-08-23 und war nur aus
+  # dem Boot-Log zu holen, das nach einem Neustart weg ist.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: usb_state
+    name: "USB State"
+
 button:
+  # Fernneustart. Am 2026-08-23 hing die USB-Verbindung zur USV: die Firmware
+  # lief normal weiter, las aber keine Daten mehr, und ups_hid kennt fuer diesen
+  # Fall keinen Wiederanlauf -- update() kehrt endlos frueh zurueck. Ein
+  # Neustart enumeriert den USB-Bus neu und hat es behoben (erst im zweiten
+  # Anlauf, der Fehler ist sporadisch). Ohne diesen Knopf bietet ESPHome dafuer
+  # gar nichts an: der einzige Weg war ein kompletter OTA-Flash.
+  - platform: restart
+    name: "Restart"
+
   - platform: ups_hid
     ups_hid_id: ups_monitor
     beeper_action: disable

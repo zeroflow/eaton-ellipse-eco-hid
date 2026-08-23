@@ -116,6 +116,7 @@ UPS.PowerSummary.RunTimeToEmpty	0x06	-	-	-	ausgelassen	Doppeldeklaration als Inp
 # Abgeleitete, konstante und im Deskriptor nicht deklarierte Werte.
 -	-	-	device.type	-	exportiert	Konstante "ups" in nut_server.cpp get_ups_var()
 -	-	device.detected_protocol	-	text_sensor:protocol	exportiert	Name des erkannten Protokolls, keine Geraetegroesse
+-	-	-	-	text_sensor:usb_state	exportiert	Zustand der USB-Strecke mit Grund; stammt aus dem Transport (get_connection_reason()), nicht aus einem Report, und wird gerade dann fortgeschrieben, wenn keine Verbindung steht
 -	-	device.usb_vendor_id	ups.vendorid	-	exportiert	Aus dem USB-Device-Deskriptor, nicht aus dem Report-Deskriptor
 -	-	device.usb_product_id	ups.productid	-	exportiert	Aus dem USB-Device-Deskriptor, nicht aus dem Report-Deskriptor
 -	-	battery.voltage	battery.voltage	-	ausgelassen	Von protocol_apc.cpp und protocol_cyberpower.cpp befuellt, nicht vom Eaton-Protokoll
