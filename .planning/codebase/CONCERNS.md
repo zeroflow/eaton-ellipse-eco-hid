@@ -4,44 +4,76 @@
 
 ## Security Vulnerabilities
 
-### Critical: secrets.yaml Tracked in Git
+### Critical: Live Credentials Committed and Pushed to GitHub
 
-**Issue:** The file `secrets.yaml` containing plaintext credentials is committed to git despite being listed in `.gitignore`.
+**Issue:** Real credential *values* from `secrets.yaml` were pasted into tracked
+Markdown documents and pushed to the public-facing remote
+`github.com/zeroflow/eaton-ellipse-eco-hid`.
 
-**Files:** 
-- `secrets.yaml` (11 secret keys exposed)
-- `.gitignore` (line 4, lists `secrets.yaml` but it's already tracked)
+**Files (at HEAD):**
+- `docs/superpowers/plans/2026-08-21-eaton-nut-ups-esp32s3-eth.md` — contains the
+  live values of `wifi_ssid`, `wifi_password`, `nut_ups_hid__ota_password`,
+  `eaton_ups_ota_password`
+- `ARBEITSSTAND.md` — contains the live value of `nut_password`
 
-**Current credentials exposed:**
-- NUT credentials: `nut_username`, `nut_password`
-- ESPHome API keys: `eaton_ups_api_key`, `nut_ups_hid__api_key`
-- OTA passwords
-- Web UI credentials: `web_username`, `web_password`
+**Exposure status (verified 2026-08-23):**
+- The plan document is present in commits `54ea5a7` and `79aa933`, both of which
+  are **contained in `origin/main`** — i.e. already pushed to GitHub. WiFi and OTA
+  passwords must be treated as compromised.
+- `ARBEITSSTAND.md` (`nut_password`) is currently **local-only** — the branch is
+  ahead of `origin/main` and this value has not been pushed yet. It will be pushed
+  by the next `git push` unless scrubbed first.
+- An earlier ESPHome API key value also appears in history via `nut-ups-hid.yaml`
+  at `700ff84` and in older revisions of the plan doc. It is no longer at HEAD,
+  but remains reachable in history.
 
-**Impact:** Anyone with access to the git repository can view all production credentials for the UPS monitoring system. If the repository is ever made public, all credentials are permanently exposed in history.
+**NOT an issue:** `secrets.yaml` itself is correctly listed in `.gitignore`
+(line 4) and has **never** been committed — `git log --all -- secrets.yaml`
+returns nothing and the path is untracked. The leak vector is the documentation,
+not the secrets file.
 
-**Recommendation:** 
-1. Rotate all credentials in `secrets.yaml` immediately
-2. Remove `secrets.yaml` from git history using `git filter-branch` or `bfg-repo-cleaner`
-3. Ensure `.gitignore` entry is applied before next commit
-4. Document the compromise in any audit trail
+**Impact:** WiFi network credentials and ESPHome OTA passwords are readable by
+anyone who can read the GitHub repository. OTA passwords permit firmware
+replacement on the devices.
 
-**Rotation needed:**
-- Old API key `<redacted — see secrets.yaml / git history>` from `700ff84` (initial commit) — if old device still runs, regenerate its key
+**Recommendation:**
+1. Rotate `wifi_password` and both OTA passwords now — assume disclosed.
+2. Scrub the values from `ARBEITSSTAND.md` and the plan doc, replacing them with
+   `!secret` key *names*, before the next push.
+3. Purge history on the remote (`git filter-repo` / BFG) and force-push, or make
+   the repository private if history rewriting is not acceptable.
+4. Rotate the historical API key if the device provisioned from `700ff84` is
+   still in service.
+5. Add a pre-commit secret scan so documentation cannot reintroduce values.
 
 ---
 
-### High: Plaintext Credentials in Historical Configuration
+### Note: `esphome-components/` Is a Separate, Unpinned Repository
 
-**Issue:** Old file `nut-ups-hid.yaml` contained hardcoded plaintext password: `password: "<redacted>"`
+**Issue:** `esphome-components/` is not part of this repository. It is an
+independent git checkout (a fork of `bullshit/esphome-components`, with
+additional remotes `mikn`, `mundschenk`, `zeroflow`) that is excluded from the
+parent via `.gitignore` line 1. There is no `.gitmodules` and no gitlink entry in
+the index.
 
-**Files:** `nut-ups-hid.yaml` (now corrected, but history remains)
+**Files:** `.gitignore:1`, `eaton-ellipse-eco.yaml:56-60` (`external_components`
+→ `type: local`, `path: esphome-components/components`)
 
-**Impact:** Historical commits show plaintext NUT server password.
+**Consequences:**
+- The firmware build resolves components from a local path, so **no component
+  revision is recorded** alongside a given firmware commit. A build is not
+  reproducible from this repository alone.
+- A fresh clone of this repository has no components at all and cannot build.
+- The component work is on branch `fix/hid-robustheit`, currently **58 commits
+  ahead of its `origin/main` with no upstream configured and not contained in any
+  remote branch** — that work exists only on this machine until pushed.
 
-**Status:** Fixed in current production config (`eaton-ellipse-eco.yaml` uses `secrets.yaml`), but git history retains it.
+**Impact:** Build reproducibility and backup, not correctness. The repository is
+the user's own fork and can be pushed to.
 
-**Recommendation:** Address in same history cleanup pass as secrets.yaml removal.
+**Recommendation:** Push `fix/hid-robustheit` to the fork, then either register
+the checkout as a real submodule (pins an exact commit) or switch
+`external_components` to a `github://` source with an explicit ref.
 
 ---
 
@@ -542,7 +574,7 @@
 ## Risk Summary
 
 **Critical (blocks production):**
-1. secrets.yaml committed to git (immediate: rotate credentials & clean history)
+1. Live WiFi/OTA credentials pushed to GitHub via docs (immediate: rotate, scrub, purge history)
 2. Art II USB disconnect without recovery (needs M1-M3 validation)
 3. Resource leaks in transfer handling (needs monitoring)
 4. NUT data staleness not checked (needs implementation)
