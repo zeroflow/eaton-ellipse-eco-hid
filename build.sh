@@ -89,7 +89,21 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-docker run "${docker_args[@]}" "$IMAGE" "$cmd" ${yaml:+"$yaml"} "$@" &
+# Provenienz (PROV-01): die Commit-SHA des Kind-Repo-Checkouts esphome-components
+# wird als ESPHome-Substitution durchgereicht -- ohne sie liesse sich der spaetere
+# 14-Tage-Nachweis keinem Codestand zuordnen. Die Position ist der eigentliche
+# Punkt: "-s/--substitution" ist ein globales Flag der ESPHome-CLI und muss VOR
+# dem Subcommand stehen, sonst kaeme die Substitution gar nicht erst an.
+sub_args=()
+if [[ "$cmd" =~ ^(config|compile|upload|run)$ ]] \
+   && [[ -n "$yaml" ]] \
+   && grep -q 'component_sha' "${PROJECT_DIR}/${yaml}" \
+   && [[ -d "${PROJECT_DIR}/esphome-components/.git" ]]; then
+  sha="$("${PROJECT_DIR}/tools/component-sha.sh")"
+  sub_args=( -s component_sha "$sha" )
+fi
+
+docker run "${docker_args[@]}" "$IMAGE" ${sub_args[@]+"${sub_args[@]}"} "$cmd" ${yaml:+"$yaml"} "$@" &
 docker_pid=$!
 
 status=0
