@@ -7,11 +7,11 @@
 
 ### Erholungsleiter (RECOV)
 
-- [ ] **RECOV-01**: Erholungsstufe 4 (`safe_reboot()`) ist im Produktivbetrieb erreichbar, ohne dass der Schalter für die hardwareseitig untaugliche Stufe 3 aktiviert werden muss — die beiden Stufen hängen nicht mehr an derselben Bedingung
-- [ ] **RECOV-02**: Stufe 4 ist über einen von Stufe 3 unabhängigen Auslöser erreichbar, nicht nur über den 30-Minuten-Zeitauslöser
-- [ ] **RECOV-03**: Stufe 3 (Root-Port stromlos schalten) ist im Code als hardwarebedingt untauglich gekennzeichnet und kann nicht versehentlich scharf geschaltet werden
-- [ ] **RECOV-04**: Vor `safe_reboot()` sind Stufe und Ergebnis des letzten Erholungsversuchs abgelegt und nach dem Neustart wieder auslesbar
-- [ ] **RECOV-05**: Der Neustart ist ratenbegrenzt und unterbleibt, solange die USV auf Batterie läuft oder Low-Battery meldet
+- [x] **RECOV-01**: Erholungsstufe 4 (`safe_reboot()`) ist im Produktivbetrieb erreichbar, ohne dass der Schalter für die hardwareseitig untaugliche Stufe 3 aktiviert werden muss — die beiden Stufen hängen nicht mehr an derselben Bedingung
+- [x] **RECOV-02**: Stufe 4 ist über einen von Stufe 3 unabhängigen Auslöser erreichbar, nicht nur über den 30-Minuten-Zeitauslöser
+- [x] **RECOV-03**: Stufe 3 (Root-Port stromlos schalten) ist im Code als hardwarebedingt untauglich gekennzeichnet und kann nicht versehentlich scharf geschaltet werden
+- [x] **RECOV-04**: Vor `safe_reboot()` sind Stufe und Ergebnis des letzten Erholungsversuchs abgelegt und nach dem Neustart wieder auslesbar
+- [x] **RECOV-05**: Der Neustart ist ratenbegrenzt und unterbleibt, solange die USV auf Batterie läuft oder Low-Battery meldet
 
 ### Beobachtbarkeit (DIAG)
 
@@ -147,6 +147,7 @@ zugeordnet; Phasendetails in `.planning/ROADMAP.md`.
 | SOAK-05 | Phase 5 | Offen |
 
 **Abdeckung:**
+
 - v1-Anforderungen: 40 gesamt
 - Phasen zugeordnet: 40 ✓
 - Nicht zugeordnet: 0

@@ -2,18 +2,18 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: 1
-current_phase_name: Erholungsleiter entkoppeln und beobachtbar machen
+current_phase: 01
+current_phase_name: erholungsleiter-entkoppeln-und-beobachtbar-machen
 status: executing
-stopped_at: Phase 1 context gathered
-last_updated: "2026-08-23T20:14:47.391Z"
+stopped_at: Completed 01-01-PLAN.md
+last_updated: "2026-08-23T20:55:10.044Z"
 last_activity: 2026-08-23
-last_activity_desc: Roadmap erstellt, 40/40 v1-Anforderungen zugeordnet
+last_activity_desc: Phase 01 execution started
 progress:
   total_phases: 1
   completed_phases: 0
   total_plans: 4
-  completed_plans: 0
+  completed_plans: 1
 ---
 
 # Project State
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 
 **Core value:** Die USV-Daten stehen dauerhaft und ohne manuelles Zutun im Netz — ein Aussetzer darf passieren, ein Hänger bis zum Neustart oder Umstecken nicht.
-**Current focus:** Phase 1 — Erholungsleiter entkoppeln und beobachtbar machen
+**Current focus:** Phase 01 — erholungsleiter-entkoppeln-und-beobachtbar-machen
 
 ## Current Position
 
-Phase: 1 von 5 (Erholungsleiter entkoppeln und beobachtbar machen)
-Plan: 0 von TBD in der aktuellen Phase
+Phase: 01 (erholungsleiter-entkoppeln-und-beobachtbar-machen) — EXECUTING
+Plan: 2 of 4
 Status: Ready to execute
-Last activity: 2026-08-23 — Roadmap erstellt, 40/40 v1-Anforderungen zugeordnet
+Last activity: 2026-08-23 — Phase 01 execution started
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [███░░░░░░░] 25%
 
 ## Performance Metrics
 
@@ -54,6 +54,11 @@ Progress: [░░░░░░░░░░] 0%
 - Trend: —
 
 *Wird nach jedem abgeschlossenen Plan aktualisiert*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 01 P01 | 26min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -66,6 +71,8 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - Der gebündelte Gerätedurchgang des Deckungsabgleichs reist im Rollout-Termin mit (ein Produktivgerät, drei abhängige Verbraucher)
 - Erfolg bei Upstream ist „PR gestellt", nicht „gemerged"
 - Kein künstlich provozierter Ausfall vor der Beobachtungsfrist — der Preis ist bewusst gezahlt
+- [Phase ?]: D-02/D-04/D-06: Schalter zu stage4_auto_reboot umbenannt, by_stage2_exhausted als eigener Stufe-4-Ausloeser (~3-4 min statt 30), stage3_reboot_request() als vollstaendig geschuetzte Helferfunktion mit ungeschuetztem Aufruf und #else-nullptr-Stub
+- [Phase ?]: D-07: nur LB-Sperre, keine Sperre auf reinen Batteriebetrieb -- Abweichung von REQUIREMENTS.md/RECOV-05 im Code dokumentiert, Wortlautkorrektur folgt beim Phasenuebergang
 
 ### Pending Todos
 
@@ -87,6 +94,6 @@ Keine.
 
 ## Session Continuity
 
-Last session: 2026-08-23T18:54:27.776Z
-Stopped at: Phase 1 context gathered
-Resume file: .planning/phases/01-erholungsleiter-entkoppeln-und-beobachtbar-machen/01-CONTEXT.md
+Last session: 2026-08-23T20:55:10.036Z
+Stopped at: Completed 01-01-PLAN.md
+Resume file: None

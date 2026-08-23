@@ -77,12 +77,12 @@ Beobachtungsfrist überhaupt etwas belegen kann.
 
   5. Build, Upload-Nachweis und HA-Entity tragen dieselbe Komponenten-SHA; `upload.sh` meldet eine
      Abweichung als Fehler, statt sie durchgehen zu lassen.
-**Plans:** 4 plans
+**Plans:** 1/4 plans executed
 
 Plans:
 **Wave 1**
 
-- [ ] 01-01-PLAN.md — Erholungsleiter entkoppeln: Stufe 3 hinter Compile-Guard, Stufe 4 an eigenen Schalter und eigenen Auslöser (RECOV-01..05)
+- [x] 01-01-PLAN.md — Erholungsleiter entkoppeln: Stufe 3 hinter Compile-Guard, Stufe 4 an eigenen Schalter und eigenen Auslöser (RECOV-01..05)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -215,7 +215,7 @@ der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Erholungsleiter entkoppeln und beobachtbar machen | 0/4 | Not started | - |
+| 1. Erholungsleiter entkoppeln und beobachtbar machen | 1/4 | In Progress|  |
 | 2. Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe | 0/TBD | Not started | - |
 | 3. Upstream-Rückgabe | 0/TBD | Not started | - |
 | 4. Weg für neue USVs | 0/TBD | Not started | - |
