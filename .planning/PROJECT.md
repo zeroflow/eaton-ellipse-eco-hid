@@ -37,11 +37,18 @@ ein Hänger bis zum Neustart oder Umstecken nicht.
 
 **Stabilität**
 
+- [ ] Erholungsstufe 4 (`safe_reboot()`) ist im Produktivbetrieb erreichbar — heute hängt sie am selben Schalter wie die hardwarebedingt untaugliche Stufe 3 und ist damit unerreichbar
 - [ ] Der Robustheits-Stand (`fix/hid-robustheit`: Erholungsstufen 0, 1, 2, 4) läuft im Dauerbetrieb auf dem produktiven Gerät
 - [ ] Jeder USB-Aussetzer ist in Home Assistant als Diagnose-Entity sichtbar — Fehlerzähler je Stufe, letzter Grund, Alter des letzten erfolgreichen Reads, Reset-Grund
 - [ ] Ein Aussetzer endet ohne mein Zutun: die Erholungsleiter fängt ihn, notfalls über `safe_reboot()`
+- [ ] Die HA-Recorder-Aufbewahrung reicht über die Beobachtungsfrist hinaus, bevor sie zu zählen beginnt (Standard sind 10 Tage, gebraucht werden 14)
 - [ ] 14 Tage Dauerbetrieb ohne manuellen Neustart und ohne Umstecken, mit belegter Historie in HA
-- [ ] Die beiden bisherigen Ausfälle sind nachträglich einer Fehlerklasse zugeordnet — oder es ist begründet festgehalten, warum das aus den vorhandenen Spuren nicht mehr geht
+- [ ] Der laufende Fork-Stand ist am Gerät ablesbar, sodass der Nachweis eindeutig einem Codestand gehört
+
+**Deckungsabgleich abschließen**
+
+- [ ] Der offene Befund (Report `0x22` wird nicht zurückgelesen) ist am Gerät entschieden und die Tabellenzeile entsprechend begründet
+- [ ] Die zurückgestellten Geräteprüfungen der Tasks 6–11 sind im selben Durchgang erledigt und `./tests/hid_coverage_test.sh` läuft grün
 
 **Rückgabe an Upstream**
 
@@ -62,6 +69,8 @@ ein Hänger bis zum Neustart oder Umstecken nicht.
 - **Syslog, NVS-Ablage, Dauer-Logmitschnitt** — die Spur eines Ausfalls läuft ausschließlich über HA-Diagnose-Entities. Bewusste Beschränkung auf einen Kanal, der ohnehin schon steht.
 - **Task 1: Deskriptor vom ESP32 aus per `GET_DESCRIPTOR(0x22)` abrufen** — drei Anläufe, zwei Geräteabstürze, der zweite unaufgeklärt. Die Erhebung am Linux-Rechner über debugfs ist der belegte Weg und genügt.
 - **Endnutzer-Tutorial für neue USVs** — Zielleser der Methodendoku ist ein Agent mit Werkzeugzugriff, kein Mensch ohne Vorwissen. Kein Klick-Rezept.
+- **Künstlich provozierter Ausfall vor der Beobachtungsfrist** — kein absichtlicher Eingriff am produktiven Gerät. Ausdrücklich in Kauf genommene Folge: bleibt die Frist störungsfrei, belegt sie „kein Ausfall aufgetreten", nicht „die Erholungsleiter greift".
+- **Nachträgliche Klassifizierung der zwei Altausfälle** — ohne Logmitschnitt ist nichts zu holen; der Aufwand fließt nach vorn statt rückwärts.
 - **APC-Unterstützung selbst bauen** — der Freund analysiert sein eigenes Gerät; wir liefern Werkzeug und Methode, keinen Treiber.
 
 ## Context
@@ -117,6 +126,10 @@ Pfade und Upstream-PRs bleiben englisch.
 | Nur Build-Fixes und Eaton-Protokoll gehen jetzt an Upstream | Beide sind abgeschlossen und für sich lesbar. Die Robustheit ist noch nicht im Dauerbetrieb belegt — sie einzureichen hieße, Unbewiesenes anzubieten. | — Pending |
 | Beobachtbarkeit ausschließlich über HA-Diagnose-Entities | Der Kanal steht bereits und wird von HA dauerhaft aufgezeichnet. Syslog, NVS und Dauermitschnitt wären zusätzliche Wege für dieselbe Aussage. | — Pending |
 | Die Methodendoku richtet sich an einen Agenten, nicht an einen Menschen | Konkreter Anlass: der Claude Code eines Freundes soll eine APC analysieren. Das verlangt Werkzeuge und Abbruchkriterien, kein Tutorial. | — Pending |
+| Der Schalter für Stufe 3 und Stufe 4 wird entkoppelt | `usb_recovery_` gated heute beide. Da der Schalter wegen M1 dauerhaft aus bleibt, ist auch der ausdrücklich zugelassene `safe_reboot()` produktiv unerreichbar. | — Pending |
+| Kein künstlich provozierter Ausfall zum Beweis der Erholungsleiter | Ein absichtlicher Eingriff am produktiven Gerät wiegt schwerer als die Beweiskraft. Der Preis ist bewusst gezahlt: eine störungsfreie Frist belegt nicht, dass die Leiter greift. | — Pending |
+| Der gebündelte Gerätedurchgang des Deckungsabgleichs wird mitgenommen | Das Gerät wird für die Beobachtbarkeit ohnehin neu geflasht — ein zweiter Durchgang wäre vermeidbarer Aufwand an der Produktiv-USV. | — Pending |
+| Die Komponenten-SHA wandert in Build, Upload-Nachweis und HA-Entity | `external_components: type: local` pinnt keinen Git-Ref; ohne das ließe sich der 14-Tage-Nachweis keinem Codestand eindeutig zuordnen. | — Pending |
 | Deskriptor-Erhebung bleibt beim Linux-Weg über debugfs | Drei Anläufe über den ESP32, zwei Geräteabstürze, einer unaufgeklärt. Der Linux-Weg liefert dasselbe Ergebnis risikolos. | ✓ Belegt |
 
 ## Evolution
@@ -137,4 +150,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-23 after initialization*
+*Last updated: 2026-08-23 after requirements definition*
