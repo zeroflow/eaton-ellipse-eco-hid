@@ -1,0 +1,140 @@
+# eaton-ellipse-eco-hid — funktionaler Fork für Eaton-USVs
+
+## What This Is
+
+Ein gepflegter Fork von `esphome-components`, der Eaton-USVs per USB-HID ausliest und ihre
+Messwerte über einen eingebetteten NUT-Server im Netz bereitstellt — dazu die ESPHome-Firmware
+für die Zielhardware (Waveshare ESP32-S3-ETH mit PoE) und die Grundlagenarbeit am
+HID-Report-Deskriptor. Der Durchstich am eigenen Gerät (Eaton Ellipse ECO 1200) ist gelungen;
+dieser Meilenstein macht daraus etwas, auf das sich Produktivinfrastruktur verlassen kann,
+gibt die tragfähigen Teile an Upstream zurück und hinterlässt einen begehbaren Weg für andere
+USV-Modelle.
+
+## Core Value
+
+Die USV-Daten stehen dauerhaft und ohne manuelles Zutun im Netz — ein Aussetzer darf passieren,
+ein Hänger bis zum Neustart oder Umstecken nicht.
+
+## Requirements
+
+### Validated
+
+<!-- Bestehende Fähigkeiten, aus dem Codebase-Map abgeleitet und im Betrieb belegt. -->
+
+- ✓ Eaton Ellipse ECO 1200 per USB-HID auslesen (Eaton/MGE-Protokoll, Vendor `0x0463`) — bestehend
+- ✓ Messwerte über eingebetteten NUT-Server auf Port 3493 für Netzwerk-Clients bereitstellen — bestehend
+- ✓ Dieselben Werte als ESPHome-Entities über die native API an Home Assistant liefern — bestehend
+- ✓ Betrieb auf Waveshare ESP32-S3-ETH über Ethernet und PoE (kein WLAN nötig) — bestehend
+- ✓ Firmware bauen ohne lokale ESPHome-Installation (Docker-Wrapper `build.sh`) — bestehend
+- ✓ OTA-Flash mit Nachweis gegen stillen Rollback (`upload.sh` vergleicht `build_time_str` gegen das Boot-Banner) — bestehend
+- ✓ HID-Report-Deskriptor am Gerät erheben, parsen und gegen die `usbhid-ups`-Referenz abgleichen — bestehend
+- ✓ Deckungstabelle über alle 94 angebotenen Usages, je Zeile begründet, geräteloser Test (`tests/hid_coverage_test.sh`) — bestehend
+- ✓ Veraltete Daten meldet der NUT-Server als `DATA-STALE`, statt sie zu erfinden — bestehend
+
+### Active
+
+<!-- Der aktuelle Meilenstein: stabilisieren, zurückgeben, begehbar machen. -->
+
+**Stabilität**
+
+- [ ] Der Robustheits-Stand (`fix/hid-robustheit`: Erholungsstufen 0, 1, 2, 4) läuft im Dauerbetrieb auf dem produktiven Gerät
+- [ ] Jeder USB-Aussetzer ist in Home Assistant als Diagnose-Entity sichtbar — Fehlerzähler je Stufe, letzter Grund, Alter des letzten erfolgreichen Reads, Reset-Grund
+- [ ] Ein Aussetzer endet ohne mein Zutun: die Erholungsleiter fängt ihn, notfalls über `safe_reboot()`
+- [ ] 14 Tage Dauerbetrieb ohne manuellen Neustart und ohne Umstecken, mit belegter Historie in HA
+- [ ] Die beiden bisherigen Ausfälle sind nachträglich einer Fehlerklasse zugeordnet — oder es ist begründet festgehalten, warum das aus den vorhandenen Spuren nicht mehr geht
+
+**Rückgabe an Upstream**
+
+- [ ] Die Build-Fixes (Plattform-Guards, Namensraumkollision im NUT-Server, entfernte Entity-Setter) liegen als eigener, für sich lesbarer PR bei `bullshit/esphome-components`
+- [ ] Das Eaton/MGE-Protokoll für Vendor `0x0463` liegt als eigener PR daneben
+- [ ] Beide PRs sind gegen die bereits bestehenden Upstream-PRs abgeglichen, damit nichts doppelt eingereicht wird
+
+**Weg für neue USVs**
+
+- [ ] Die Werkzeuge zur Deskriptor-Analyse (`tools/collect-hid-rdesc.sh`, `tools/parse-hid-rdesc.py`, `tests/hid_coverage.py`) sind ohne Eaton-Annahmen benutzbar
+- [ ] Eine Methodendoku beschreibt das Vorgehen so, dass der Claude Code eines Dritten damit eine fremde USV (Anlass: eine APC) eigenständig analysieren kann — Reihenfolge, Werkzeuge, Fallstricke, Abbruchkriterien
+
+### Out of Scope
+
+- **Erholungsstufe 3 (Root-Port stromlos schalten)** — Messung M1 ist durchgefallen: der Root-Port ist auf dieser Hardware nicht schaltbar, VBUS bleibt konstant bei 4,8 V. Der Schalter `usb_recovery` bleibt dauerhaft aus. Die Stufe wird nicht repariert, sondern als hardwarebedingt untragbar dokumentiert.
+- **Robustheits-PR an Upstream** — erst nach belegter Bewährung im Dauerbetrieb. Bis dahin bleibt die Erholungsleiter im Fork.
+- **„Upstream hat gemerged" als Erfolgskriterium** — liegt außerhalb der eigenen Kontrolle. Erfolg dieses Meilensteins ist *PR gestellt*.
+- **Syslog, NVS-Ablage, Dauer-Logmitschnitt** — die Spur eines Ausfalls läuft ausschließlich über HA-Diagnose-Entities. Bewusste Beschränkung auf einen Kanal, der ohnehin schon steht.
+- **Task 1: Deskriptor vom ESP32 aus per `GET_DESCRIPTOR(0x22)` abrufen** — drei Anläufe, zwei Geräteabstürze, der zweite unaufgeklärt. Die Erhebung am Linux-Rechner über debugfs ist der belegte Weg und genügt.
+- **Endnutzer-Tutorial für neue USVs** — Zielleser der Methodendoku ist ein Agent mit Werkzeugzugriff, kein Mensch ohne Vorwissen. Kein Klick-Rezept.
+- **APC-Unterstützung selbst bauen** — der Freund analysiert sein eigenes Gerät; wir liefern Werkzeug und Methode, keinen Treiber.
+
+## Context
+
+**Betriebsumgebung.** Das Gerät ist kein Versuchsaufbau. Home Assistant, pfSense und Proxmox
+hängen produktiv am NUT-Server. Ein Ausfall der Firmware ist ein Ausfall der
+USV-Überwachung dreier Systeme.
+
+**Der Anlass.** Zwei Verbindungsverluste in zwei Tagen, jeweils nur durch Neustart oder
+Umstecken behebbar. Ursache **unbelegt** — es lag kein Logmitschnitt vor. Entscheidend: auf dem
+Gerät lief zu diesem Zeitpunkt ein Stand **ohne** den Robustheits-Zweig. Die Erholungsleiter
+ist also nie gegen den echten Fehlerfall angetreten. Daraus folgt die Reihenfolge dieses
+Meilensteins: erst ausrollen und beobachtbar machen, dann beobachten, und erst dort härten, wo
+sich zeigt, dass es nicht reicht — nicht blind weiterbauen.
+
+**Zwei Repos.** Der Fork `esphome-components` (Zweig `fix/hid-robustheit`, ~60 Commits vor
+`origin/main`) trägt den eigentlichen Code: `ups_hid`, `nut_server`, `ups_status_led`. Er ist
+ein eigenständiges Git-Repo mit vier Remotes (`origin` = `bullshit`, dazu `zeroflow`, `mikn`,
+`mundschenk`) und liegt in diesem Repo unter `esphome-components/` — **gitignored**. Dieses Repo
+trägt Firmware-Konfiguration, Werkzeuge, Tests und Doku. Beide werden in diesem Meilenstein
+gleichrangig geplant.
+
+**Vorarbeit, die schon liegt.** Die Erholungsstufen 0, 1, 2 und 4 sind im Fork implementiert,
+ebenso Diagnose-Entities für den USB-Ausfall, getrennte Zähler für Erkennungs- und Lesefehler,
+ein Zeitbudget für den Loop-Task und die Abfrage des Alters des letzten Lesevorgangs. Was fehlt,
+ist nicht Code, sondern Nachweis im Dauerbetrieb.
+
+**Deckungsabgleich.** Von 118 Tabellenzeilen sind 34 exportiert, 50 offen, 34 ausgelassen. Ein
+Befund ist bewusst rot: Report `0x22` wird in `protocol_eaton.cpp` nicht zurückgelesen. Seine
+Vorbedingung — ob `0x22` auf eine Leseanfrage überhaupt antwortet — kann nur das Gerät
+beantworten. Details in `docs/offene-punkte.md`.
+
+**Sprache.** Doku, Commits und Planung dieses Projekts sind auf Deutsch. Code, Bezeichner,
+Pfade und Upstream-PRs bleiben englisch.
+
+## Constraints
+
+- **Hardware**: Der USB-Root-Port des Waveshare ESP32-S3-ETH ist nicht stromlos schaltbar (M1 durchgefallen, VBUS konstant 4,8 V) — jede Erholung, die einen echten VBUS-Abfall braucht, ist auf dieser Hardware unmöglich
+- **Betrieb**: Ein einziges produktives Gerät, drei abhängige Verbraucher — Experimente am laufenden Gerät sind teuer, Änderungen gehen per OTA
+- **Dependencies**: Der Code liegt in einem separaten, hier gitignoreten Repo (`esphome-components/`) — Planung und Commits müssen beide Repos sauber auseinanderhalten
+- **Compatibility**: ESPHome 2026.8.0 auf ESP-IDF 5.5.5; ohne die Build-Fixes kompiliert der Upstream-Stand gar nicht durch
+- **Upstream**: `bullshit/esphome-components` hat bereits eigene offene PRs — Doppeleinreichungen sind zu vermeiden
+- **Beobachtbarkeit**: Nur ein Kanal (HA-Diagnose-Entities); alles, was nicht als Entity sichtbar ist, ist im Fehlerfall verloren
+
+## Key Decisions
+
+| Decision | Rationale | Outcome |
+|----------|-----------|---------|
+| Erholungsstufe 3 (Port-Zyklus) bleibt dauerhaft aus | M1 gemessen und durchgefallen: Root-Port nicht schaltbar, VBUS konstant 4,8 V. Die Stufe kann auf dieser Hardware nicht wirken. | ✓ Gemessen, entschieden |
+| `safe_reboot()` als tiefste Erholungsstufe ohne Vorbehalt zugelassen | Ein kurzer Neustart ist für HA/pfSense/Proxmox verkraftbar; ein Hänger bis zum Umstecken ist es nicht. | — Pending |
+| Erst ausrollen und beobachten, dann härten | Die Ausfälle passierten ohne den Robustheits-Zweig. Weiter zu härten, bevor der vorhandene Stand gegen den echten Fehlerfall angetreten ist, wäre blind. | — Pending |
+| Erfolg bei Upstream ist „PR gestellt", nicht „gemerged" | Der Merge liegt außerhalb der eigenen Kontrolle und darf den Meilenstein nicht blockieren. | — Pending |
+| Nur Build-Fixes und Eaton-Protokoll gehen jetzt an Upstream | Beide sind abgeschlossen und für sich lesbar. Die Robustheit ist noch nicht im Dauerbetrieb belegt — sie einzureichen hieße, Unbewiesenes anzubieten. | — Pending |
+| Beobachtbarkeit ausschließlich über HA-Diagnose-Entities | Der Kanal steht bereits und wird von HA dauerhaft aufgezeichnet. Syslog, NVS und Dauermitschnitt wären zusätzliche Wege für dieselbe Aussage. | — Pending |
+| Die Methodendoku richtet sich an einen Agenten, nicht an einen Menschen | Konkreter Anlass: der Claude Code eines Freundes soll eine APC analysieren. Das verlangt Werkzeuge und Abbruchkriterien, kein Tutorial. | — Pending |
+| Deskriptor-Erhebung bleibt beim Linux-Weg über debugfs | Drei Anläufe über den ESP32, zwei Geräteabstürze, einer unaufgeklärt. Der Linux-Weg liefert dasselbe Ergebnis risikolos. | ✓ Belegt |
+
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition** (via `/gsd-transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd-complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
+---
+*Last updated: 2026-08-23 after initialization*
