@@ -1,11 +1,25 @@
 substitutions:
   device_name: eaton-ellipse-eco
   friendly_name: "Eaton Ellipse ECO 1200"
+  # Provenienz (PROV-01): von build.sh per "-s component_sha" ueberschrieben.
+  # Steht "unknown" in einer Bauausgabe, ist die Kette unterbrochen -- der
+  # Default ist trotzdem zwingend, sonst waere "esphome config" ohne den
+  # Build-Wrapper (-s-Uebergabe) ungueltig.
+  component_sha: "unknown"
 
 esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
   min_version: 2026.8.0
+  # Provenienz (PROV-01): die Kind-Repo-Commit-SHA erscheint frueh im Boot-Log --
+  # priority: 600 ist bewusst hoch, damit die Zeile innerhalb desselben
+  # Zeitfensters steht, in dem upload.sh auf das Boot-Banner wartet. Der Text
+  # enthaelt ausschliesslich die Commit-Kennung, kein Pfad, kein Benutzername,
+  # kein Zeitstempel. Vergleich in upload.sh gegen diese Zeile.
+  on_boot:
+    priority: 600
+    then:
+      - logger.log: "Component SHA: ${component_sha}"
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -441,6 +455,22 @@ text_sensor:
     reset_reason:
       name: "Reset Reason"
       entity_category: diagnostic
+
+  # Provenienz (PROV-03): die Adresse des spaeteren 14-Tage-Nachweises. Ohne
+  # diese Entity zeigte die HA-Historie einen Verlauf ohne zugehoerigen
+  # Codestand. Erster platform: template-text_sensor im Projekt, analog zum
+  # Zeitstempel-Sensor "Letzter erfolgreicher Lesezyklus" oben, nur ohne
+  # device_class (text_sensor kennt hier nur "timestamp"/"date", keins davon
+  # passt auf eine Commit-SHA) und ohne update_interval (der Wert aendert
+  # sich zur Laufzeit nicht). Achtung: ein text_sensor geht nicht in die
+  # HA-Langzeitstatistik ein und steht deshalb nur so lange in der Historie,
+  # wie der Recorder ihn haelt -- derselbe Punkt steht in
+  # docs/hid-robustheit.md § 11.
+  - platform: template
+    name: "Komponenten-SHA"
+    entity_category: diagnostic
+    lambda: |-
+      return {"${component_sha}"};
 
 button:
   # Fernneustart. Am 2026-08-23 hing die USB-Verbindung zur USV: die Firmware
