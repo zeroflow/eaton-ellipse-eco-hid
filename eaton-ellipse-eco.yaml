@@ -348,6 +348,17 @@ text_sensor:
     name: "Letzte Erholung"
     entity_category: diagnostic
 
+  # Letzter Fehlergrund einer Erholungsstufe als kurze, stabile Marke (DIAG-02).
+  # "Letzte Erholung" oben traegt den vollen Zustand vor dem letzten Neustart, diese
+  # Entity traegt die kurze, ueber die Laufzeit stabile Marke, auf die sich eine
+  # HA-Automatisierung stuetzen kann. Kein device_class: text_sensor kennt nur
+  # "timestamp" und "date", keins davon passt auf einen Fehlergrund.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: last_recovery_reason
+    name: "Letzter Erholungsgrund"
+    entity_category: diagnostic
+
 button:
   # Fernneustart. Am 2026-08-23 hing die USB-Verbindung zur USV: die Firmware
   # lief normal weiter, las aber keine Daten mehr, und ups_hid kennt fuer diesen
