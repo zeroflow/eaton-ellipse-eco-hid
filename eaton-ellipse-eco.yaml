@@ -207,6 +207,34 @@ sensor:
     name: "Sekunden seit letztem Lesezyklus"
     entity_category: diagnostic
 
+  # Zeitpunkt des letzten erfolgreichen Lesezyklus als device_class: timestamp
+  # (DIAG-03). HA leitet aus einem Zeitstempel die Luecke selbst ab, ohne dass
+  # jemand eine Rampe von Hand lesen muss -- anders als "Sekunden seit letztem
+  # Lesezyklus" oben, die bewusst daneben bestehen bleibt (D-12): ihre gerade
+  # Rampe im Ausfall ist die dokumentierte Ablesehilfe, und eine entfernte Entity
+  # risse eine Luecke in die HA-Historie, die sich nachtraeglich nicht schliessen
+  # liesse. Genauigkeitsgrenze: ein ESPHome-Sensorwert ist ein float, und bei
+  # Unix-Zeitstempeln dieser Groessenordnung betraegt der kleinste darstellbare
+  # Abstand rund 128 Sekunden (docs/hid-robustheit.md § 11) -- sekundengenau
+  # bleibt deshalb "Sekunden seit letztem Lesezyklus". Kein state_class: ein
+  # Zeitstempel ist kein Messwert im Sinne der Langzeitstatistik. Das Lambda
+  # liefert einen leeren Wert (kein erfundener Zeitpunkt), solange SNTP nicht
+  # synchron ist oder noch nie erfolgreich gelesen wurde.
+  - platform: template
+    name: "Letzter erfolgreicher Lesezyklus"
+    device_class: timestamp
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: |-
+      if (!id(sntp_time).now().is_valid()) {
+        return {};
+      }
+      uint32_t age_ms = id(ups_monitor)->millis_since_last_read();
+      if (age_ms == UINT32_MAX) {
+        return {};
+      }
+      return (float) (id(sntp_time).now().timestamp - age_ms / 1000);
+
   # Messung M8: fuehrt der USB-Host-Stack das Geraet ueberhaupt noch? 1 bei getrennter
   # Verbindung heisst, die billige Erholungsstufe 2 genuegt; 0 heisst, es hilft nur der
   # Port-Zyklus oder mehr. Genau diese Unterscheidung fehlte im letzten Ausfall.
