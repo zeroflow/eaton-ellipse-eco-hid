@@ -7,8 +7,9 @@
 ### Critical: Live Credentials Committed and Pushed to GitHub
 
 **Issue:** Real credential *values* from `secrets.yaml` were pasted into tracked
-Markdown documents and pushed to the public-facing remote
-`github.com/zeroflow/eaton-ellipse-eco-hid`.
+Markdown documents and pushed to `github.com/zeroflow/eaton-ellipse-eco-hid`,
+which is a **public** repository (verified via `gh repo view`: `isPrivate: false`,
+last pushed 2026-08-21).
 
 **Files (at HEAD):**
 - `docs/superpowers/plans/2026-08-21-eaton-nut-ups-esp32s3-eth.md` — contains the
@@ -33,7 +34,7 @@ returns nothing and the path is untracked. The leak vector is the documentation,
 not the secrets file.
 
 **Impact:** WiFi network credentials and ESPHome OTA passwords are readable by
-anyone who can read the GitHub repository. OTA passwords permit firmware
+anyone on the internet. OTA passwords permit firmware
 replacement on the devices.
 
 **Recommendation:**
