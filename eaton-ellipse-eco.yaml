@@ -130,6 +130,16 @@ ups_status_led:
     start_time: "22:00"
     end_time: "07:00"
 
+# ESPHomes eingebaute Diagnose-Komponente deckt DIAG-04 (Reset-Grund) und DIAG-05
+# (Heap-Kennzahlen, Schleifenlaufzeit) vollstaendig als reines YAML ab -- kein
+# eigener C++-Code im Kind-Repo noetig, das spaeter an Upstream geht (D-09).
+# update_interval bewusst 60s, deutlich groeber als das update_interval: 10s von
+# ups_hid: -- Heap und Schleifenlaufzeit sind Verlaufsgroessen ueber Tage, kein
+# Ereigniskanal, eine feinere Kadenz fuellte nur den Recorder ohne Erkenntnisgewinn.
+# Ihre Entities stehen unten in den sensor:- und text_sensor:-Bloecken.
+debug:
+  update_interval: 60s
+
 sensor:
   - platform: ups_hid
     ups_hid_id: ups_monitor
@@ -209,6 +219,9 @@ sensor:
   # Messung M6: Stufen von rund 300 B je versuchtem Report belegen haengengebliebene
   # Transfers unmittelbar, ein flacher Verlauf widerlegt sie. Der Wert bewegt sich
   # staendig minimal -- delta filtert das weg, ohne die Stufen zu verlieren.
+  # Kein Duplikat von "Heap Free" weiter unten: free_heap_internal misst gezielt den
+  # internen Heap (heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), das "free" der
+  # debug:-Komponente den Gesamt-Heap ueber alle Capabilities. Beide bleiben stehen.
   - platform: ups_hid
     ups_hid_id: ups_monitor
     type: free_heap_internal
@@ -257,6 +270,37 @@ sensor:
     type: recovery_errors_stage4
     name: "Erholungsfehler Stufe 4"
     entity_category: diagnostic
+
+  # Heap- und Schleifenlaufzeit-Kennzahlen aus ESPHomes debug:-Komponente (DIAG-05).
+  # "free" allein verdeckt Fragmentierung -- deshalb daneben "block" (groesster
+  # zusammenhaengender freier Block, sinkt schon, wenn "free" noch unauffaellig
+  # aussieht) und "min_free" (Hochwassermarke seit Boot, zeigt eine schleichende
+  # Verschlechterung, die ein Momentanwert verdeckt). "loop_time" ist die Kennzahl,
+  # an der sich ein Zulaufen des Loop-Tasks vor dem Watchdog-Zuschlagen abzeichnet
+  # (Watchdog 5s, PANIC=y). unit_of_measurement bewusst nicht gesetzt -- die
+  # Plattform bringt die Einheiten mit, ein abweichender eigener Wert waere eine
+  # Fehlerquelle ohne Nutzen.
+  - platform: debug
+    free:
+      name: "Heap Free"
+      entity_category: diagnostic
+      state_class: measurement
+    block:
+      name: "Heap Max Block"
+      entity_category: diagnostic
+      state_class: measurement
+    min_free:
+      name: "Heap Min Free"
+      entity_category: diagnostic
+      state_class: measurement
+    fragmentation:
+      name: "Heap Fragmentation"
+      entity_category: diagnostic
+      state_class: measurement
+    loop_time:
+      name: "Loop Time"
+      entity_category: diagnostic
+      state_class: measurement
 
 binary_sensor:
   - platform: ups_hid
@@ -358,6 +402,17 @@ text_sensor:
     type: last_recovery_reason
     name: "Letzter Erholungsgrund"
     entity_category: diagnostic
+
+  # Reset-Grund aus ESPHomes debug:-Komponente (DIAG-04). esp_reset_reason()
+  # unterscheidet den bewussten safe_reboot() der Erholungsstufe 4 (ESP_RST_SW)
+  # von einem Watchdog- oder Panik-Neustart (ESP_RST_TASK_WDT/ESP_RST_PANIC) --
+  # genau diese Unterscheidung fehlte am 2026-08-23. Grenzen dieser Unterscheidung:
+  # docs/hid-robustheit.md § 11. Kein device_class: text_sensor kennt nur
+  # "timestamp" und "date", keins davon passt auf einen Reset-Grund.
+  - platform: debug
+    reset_reason:
+      name: "Reset Reason"
+      entity_category: diagnostic
 
 button:
   # Fernneustart. Am 2026-08-23 hing die USB-Verbindung zur USV: die Firmware
