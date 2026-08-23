@@ -30,6 +30,8 @@
 #   2  Aufruffehler (Datei fehlt o. ae.)
 #   3  Bauen oder Upload fehlgeschlagen
 #   4  Kein Banner im Zeitfenster -- unentschieden, von Hand nachsehen
+#   5  Boot-Banner gefunden und Bauzeit korrekt, aber andere Komponenten-SHA
+#   6  Flash verweigert: Komponenten-Checkout nicht eindeutig (dirty oder unbekannt)
 set -uo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -77,6 +79,26 @@ if [[ -z "$build_time" ]]; then
 fi
 echo "    Bauzeit dieses Builds: ${build_time}"
 
+# Provenienz (D-16): schmutziger Checkout -- bauen ja, flashen nein. Ein Flash auf
+# das produktive Geraet ohne eindeutigen Codestand liesse sich dem spaeteren
+# 14-Tage-Nachweis nicht mehr zuordnen. "build.sh compile" bleibt davon
+# unberuehrt und jederzeit erlaubt -- verweigert wird ausschliesslich der Flash.
+component_sha="$("${PROJECT_DIR}/tools/component-sha.sh")"
+verweigerungsgrund=""
+case "$component_sha" in
+  *-dirty) verweigerungsgrund="Kind-Repo-Checkout esphome-components/ ist nicht sauber (${component_sha})." ;;
+  unknown) verweigerungsgrund="Kind-Repo-Checkout esphome-components/ ist kein Git-Verzeichnis (unknown)." ;;
+esac
+if [[ -n "$verweigerungsgrund" ]]; then
+  echo "Fehler: ${verweigerungsgrund}" >&2
+  echo "        Das Bauen selbst ist nicht betroffen -- 'build.sh compile' bleibt" >&2
+  echo "        jederzeit erlaubt, verweigert wird nur der Flash aufs produktive Geraet." >&2
+  echo "        Committen Sie ausstehende Aenderungen in esphome-components/ bzw." >&2
+  echo "        stellen Sie den Checkout her und versuchen Sie es erneut." >&2
+  exit 6
+fi
+echo "    Komponenten-SHA dieses Builds: ${component_sha}"
+
 echo "==> OTA-Upload"
 if ! "${PROJECT_DIR}/build.sh" upload "$yaml" >"${workdir}/upload.log" 2>&1; then
   echo "Upload fehlgeschlagen:" >&2
@@ -116,8 +138,33 @@ fi
 
 echo "    Banner: ${banner#*: }"
 if [[ "$banner" == *"$build_time"* ]]; then
+  # Provenienz (PROV-02): die Bauzeit allein bestaetigt nur, dass IRGENDEIN Build
+  # dieses Zeitstempels laeuft -- die Komponenten-SHA bestaetigt zusaetzlich,
+  # WELCHER Kind-Repo-Codestand mitgebaut wurde. Zwei unabhaengige Merkmale, damit
+  # ein stiller Rollback auf beiden Wegen auffiele.
+  sha_zeile="$(grep -a -m1 'Component SHA:' "$boot_log" || true)"
+  if [[ -z "$sha_zeile" ]]; then
+    echo >&2
+    echo "UNENTSCHIEDEN: Bauzeit stimmt, aber keine 'Component SHA:'-Zeile im Zeitfenster" >&2
+    echo "               gesehen. Das ist KEIN Erfolgsnachweis. Entweder war das Fenster" >&2
+    echo "               zu kurz (LOG_SECONDS erhoehen) oder eaton-ellipse-eco.yaml fuehrt" >&2
+    echo "               die on_boot-Aktion nicht (mehr)." >&2
+    echo "               Log: ./build.sh logs ${yaml}" >&2
+    exit 4
+  fi
+
+  if [[ "$sha_zeile" != *"$component_sha"* ]]; then
+    echo >&2
+    echo "ALARM: KOMPONENTEN-SHA WEICHT AB." >&2
+    echo "       Erwartet: ${component_sha}" >&2
+    echo "       Gemeldet: ${sha_zeile#*: }" >&2
+    echo "       Die Bauzeit stimmt, der Codestand des Kind-Repo-Checkouts aber nicht --" >&2
+    echo "       der 14-Tage-Nachweis liesse sich diesem Boot nicht eindeutig zuordnen." >&2
+    exit 5
+  fi
+
   echo
-  echo "OK: Das Geraet faehrt den soeben gebauten Stand (${build_time})."
+  echo "OK: Das Geraet faehrt den soeben gebauten Stand (${build_time}, ${component_sha})."
   if grep -qa 'Boot seems successful' "$boot_log"; then
     echo "    Zusaetzlich bestaetigt: 'Boot seems successful' -- der Bootzaehler ist zurueckgesetzt."
   fi
