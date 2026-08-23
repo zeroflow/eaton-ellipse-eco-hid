@@ -218,8 +218,10 @@ sensor:
       - delta: 256
 
   # Wie oft musste die Bruecke den USB-Root-Port stromlos schalten (Erholungsstufe 3)?
-  # Solange usb_recovery aus ist, bleibt der Wert bei 0 -- steigt er je, ist das der
-  # Beleg, dass die Stufe wirklich gebraucht wurde.
+  # Die Stufe wird auf dieser Hardware seit Plan 01-01 gar nicht mehr gebaut
+  # (UPS_HID_ENABLE_PORT_POWER_CYCLE, Default 0) -- der Wert bleibt deshalb dauerhaft
+  # bei 0. Die Entity bleibt trotzdem stehen: sie ersatzlos zu entfernen risse eine
+  # Luecke in die HA-Historie, die sich nachtraeglich nicht schliessen liesse.
   - platform: ups_hid
     ups_hid_id: ups_monitor
     type: usb_recovery_cycles
@@ -233,6 +235,27 @@ sensor:
     ups_hid_id: ups_monitor
     type: usb_recovery_reboots
     name: "USB Recovery Reboots"
+    entity_category: diagnostic
+
+  # Fehlerzaehler je Erholungsstufe (DIAG-01): an welcher Stufe die Leiter haengenbleibt,
+  # war bisher nur aus dem Boot-Log zu lesen, das ein Neustart loescht -- genau die
+  # Luecke, die den Ausfall vom 2026-08-23 unaufklaerbar gemacht hat. Die Summenzaehler
+  # oben beantworten nur, DASS etwas passiert ist, nicht WO. Stufe 3 fehlt hier bewusst,
+  # sie wird auf dieser Hardware nicht gebaut.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: recovery_errors_stage1
+    name: "Erholungsfehler Stufe 1"
+    entity_category: diagnostic
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: recovery_errors_stage2
+    name: "Erholungsfehler Stufe 2"
+    entity_category: diagnostic
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: recovery_errors_stage4
+    name: "Erholungsfehler Stufe 4"
     entity_category: diagnostic
 
 binary_sensor:
