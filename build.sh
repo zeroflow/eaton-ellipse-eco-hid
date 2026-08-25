@@ -99,8 +99,18 @@ if [[ "$cmd" =~ ^(config|compile|upload|run)$ ]] \
    && [[ -n "$yaml" ]] \
    && grep -q 'component_sha' "${PROJECT_DIR}/${yaml}" \
    && [[ -d "${PROJECT_DIR}/esphome-components/.git" ]]; then
-  sha="$("${PROJECT_DIR}/tools/component-sha.sh")"
-  sub_args=( -s component_sha "$sha" )
+  # build.sh laeuft unter "set -e": ein hartes Scheitern von tools/component-sha.sh
+  # (z. B. beschaedigtes .git, git voruebergehend nicht im PATH) darf hier nicht
+  # den GANZEN Build abbrechen -- component-sha.sh selbst degradiert bei fehlendem
+  # Checkout schon nach "unknown"/Exitcode 0; ein davon verschiedener Fehler bekommt
+  # dieselbe grosszuegige Behandlung: warnen und ohne Substitution weiterbauen (die
+  # YAML traegt dafuer ihren eigenen "unknown"-Default). Verweigert wird nur der
+  # FLASH auf das produktive Geraet (siehe upload.sh), nicht das Bauen.
+  if sha="$("${PROJECT_DIR}/tools/component-sha.sh")"; then
+    sub_args=( -s component_sha "$sha" )
+  else
+    echo "Warnung: component_sha konnte nicht ermittelt werden, Substitution entfaellt." >&2
+  fi
 fi
 
 docker run "${docker_args[@]}" "$IMAGE" ${sub_args[@]+"${sub_args[@]}"} "$cmd" ${yaml:+"$yaml"} "$@" &
