@@ -72,8 +72,10 @@ Auswertung der Frist (Phase 5).
   Befund) **und** ein eigener Ausfallbericht entsteht als Phase-2-Artefakt.
   **Auflage gegen Auseinanderlaufen:** Der Ausfallbericht ist die **einzige** Stelle, die
   die Analyse trägt; die UAT-Einträge verweisen nur darauf und wiederholen sie nicht.
-  Der Rohmitschnitt `ausfall-20260825-live.log` (enthält den vollständigen NVS-String und
-  den Reset-Grund) ist das Beweisstück und gehört an einen dauerhaften Ort im Repo.
+  Der Rohmitschnitt liegt bereits als Beweisstück im Repo:
+  `docs/hid-robustheit/ausfall-2026-08-25-mitschnitt.log.gz` (14:06–15:35, 249.525 Zeilen,
+  gepackt 9:1 auf 1,1 MB). Er enthält den vollständigen NVS-String `Letzte Erholung` und
+  den Reset-Grund. Arbeitsmitschnitte im Wurzelverzeichnis sind seit `afd7a85` ignoriert.
 
 ### Report 0x22 (HID-01)
 
@@ -240,8 +242,11 @@ muss, geht später an Upstream und wird entsprechend geschrieben.
   zwölf menschlichen Prüfpunkte mit Grundlinienwerten vom 2026-08-25; Punkte 1, 3, 5, 6 sind
   durch den Ernstfall ganz oder teilweise einzulösen (D-03)
 - `.planning/phases/01-erholungsleiter-entkoppeln-und-beobachtbar-machen/01-VERIFICATION.md`
-- `ausfall-20260825-live.log` — Rohmitschnitt des Ernstfalls; enthält den vollständigen
-  NVS-String `Letzte Erholung` und `Reset Reason` (Beweisstück zu D-03)
+- `docs/hid-robustheit/ausfall-2026-08-25-mitschnitt.log.gz` — Rohmitschnitt des
+  Ernstfalls (14:06–15:35), enthält den vollständigen NVS-String `Letzte Erholung` und
+  `Reset Reason` (Beweisstück zu D-03). Lesen mit `zcat`, auswerten mit
+  `tools/ausfall-mitschnitt.sh --auswerten <entpackte datei>` — **Achtung:** dessen
+  Abbruchmarken sind noch die falschen aus D-15.1
 
 ### Deckungsabgleich
 - `docs/offene-punkte.md` — der eine offene Befund (Task 8b) und die zurückgestellten
@@ -299,7 +304,7 @@ muss, geht später an Upstream und wird entsprechend geschrieben.
 
 ### Reusable Assets
 
-- **Der Ernstfall-Mitschnitt** (`ausfall-20260825-live.log`, 1,7 MB nach 15 Minuten) — das
+- **Der Ernstfall-Mitschnitt** (`docs/hid-robustheit/ausfall-2026-08-25-mitschnitt.log.gz`) — das
   Werkzeug hat sich im Ernstfall bewährt und liefert Entity-Zustände und DEBUG-Log im selben
   Strom. Genau dieser Doppelstrom macht den Vergleich „was meldet die Entity" gegen „was
   sagt das Log" hinterher belegbar.
