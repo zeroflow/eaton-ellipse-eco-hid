@@ -31,7 +31,7 @@
 #   3  Bauen oder Upload fehlgeschlagen
 #   4  Kein Banner im Zeitfenster -- unentschieden, von Hand nachsehen
 #   5  Boot-Banner gefunden und Bauzeit korrekt, aber andere Komponenten-SHA
-#   6  Flash verweigert: Komponenten-Checkout nicht eindeutig (dirty oder unbekannt)
+#   6  Flash verweigert: Komponenten-Checkout nicht eindeutig (dirty, unbekannt oder SHA-Ermittlung fehlgeschlagen)
 set -uo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -83,11 +83,27 @@ echo "    Bauzeit dieses Builds: ${build_time}"
 # das produktive Geraet ohne eindeutigen Codestand liesse sich dem spaeteren
 # 14-Tage-Nachweis nicht mehr zuordnen. "build.sh compile" bleibt davon
 # unberuehrt und jederzeit erlaubt -- verweigert wird ausschliesslich der Flash.
-component_sha="$("${PROJECT_DIR}/tools/component-sha.sh")"
+#
+# upload.sh laeuft bewusst ohne "set -e" (siehe build.sh-Kopfkommentar), darum wird
+# der Exitstatus von tools/component-sha.sh hier EXPLIZIT geprueft: ein Fehlschlag
+# des Werkzeugs (z. B. beschaedigtes .git, git voruebergehend nicht im PATH, ein
+# unfertiger/losgeloester HEAD) darf nicht als leere, aber "passende" Komponenten-SHA
+# durchgehen -- eine leere SHA wuerde den spaeteren Boot-Banner-Vergleich per
+# Glob-Muster "*<leer>*" gegen JEDEN Wert matchen lassen und den Flash faelschlich
+# als verifiziert melden, obwohl der tatsaechliche Codestand unbekannt ist.
+sha_fehler=""
+if component_sha="$("${PROJECT_DIR}/tools/component-sha.sh")"; then
+  :
+else
+  sha_status=$?
+  component_sha=""
+  sha_fehler="tools/component-sha.sh ist fehlgeschlagen (Exitcode ${sha_status})."
+fi
 verweigerungsgrund=""
 case "$component_sha" in
   *-dirty) verweigerungsgrund="Kind-Repo-Checkout esphome-components/ ist nicht sauber (${component_sha})." ;;
   unknown) verweigerungsgrund="Kind-Repo-Checkout esphome-components/ ist kein Git-Verzeichnis (unknown)." ;;
+  "") verweigerungsgrund="${sha_fehler:-Komponenten-SHA konnte nicht ermittelt werden (leere Ausgabe ohne erkennbaren Fehler).}" ;;
 esac
 if [[ -n "$verweigerungsgrund" ]]; then
   echo "Fehler: ${verweigerungsgrund}" >&2

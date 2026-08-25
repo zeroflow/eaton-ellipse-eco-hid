@@ -130,6 +130,62 @@ else
   fail "eaton-ellipse-eco.yaml fehlt component_sha, Boot-Logzeile oder Entity 'Komponenten-SHA'"
 fi
 
+# 10. Zaehne-Nachweis der Provenienzpruefung selbst (CR-01): schlaegt
+#     tools/component-sha.sh zur LAUFZEIT fehl (Exitcode != 0, leere Ausgabe --
+#     z. B. beschaedigtes .git, git voruebergehend nicht im PATH, ein
+#     unfertiger/losgeloester HEAD), MUSS upload.sh den Flash verweigern
+#     (Exitcode 6) statt eine leere Komponenten-SHA stillschweigend als Treffer
+#     durchgehen zu lassen -- eine leere SHA wuerde den spaeteren
+#     Boot-Banner-Vergleich per Glob-Muster "*<leer>*" gegen JEDEN Wert matchen
+#     lassen. Anders als Pruefung 1-9 ist das kein statischer grep/structure-Check:
+#     der betroffene Codeblock wird wortgetreu aus $UPLOAD_SH extrahiert und
+#     gegen einen absichtlich fehlschlagenden component-sha.sh-Stub ausgefuehrt --
+#     ohne echtes Geraet, aber mit echtem Laufzeitverhalten.
+# Startanker akzeptiert beide Formen bewusst: "sha_fehler=\"\"" (Stand nach dem
+# CR-01-Fix) UND "component_sha=\"\$(...\" (Stand davor) -- so extrahiert diese
+# Pruefung den echten Block aus JEDER Version von upload.sh und zeigt den
+# tatsaechlichen Verhaltensunterschied, statt bei einer reinen Ankertext-Aenderung
+# nur an der Extraktion selbst zu scheitern.
+sha_block_start=$(grep -nE '^sha_fehler=""$|^component_sha="\$\(' "$UPLOAD_SH" | head -1 | cut -d: -f1)
+sha_block_exit6=$(grep -n 'exit 6' "$UPLOAD_SH" | head -1 | cut -d: -f1)
+sha_block_end=""
+if [[ -n "$sha_block_start" && -n "$sha_block_exit6" ]]; then
+  sha_block_end=$(awk -v s="$sha_block_exit6" 'NR>s && /^fi$/ { print NR; exit }' "$UPLOAD_SH")
+fi
+
+if [[ -n "$sha_block_start" && -n "$sha_block_end" ]]; then
+  harness_dir="${WORK}/harness"
+  mkdir -p "${harness_dir}/tools"
+  cat > "${harness_dir}/tools/component-sha.sh" <<'STUB'
+#!/usr/bin/env bash
+# Reproduziert CR-01: component-sha.sh schlaegt fehl (Exitcode != 0, leere
+# stdout-Ausgabe), z. B. durch ein beschaedigtes .git im Kind-Repo-Checkout.
+exit 1
+STUB
+  chmod +x "${harness_dir}/tools/component-sha.sh"
+
+  harness_script="${harness_dir}/lauf.sh"
+  {
+    echo '#!/usr/bin/env bash'
+    echo 'set -uo pipefail'
+    echo "PROJECT_DIR=\"${harness_dir}\""
+    sed -n "${sha_block_start},${sha_block_end}p" "$UPLOAD_SH"
+    echo 'echo KEINE_VERWEIGERUNG'
+    echo 'exit 0'
+  } > "$harness_script"
+  chmod +x "$harness_script"
+
+  harness_out="$("$harness_script" 2>&1)"
+  harness_rc=$?
+  if [[ "$harness_rc" -eq 6 && "$harness_out" != *KEINE_VERWEIGERUNG* ]]; then
+    ok "upload.sh verweigert den Flash (Exitcode 6), wenn component-sha.sh zur Laufzeit fehlschlaegt (CR-01)"
+  else
+    fail "upload.sh verweigert NICHT bei fehlschlagendem component-sha.sh -- Exitcode ${harness_rc}, Ausgabe: ${harness_out}"
+  fi
+else
+  fail "Provenienzblock in upload.sh konnte fuer Pruefung 10 nicht extrahiert werden (sha_fehler=\"\" / exit 6 / abschliessendes fi nicht gefunden)"
+fi
+
 echo
 if (( failures == 0 )); then
   echo "Alle Pruefungen bestanden."
