@@ -3,7 +3,7 @@ status: partial
 phase: 01-erholungsleiter-entkoppeln-und-beobachtbar-machen
 source: [01-VERIFICATION.md, 01-01..01-04-SUMMARY.md]
 started: 2026-08-25T12:00:00.000Z
-updated: 2026-08-25T13:32:44+02:00
+updated: 2026-08-25T13:41:19+02:00
 ---
 
 ## Current Test
@@ -84,9 +84,8 @@ reason: "Nur die Positivhaelfte belegt: die Entity meldet einen echten, aus eine
 ### 11. Nach einem echten OTA-Flash das Boot-Log auf die Zeile 'Component SHA: ...' prüfen und mit der SHA vergleichen, die build.sh beim Bauen ermittelt hat.
 expected: Das Gerät meldet im Boot-Log dieselbe Komponenten-SHA, die der Build gesetzt hat; upload.sh bestätigt dies mit Exitcode 0 (PROV-01, PROV-02). Ein stiller Rollback würde über zwei unabhängige Merkmale (Bauzeit + SHA) auffallen.
 why_human: Backstop-truth in 01-04-PLAN.md; ein echter ./upload.sh-Lauf gegen das Gerät ist ausdrücklich Phase 2 vorbehalten (Plan-<human-check>) und wurde in dieser Phase bewusst nicht durchgeführt.
-result: issue
-reported: "./upload.sh eaton-ellipse-eco.yaml lief mit LOG_SECONDS=120 und endete mit Exitcode 4 (UNENTSCHIEDEN), nicht mit dem geforderten Exitcode 0. Meldung: Bauzeit stimmt, aber keine 'Component SHA:'-Zeile im Zeitfenster gesehen."
-severity: major
+result: pass
+reported: "Erstlauf scheiterte mit Exitcode 4 (UNENTSCHIEDEN) statt 0 -- die 'Component SHA:'-Zeile kann auf dem API-Logweg strukturell nie ankommen. Nach dem Fix in a9f2223 (SHA-Beleg ueber die Entity 'Komponenten-SHA') endet ./upload.sh eaton-ellipse-eco.yaml am echten Geraet mit Exitcode 0: 'OK: Das Geraet faehrt den soeben gebauten Stand (2026-08-25 11:19:46 +0000, f54bb6535670). SHA-Beleg aus: Entity Komponenten-SHA. Zusaetzlich bestaetigt: Boot seems successful.' Beide Merkmale (Bauzeit + SHA) greifen damit wieder."
 
 ### 12. In Home Assistant die Entity 'Komponenten-SHA' aufrufen und mit dem tatsächlich geflashten Codestand vergleichen.
 expected: Die laufende Komponenten-SHA ist als HA-Entity sichtbar und lässt den späteren 14-Tage-Nachweis eindeutig einem Codestand zuordnen (PROV-03).
@@ -97,8 +96,8 @@ reported: "text_sensor/Komponenten-SHA meldet f54bb6535670, identisch mit der vo
 ## Summary
 
 total: 12
-passed: 1
-issues: 1
+passed: 2
+issues: 0
 pending: 0
 skipped: 1
 blocked: 9
@@ -107,7 +106,9 @@ blocked: 9
 
 - gap_id: G-01-11
   truth: "Das Geraet meldet im Boot-Log dieselbe Komponenten-SHA, die der Build gesetzt hat; upload.sh bestaetigt dies mit Exitcode 0 (PROV-01, PROV-02)."
-  status: failed
+  status: resolved
+  resolved_by: "a9f2223 (Direktfix statt Gap-Plan, auf Wunsch des Anwenders)"
+  resolved_at: 2026-08-25
   reason: "User reported: ./upload.sh endete mit Exitcode 4 (UNENTSCHIEDEN) statt 0 -- Bauzeit stimmt, aber keine 'Component SHA:'-Zeile im Zeitfenster."
   severity: major
   test: 11
