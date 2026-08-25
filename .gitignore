@@ -5,3 +5,8 @@ secrets.yaml
 .superpowers/
 .cache/
 __pycache__/
+
+# Arbeitsmitschnitte von tools/ausfall-mitschnitt.sh. Sie laufen im
+# Wurzelverzeichnis auf und werden ueber 14 Tage mehrere GiB gross. Was als
+# Beweisstueck taugt, wandert gepackt nach docs/hid-robustheit/ (D-15.2).
+ausfall-*.log
