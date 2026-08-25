@@ -20,6 +20,10 @@
 #     nicht sauber (git status --porcelain nicht leer), haengt es "-dirty" an.
 #   - Ein explizit angegebener Pfad, der nicht existiert, ist ein Aufruffehler:
 #     Exitcode 2, Meldung nach stderr.
+#   - Schlaegt "git status --porcelain" am Zielpfad fehl (z. B. Sperrdatei,
+#     wettlaufender git-Vorgang), endet das Werkzeug mit Exitcode 3 und einer
+#     Meldung nach stderr, statt den Arbeitsstand faelschlich als sauber zu
+#     melden.
 #
 # Die Ausgabe ist immer genau eine Zeile ohne Leerzeichen.
 set -euo pipefail
@@ -57,7 +61,17 @@ if [[ ! -d "${repo}/.git" ]]; then
 fi
 
 sha="$(git -C "$repo" rev-parse --short=12 HEAD)"
-if [[ -n "$(git -C "$repo" status --porcelain)" ]]; then
+
+# Eine "if [[ ... $(cmd) ... ]]"-Bedingung loest "-e" nicht aus, wenn cmd fehlschlaegt
+# (Standardverhalten von bash, kein Tippfehler). Ein fehlgeschlagenes "git status"
+# darf deshalb NICHT als "nichts zu melden" (leere Ausgabe) durchgehen -- sonst
+# wuerde ein tatsaechlich schmutziger Checkout als sauber gemeldet. Status und
+# Ausgabe werden darum getrennt erfasst.
+if ! status_out="$(git -C "$repo" status --porcelain)"; then
+  echo "Fehler: git status in ${repo} fehlgeschlagen." >&2
+  exit 3
+fi
+if [[ -n "$status_out" ]]; then
   sha="${sha}-dirty"
 fi
 echo "$sha"
