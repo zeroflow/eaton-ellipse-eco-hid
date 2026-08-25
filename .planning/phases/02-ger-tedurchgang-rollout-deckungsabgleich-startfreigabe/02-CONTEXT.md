@@ -29,12 +29,39 @@ Roadmap-Erstellung (2026-08-23) und dieser Besprechung (2026-08-25) verschieben 
    `Letzte Erholung`, der den Neustart überlebt hat:
    `#1 (0 je Ausfall, 1 je 24 h) | ausl=Stufe 2 erschoepft, kein Lesezyklus | cyc=25 rd=18
    det=0 conn=1 proto=1 dev=1 age=247s heap=285660 lb=0 frisch=0`, dazu
-   `Reset Reason: Reboot request from ups_hid`. Das Fehlerbild ist entscheidend:
-   `conn=1 proto=1 dev=1 det=0` — die USV war durchgehend **verbunden und enumeriert**, das
-   Protokoll erkannt, nur die Reports blieben aus (18 Lesefehler am Stück). Ein **Hänger bei
-   stehender Verbindung**, kein Abriss. Das ist das Bild der zwei Altausfälle und bestätigt
-   die M1-Entscheidung von der anderen Seite: ein Port-Zyklus hätte hier nichts geholfen,
-   der Port war nie das Problem.
+   `Reset Reason: Reboot request from ups_hid`.
+
+   **Was der String belegt — und was nicht.** `build_recovery_evidence()`
+   (`esphome-components/components/ups_hid/ups_hid.cpp:929-955`) liest `conn`, `proto` und
+   `dev` **live im Moment des Neustartbeschlusses**. Der String ist damit eine
+   Momentaufnahme am *Ende* der 247 Sekunden, kein Protokoll des Fehlerverlaufs.
+   - **Belegt:** Zum Zeitpunkt des Beschlusses war das Gerät verbunden (`conn=1`),
+     enumeriert (`dev=1`) und das Protokoll erkannt (`proto=1`), während 18 Lesevorgänge
+     über 247 s gescheitert waren (`rd=18`) und keine Protokollerkennung fehlgeschlagen war
+     (`det=0`).
+   - **Nicht belegt:** dass die Verbindung *während* dieser 247 Sekunden durchgehend stand.
+     Ein zwischenzeitlicher Abriss mit anschließender Wiederkehr erzeugt dieselbe
+     Momentaufnahme. Eine frühere Fassung dieses Abschnitts las den Befund als „Hänger bei
+     stehender Verbindung, kein Abriss" — **das trägt die Evidenz nicht.**
+   - *Wie das auffiel:* Am Abend des 2026-08-25 hat der Anwender zu Prüfzwecken USB und
+     später die Stromversorgung gezogen. Die dabei erzwungenen Erholungsereignisse tragen
+     eine in `cyc`, `rd`, `det`, `conn`, `proto`, `dev` und `age` **identische** Signatur —
+     weil beim Neustart wieder alles steckte. `cyc=25 rd=18 age=247s` sind ohnehin nur die
+     deterministische Folge davon, dass Lesevorgänge aufhören, und tragen keine Information
+     über die Ursache.
+
+   Unangetastet bleibt: es war ein echter, nicht herbeigeführter Ausfall (vom Anwender
+   bestätigt), die Leiter hat ihn ohne Zutun gefangen, und der Auslöser war der in Phase 1
+   gebaute `by_stage2_exhausted` nach rund vier statt dreißig Minuten. Offen ist allein die
+   **Art** des Ausfalls. Für die M1-Entscheidung ändert das nichts: Stufe 3 ist unabhängig
+   davon durch die Messung widerlegt.
+
+   **Der Beleg im Gerät ist seit dem Abend überschrieben.** `Letzte Erholung` trägt immer
+   nur das jüngste Ereignis; nach den beiden provozierten Neustarts steht dort `#3`. Die
+   einzigen verbliebenen Kopien des 14:05-Befunds sind
+   `docs/hid-robustheit/ausfall-2026-08-25-mitschnitt.log.gz` und die Grundlinienwerte in
+   `01-UAT.md`. Einzelheiten zum Abend in
+   `.planning/notes/2026-08-25-netzwerkarbeit-erwartete-ausfaelle.md`.
 
 Der Ernstfall liegt **vor Tag 0** und zählt damit nicht zur 14-Tage-Frist. Er belegt
 Phase-1-Anforderungen (RECOV-01, RECOV-02, RECOV-04, DIAG-04), nicht SOAK-03/04.
@@ -198,6 +225,22 @@ Auswertung der Frist (Phase 5).
   trägt die Beweissicherung über den Neustart, und sie hat getragen. Aber im NVS liegt nur
   das **letzte** Ereignis. Bei mehreren Ausfällen lebt der Detailbefund der früheren allein
   in der HA-Historie. **Damit ist SOAK-01 keine Formalie, sondern trägt SOAK-04 mit.**
+  Am Abend des 2026-08-25 ist genau das eingetreten: zwei provozierte Neustarts haben den
+  Beleg des 14:05-Ereignisses im Gerät überschrieben.
+
+  Zwei weitere Grenzen sind seither belegt und gehören in dieselbe Auswertung:
+  - **Der Beweis-String ist eine Momentaufnahme, kein Verlauf.** `conn`, `proto` und `dev`
+    werden im Moment des Neustartbeschlusses gelesen (`ups_hid.cpp:929-955`), also am Ende
+    der Fehlerserie. Ein zwischenzeitlicher Abriss ist von einem durchgehenden Ausbleiben
+    der Reports darin **nicht unterscheidbar**. Wer aus `conn=1 proto=1 dev=1` auf den
+    Verlauf schließt, überdehnt den Befund — siehe `<domain>`.
+  - **Die Restlaufzeit des 24-h-Neustartfensters ist nirgends ablesbar.** Das Fenster misst
+    aufsummierte Gerätelaufzeit, nicht Wanduhrzeit (`ups_hid.cpp:849-875`,
+    `constants_ups.h:151-152`); `window_ms` erscheint weder als Entity noch in
+    `dump_config()`, das nur `window_count` und `total` ausgibt. Ist das Budget erschöpft,
+    lässt sich am Gerät nicht feststellen, wann Stufe 4 wieder scharf wird. Der Zustand
+    selbst ist über `usb_recovery_given_up` und `Letzte Erholung` sichtbar, der Zeitpunkt
+    seiner Aufhebung nicht.
 
 ### Claude's Discretion
 
@@ -387,8 +430,9 @@ muss, geht später an Upstream und wird entsprechend geschrieben.
 <deferred>
 ## Deferred Ideas
 
-- **Härtung gegen den Hänger selbst** — der Ernstfall hat das Fehlerbild scharf gemacht
-  (Reports bleiben bei stehender, enumerierter Verbindung aus; `det=0`, `rd=18`). Die
+- **Härtung gegen den Ausfall selbst** — der Ernstfall hat gezeigt, dass Lesevorgänge über
+  247 s ausbleiben können, ohne dass die Protokollerkennung scheitert (`det=0`, `rd=18`);
+  ob dabei die Verbindung stand, ist offen (siehe `<domain>`). Die
   Roadmap legt Härtung ausdrücklich hinter die Beobachtungsfrist: erst beobachten, dann
   härten, wo sich zeigt, dass es nicht reicht. Gehört nach Phase 5, nicht hierher.
 - **Ratenbegrenzung und `given_up` bleiben unbelegt** — Folge von D-02. Beide sind nie echt
