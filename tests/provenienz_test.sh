@@ -186,6 +186,84 @@ else
   fail "Provenienzblock in upload.sh konnte fuer Pruefung 10 nicht extrahiert werden (sha_fehler=\"\" / exit 6 / abschliessendes fi nicht gefunden)"
 fi
 
+# 11. Der SHA-Beleg haengt nicht mehr allein am Boot-Log. Die on_boot-Zeile
+#     "Component SHA:" feuert vor Ethernet/API und erreicht deshalb nur die
+#     serielle Konsole -- "build.sh logs" sieht nach einem OTA stattdessen ein
+#     neu ausgefuehrtes dump_config(), das keine on_boot-Aktionen enthaelt.
+#     upload.sh MUSS daher auf die Entity "Komponenten-SHA" ausweichen koennen,
+#     und die UNENTSCHIEDEN-Meldung darf nicht laenger "LOG_SECONDS erhoehen"
+#     als Abhilfe nennen -- das konnte den Fall nie beheben (Gap G-01-11).
+if grep -q '^sha_von_entity() {' "$UPLOAD_SH" \
+   && grep -q 'text_sensor/Komponenten-SHA' "$UPLOAD_SH" \
+   && ! grep -q 'LOG_SECONDS erhoehen.*on_boot\|zu kurz (LOG_SECONDS erhoehen) oder eaton' "$UPLOAD_SH"; then
+  ok "upload.sh erhebt die Komponenten-SHA ersatzweise ueber die Entity, ohne die alte Falschdiagnose"
+else
+  fail "upload.sh weicht nicht auf die Entity 'Komponenten-SHA' aus oder nennt weiter LOG_SECONDS als Abhilfe"
+fi
+
+# 12. Zaehne-Nachweis fuer den neuen Weg: sha_von_entity wird wortgetreu aus
+#     $UPLOAD_SH extrahiert und gegen einen lokalen Miniserver gefahren, der
+#     dieselbe JSON-Antwort liefert wie der Webserver des Geraets. Kein Geraet
+#     noetig, aber echtes Laufzeitverhalten -- inklusive des Falls, dass im Log
+#     gar keine Adresse steht (dann MUSS die Funktion fehlschlagen statt eine
+#     leere SHA zurueckzugeben, die spaeter gegen jeden Wert matchen wuerde).
+fn_start=$(grep -n '^sha_von_entity() {' "$UPLOAD_SH" | head -1 | cut -d: -f1)
+if [[ -n "$fn_start" ]]; then
+  fn_end=$(awk -v s="$fn_start" 'NR>=s && /^}$/ {print NR; exit}' "$UPLOAD_SH")
+fi
+if [[ -n "${fn_start:-}" && -n "${fn_end:-}" ]]; then
+  srv_dir="${WORK}/srv"; mkdir -p "$srv_dir"
+  port_file="${WORK}/port"
+  python3 - "$srv_dir" "$port_file" <<'PYSRV' &
+import http.server, socketserver, sys, threading
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/text_sensor/Komponenten-SHA":
+            b = b'{"id":"text_sensor/Komponenten-SHA","value":"abc123def456","state":"abc123def456"}'
+            self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers()
+            self.wfile.write(b)
+        else:
+            self.send_response(404); self.end_headers()
+    def log_message(self, *a): pass
+srv = socketserver.TCPServer(("127.0.0.1", 0), H)
+open(sys.argv[2], "w").write(str(srv.server_address[1]))
+srv.serve_forever()
+PYSRV
+  srv_pid=$!
+  for _ in $(seq 1 50); do [[ -s "$port_file" ]] && break; sleep 0.1; done
+  port="$(cat "$port_file" 2>/dev/null)"
+
+  harness2="${WORK}/entity_harness.sh"
+  {
+    echo '#!/usr/bin/env bash'
+    echo 'set -uo pipefail'
+    echo "PROJECT_DIR=\"${WORK}/leer\""   # bewusst ohne secrets.yaml -> ohne Digest-Auth
+    # Nur den Endpunkt umlenken: der Miniserver kann keinen Port 80 belegen, die
+    # echte Adress- und JSON-Auswertung der Funktion bleibt dabei unangetastet.
+    echo "curl() { local a args=(); for a in \"\$@\"; do args+=(\"\${a/http:\\/\\/127.0.0.1\\//http://127.0.0.1:${port}/}\"); done; command curl \"\${args[@]}\"; }"
+    sed -n "${fn_start},${fn_end}p" "$UPLOAD_SH"
+    echo 'if r="$(sha_von_entity "$1")"; then echo "GOT:${r}"; else echo "FAIL:$?"; fi'
+  } > "$harness2"
+  chmod +x "$harness2"
+  mkdir -p "${WORK}/leer"
+
+  gutes_log="${WORK}/gut.log"
+  printf 'INFO Successfully connected to geraet @ 127.0.0.1 in 0.00s\n' > "$gutes_log"
+  ohne_adresse="${WORK}/ohne.log"; printf 'nichts brauchbares\n' > "$ohne_adresse"
+
+  out_gut="$("$harness2" "$gutes_log" 2>&1)"
+  out_ohne="$("$harness2" "$ohne_adresse" 2>&1)"
+  kill "$srv_pid" 2>/dev/null
+
+  if [[ "$out_gut" == "GOT:abc123def456" && "$out_ohne" == FAIL:* ]]; then
+    ok "sha_von_entity liest die SHA aus der Entity und scheitert sauber ohne Adresse im Log"
+  else
+    fail "sha_von_entity verhaelt sich falsch -- mit Adresse: '${out_gut}', ohne Adresse: '${out_ohne}'"
+  fi
+else
+  fail "sha_von_entity konnte fuer Pruefung 12 nicht aus upload.sh extrahiert werden"
+fi
+
 echo
 if (( failures == 0 )); then
   echo "Alle Pruefungen bestanden."
