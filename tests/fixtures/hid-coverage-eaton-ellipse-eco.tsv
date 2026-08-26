@@ -110,7 +110,7 @@ UPS.PowerSummary.PresentStatus.ShutdownImminent	0x01	-	-	-	ausgelassen	Doppeldek
 UPS.PowerSummary.RemainingCapacity	0x06	battery.level	battery.charge	sensor:battery_level	exportiert	-
 UPS.PowerSummary.RemainingCapacity	0x06	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
 UPS.PowerSummary.RemainingCapacityLimit	0x08	battery.charge_low	battery.charge.low	sensor:battery_charge_low	exportiert	-
-UPS.PowerSummary.RemainingCapacityLimitSetting	0x22	battery.charge_low	-	number:battery_charge_low	exportiert	Nur Schreibpfad: set_remaining_capacity_limit() schreibt Report 0x22, gelesen wird die Schwelle aus Report 0x08
+UPS.PowerSummary.RemainingCapacityLimitSetting	0x22	battery.charge_low	-	number:battery_charge_low	exportiert	Schreibpfad unveraendert (D-06): set_remaining_capacity_limit() schreibt Report 0x22; seit Plan 02-01 wird 0x22 zusaetzlich als Gegenprobe gelesen (sensor:battery_charge_low_setting), die fuehrende Schwelle liest weiterhin Report 0x08
 UPS.PowerSummary.RunTimeToEmpty	0x06	battery.runtime_minutes	battery.runtime	sensor:runtime	exportiert	32 Bit ab Byte 2, in Sekunden; nut_server rechnet Minuten zurueck in Sekunden
 UPS.PowerSummary.RunTimeToEmpty	0x06	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
 # Abgeleitete, konstante und im Deskriptor nicht deklarierte Werte.
@@ -130,3 +130,16 @@ UPS.PowerSummary.RunTimeToEmpty	0x06	-	-	-	ausgelassen	Doppeldeklaration als Inp
 -	-	-	outlet.desc	-	ausgelassen	mge-hid.c: outlet.desc haengt zwar am Pfad UPS.OutletSystem.Outlet.[1].OutletID, liest ihn aber nicht -- HU_FLAG_ABSENT liefert den festen Text "Main Outlet" allein aus dem Vorhandensein des Pfads. Der Deskriptor deklariert kein iName fuer Outlets; ups_hid hat zudem keine Outlet-Struktur
 -	-	-	outlet.1.desc	-	ausgelassen	mge-hid.c: outlet.1.desc haengt an UPS.OutletSystem.Outlet.[2].OutletID, HU_FLAG_ABSENT liefert den festen Text "PowerShare Outlet 1". Kein iName im Deskriptor; ups_hid hat zudem keine Outlet-Struktur
 -	-	-	outlet.2.desc	-	ausgelassen	mge-hid.c: outlet.2.desc haengt an UPS.OutletSystem.Outlet.[3].OutletID, HU_FLAG_ABSENT liefert den festen Text "PowerShare Outlet 2". Kein iName im Deskriptor; ups_hid hat zudem keine Outlet-Struktur
+-	-	-	-	binary_sensor:usb_recovery_given_up	exportiert	Zustand der Erholungsleiter selbst (Stufe-4-Ratenbudget erschoepft), gespeist aus dem NVS-Fenster, keine Usage des Geraete-Deskriptors
+-	-	-	-	sensor:free_heap_internal	exportiert	Laufzeitkennzahl des ESP32 (heap_caps_get_free_size, MALLOC_CAP_INTERNAL), keine Usage des Geraete-Deskriptors
+-	-	-	-	sensor:recovery_errors_stage1	exportiert	Fehlerzaehler der Erholungsleiter Stufe 1 (Protokoll-Neuerkennung), Komponentenzustand ohne Report-Bezug
+-	-	-	-	sensor:recovery_errors_stage2	exportiert	Fehlerzaehler der Erholungsleiter Stufe 2 (Geraet neu oeffnen), Komponentenzustand ohne Report-Bezug
+-	-	-	-	sensor:recovery_errors_stage4	exportiert	Fehlerzaehler der Erholungsleiter Stufe 4 (Neustart), Komponentenzustand ohne Report-Bezug
+-	-	-	-	sensor:seconds_since_last_read	exportiert	Zeitabstand seit dem letzten erfolgreichen Lesezyklus, aus dem Laufzeitzustand des Loop-Tasks, nicht aus einem Report
+-	-	-	-	sensor:usb_devices	exportiert	Ergebnis der USB-Enumeration des Host-Stacks (Anzahl erkannter Geraete), keine HID-Usage
+-	-	-	-	sensor:usb_recovery_cycles	exportiert	Zaehler gefahrener Port-Power-Zyklen (Erholungsstufe 3), Komponentenzustand
+-	-	-	-	sensor:usb_recovery_reboots	exportiert	Zaehler automatischer Neustarts (Erholungsstufe 4), im NVS gefuehrt, Komponentenzustand
+-	-	-	-	text_sensor:last_recovery	exportiert	Beweissicherung des letzten Erholungsereignisses als Freitext, ueberlebt den Neustart im NVS, kein Report
+-	-	-	-	text_sensor:last_recovery_reason	exportiert	Stabiles Enum-Kuerzel des letzten Erholungsgrunds neben last_recovery, Komponentenzustand ohne Report-Bezug
+UPS.PowerSummary.RemainingCapacityLimitSetting	0x22	battery.charge_low_setting	-	sensor:battery_charge_low_setting	exportiert	Gegenprobe zu Report 0x08 (D-05 aus 02-CONTEXT.md), additiv neben sensor:battery_charge_low; ob 0x22 tatsaechlich antwortet, entscheidet erst der Geraetedurchgang in Plan 02-04
+-	-	-	-	sensor:battery_charge_low_delta	exportiert	Abgeleiteter Wert ohne eigene Usage: Differenz der Register 0x22 und 0x08 in Prozentpunkten (D-05)
