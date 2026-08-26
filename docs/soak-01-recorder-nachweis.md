@@ -5,6 +5,12 @@ Annahmekriterium stehen hier fest; der Abschnitt „Befund" wird in Plan 02-05 a
 ausgefüllt — der eigentliche Wert liegt in der Home-Assistant-Instanz des Anwenders und damit
 außerhalb dieses Repos.
 
+**Fortgeschrieben 2026-08-26 (Plan 02-05):** Der Konfigurationsbeleg liegt vor, der Wirkungsbeleg
+ist **ausstehend** — der Erhebungsversuch lief gegen einen nicht existierenden Datenbankpfad, siehe
+Abschnitt „Befund". SOAK-01 gilt damit weiterhin als **nicht erfüllt**; eine Nachprüfung ist für
+ca. 2026-08-30 vorgesehen. Tag 0 ist deshalb zurückgestellt — Einzelheiten siehe
+`02-05-SUMMARY.md`.
+
 ## Warum das nicht bloß Formalie ist
 
 Der Recorder von Home Assistant hält standardmäßig **zehn Tage** vor. Bliebe es dabei, wäre der
@@ -71,6 +77,15 @@ Abschnitt „Claude's Discretion"):
     WHERE states_meta.entity_id = 'sensor.freier_interner_heap';"
   ```
 
+  > **Falle (belegt am 2026-08-26, siehe „Befund" unten):** Läuft dieser Befehl gegen einen
+  > **nicht existierenden** Pfad, legt `sqlite3` dort stillschweigend eine **neue, leere**
+  > Datenbankdatei an, statt einen Fehler zu melden. Die Abfrage liefert daraufhin
+  > `no such table: states` — das **sieht** wie ein negativer Befund aus („keine Historie
+  > vorhanden"), ist aber nur das Ergebnis der leeren Neuanlage und sagt über die tatsächliche
+  > Recorder-Datenbank **gar nichts** aus, weil diese nie geöffnet wurde. Vor der Abfrage den
+  > realen Pfad bestätigen (siehe „Befund", Abschnitt Nachprüfung) — sonst wird ein
+  > Methodenfehler versehentlich als „Tiefe = 0" in den Befund übernommen.
+
 Beide Wege sind für den Nachweis gleichwertig; keiner ist vorgeschrieben.
 
 **Speicherplatz ist ausdrücklich kein Entscheidungskriterium.** Die Größenordnung der
@@ -97,17 +112,68 @@ lässt.
 
 ## Befund
 
-Wird im Gerätetermin erhoben und in Plan 02-05 eingetragen. Die folgende Tabelle nennt die
-einzutragenden Felder; die Wertespalte ist bewusst leer.
+Erhoben im Gerätetermin, Plan 02-05, 2026-08-26.
 
 | Feld | Wert |
 |---|---|
-| Datum und Uhrzeit der Erhebung | |
-| Gewählter Ausführungsweg (`sql:`-Integration oder `sqlite3`-CLI) | |
-| `purge_keep_days`-Wert | |
-| Rohergebnis der Abfrage (`oldest`, Unix-Zeitstempel) | |
-| Daraus abgeleitete Aufbewahrungstiefe in Tagen | |
-| Annahmekriterium erfüllt? | |
+| Datum und Uhrzeit der Erhebung | 2026-08-26 (Gerätetermin; Uhrzeit nicht gesondert protokolliert) |
+| Gewählter Ausführungsweg (`sql:`-Integration oder `sqlite3`-CLI) | `sqlite3`-CLI (Versuch) — lief gegen einen falschen Pfad, siehe unten |
+| `purge_keep_days`-Wert | 31, gesetzt am 2026-08-26 |
+| Rohergebnis der Abfrage (`oldest`, Unix-Zeitstempel) | nicht ermittelt — die Abfrage lief gegen `~/home-assistant_v2.db`, einen Pfad ohne existierende Datenbank |
+| Daraus abgeleitete Aufbewahrungstiefe in Tagen | nicht ableitbar ohne Rohergebnis |
+| Annahmekriterium erfüllt? | Nein — nicht erfüllt, weil eine der beiden Hälften unvermessen ist (nicht: weil sie gemessen wurde und zu gering ausfiel) |
+
+### Konfigurationsbeleg: erbracht
+
+`purge_keep_days` steht auf **31**, gesetzt am 2026-08-26 — über der geforderten Marke von
+mindestens 20 (D-13).
+
+### Wirkungsbeleg: ausstehend
+
+Der Abfrageversuch im Gerätetermin lief gegen `~/home-assistant_v2.db` im Home-Verzeichnis des
+Nutzers — einen Pfad, unter dem keine Recorder-Datenbank existiert. `sqlite3` legt bei einem
+fehlenden Pfad stillschweigend eine **neue, leere** Datenbankdatei an, statt einen Fehler über den
+fehlenden Pfad zu melden; die daraufhin erschienene Meldung `no such table: states` stammt von
+dieser leeren Neuanlage, **nicht** von der tatsächlichen Recorder-Datenbank, die nie geöffnet
+wurde. Es wurde **kein Wert** aus der echten Datenbank gelesen. Die Stray-Datei wurde dem Nutzer
+zum Löschen mitgeteilt (siehe die Falle im Abschnitt „Methode" oben).
+
+**Deshalb ausdrücklich NICHT eingetragen:** eine Tiefe von 10 Tagen, eine unzureichende Tiefe,
+oder ein gemessenes-aber-durchgefallenes Ergebnis. Keine dieser Aussagen ist durch diesen Versuch
+belegt — sie würden einen Methodenfehler in einen inhaltlichen Befund verwandeln, genau die
+Verwechslung, vor der dieses Dokument warnt.
+
+### Annahmekriterium: nicht erfüllt — mit Unterschied zum Sonderfall oben
+
+Das Kriterium ist nicht erfüllt, aber **nicht**, weil eine Messung eine zu geringe Tiefe ergeben
+hätte (das wäre der oben beschriebene Sonderfall „Einstellung stimmt, Tiefe fehlt noch"), sondern
+weil die zweite Hälfte des Kriteriums — die tatsächlich gespeicherte Tiefe — in diesem Termin
+**überhaupt nicht gemessen wurde**. Ein unvermessener Wert darf nicht stillschweigend als
+vermessener in diese Tabelle einlaufen; das ist der Zweck dieses Dokuments. **SOAK-01 bleibt
+unerfüllt.**
+
+### Nachprüfung vorgesehen für ca. 2026-08-30
+
+Grundlage dieses Datums ist eine **Arbeitsannahme, kein berechneter Termin**: der vorherige Wert
+von `purge_keep_days` wurde nie bestätigt. War er der Home-Assistant-Standardwert von 10 Tagen,
+reicht die heute bereits gespeicherte Historie höchstens rund 10 Tage zurück; das Anheben auf 31
+stoppt den Purge ab dem Änderungsdatum (2026-08-26), sodass die geforderten 14 Tage etwa am
+2026-08-30 erreicht wären. War der vorherige Wert höher, kann die Marke früher erreicht sein;
+liegt die tatsächliche Tiefe beim nächsten Versuch bereits über 14 Tagen, gilt der Wirkungsbeleg
+sofort als erbracht.
+
+**Fundort für die Nachprüfung — damit dieselbe Blockade nicht wiederholt wird.** Die
+Recorder-Datenbank liegt, je nach Installationsart:
+- unter `/config/home-assistant_v2.db` bei HA OS/Supervised — erreichbar über das Add-on
+  „Terminal & SSH", **nicht** vom Proxmox-Host aus,
+- im gemappten Config-Volume bei einer Docker-Installation,
+- oder unter `~/.homeassistant/` bei einer venv-Installation.
+
+`sudo find / -name 'home-assistant_v2.db' -size +1M` findet die echte Datei und filtert dabei
+leere Attrappen wie die aus diesem Versuch heraus (die 1-MB-Schwelle schließt eine gerade erst
+angelegte leere Datei aus).
+
+---
 
 Der Konfigurationsbeleg selbst — der `recorder:`-Block der Home-Assistant-Konfiguration — gehört
 nicht in dieses Repo; er lebt in der Home-Assistant-Instanz des Anwenders. Dieses Dokument hält
