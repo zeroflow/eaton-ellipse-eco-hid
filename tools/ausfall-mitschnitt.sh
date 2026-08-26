@@ -164,8 +164,24 @@ if [[ -z "$geraet" ]]; then
   geraet="$(sed -n 's/^[[:space:]]*device_name:[[:space:]]*//p' "${PROJECT_DIR}/eaton-ellipse-eco.yaml" | head -1 | tr -d '"')"
 fi
 
+# T-02-03 (02-CONTEXT.md/02-PLAN.md): "-u nutzer:kennwort" stuende im Klartext
+# in curls EIGENER Kommandozeile -- ueber ps(1)/procfs fuer jeden lokalen
+# Benutzer lesbar, und beim Dauerlauf (D-14) laeuft dieser curl-Prozess bis zu
+# 14 Tage. Stattdessen ein netrc mit Rechten 600 in einem temporaeren, nur dem
+# eigenen Benutzer gehoerenden Verzeichnis; curl liest Nutzer/Kennwort daraus,
+# "--digest" bleibt fuer das Auth-Verfahren gesetzt. Der Verzeichnis-Trap
+# raeumt beim Skriptende auf -- auch beim Dauerlauf unter systemd (SIGTERM
+# durchlaeuft den normalen Bash-Exit-Pfad, an den EXIT-Traps haengen).
 zugang=()
-[[ -n "$nutzer" ]] && zugang=(--digest -u "${nutzer}:${kennwort}")
+if [[ -n "$nutzer" ]]; then
+  netrc_dir="$(mktemp -d)"
+  chmod 700 "$netrc_dir"
+  trap 'rm -rf "$netrc_dir"' EXIT
+  netrc_datei="${netrc_dir}/netrc"
+  printf 'machine %s\nlogin %s\npassword %s\n' "$geraet" "$nutzer" "$kennwort" > "$netrc_datei"
+  chmod 600 "$netrc_datei"
+  zugang=(--digest --netrc-file "$netrc_datei")
+fi
 
 if ! curl -s -o /dev/null --max-time 8 ${zugang[@]+"${zugang[@]}"} "http://${geraet}/" ; then
   echo "Fehler: ${geraet} ist nicht erreichbar. Adresse per GERAET=... vorgeben." >&2

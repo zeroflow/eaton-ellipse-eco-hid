@@ -10,3 +10,9 @@ __pycache__/
 # Wurzelverzeichnis auf und werden ueber 14 Tage mehrere GiB gross. Was als
 # Beweisstueck taugt, wandert gepackt nach docs/hid-robustheit/ (D-15.2).
 ausfall-*.log
+
+# Dauerlauf-Protokoll von tools/ausfall-dauerlauf.sh. Der Standardablageort
+# liegt bereits ausserhalb des Arbeitsbaums (XDG_STATE_HOME); dieses Muster
+# deckt zusaetzlich den Fall ab, dass PROTOKOLL_DIR versehentlich in den
+# Arbeitsbaum zeigt (D-15.2).
+ausfall-dauerlauf.log
