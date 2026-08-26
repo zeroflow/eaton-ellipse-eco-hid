@@ -123,7 +123,7 @@ laufen beginnen.
 
   5. `docs/nut-variablen-abgleich.md` und `docs/offene-punkte.md` geben den Schlussstand wieder, und
      Tag 0 des Dauerbetriebs ist mit Datum und laufender Komponenten-SHA festgehalten.
-**Plans:** 3/6 plans executed
+**Plans:** 4/6 plans executed
 
 Plans:
 **Wave 1** *(drei Pläne parallel, keiner fasst das Gerät an)*
@@ -134,7 +134,7 @@ Plans:
 
 **Wave 2** *(blockiert auf Wave 1 — der eine Termin am Gerät)*
 
-- [ ] 02-04-PLAN.md — Gerätedurchgang: Flash, Entity-Inventar, `0x22`-Befund, provozierter Netzausfall (SOAK-02, HID-01, HID-02)
+- [x] 02-04-PLAN.md — Gerätedurchgang: Flash, Entity-Inventar, `0x22`-Befund, provozierter Netzausfall (SOAK-02, HID-01, HID-02)
 
 **Wave 3** *(blockiert auf Wave 2)*
 
@@ -234,7 +234,7 @@ der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Erholungsleiter entkoppeln und beobachtbar machen | 4/4 | In Progress|  |
-| 2. Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe | 3/6 | In Progress|  |
+| 2. Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe | 4/6 | In Progress|  |
 | 3. Upstream-Rückgabe | 0/TBD | Not started | - |
 | 4. Weg für neue USVs | 0/TBD | Not started | - |
 | 5. Dauerbetriebsnachweis | 0/TBD | Not started | - |

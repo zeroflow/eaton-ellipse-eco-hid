@@ -26,7 +26,7 @@
 ### Dauerbetriebsnachweis (SOAK)
 
 - [ ] **SOAK-01**: Die HA-Recorder-Aufbewahrung ist nachweislich auf mindestens 14 Tage eingestellt, bevor die Beobachtungsfrist beginnt
-- [ ] **SOAK-02**: Der Robustheits-Stand läuft auf dem produktiven Gerät, und alle Diagnose-Entities liefern Werte, bevor die Frist zu zählen beginnt
+- [x] **SOAK-02**: Der Robustheits-Stand läuft auf dem produktiven Gerät, und alle Diagnose-Entities liefern Werte, bevor die Frist zu zählen beginnt
 - [ ] **SOAK-03**: 14 Tage Dauerbetrieb ohne manuellen Neustart und ohne Umstecken sind über die HA-Historie belegt
 - [ ] **SOAK-04**: Jeder in dieser Zeit aufgetretene Aussetzer ist in der HA-Historie auffindbar, mit Grund, betroffener Stufe und Dauer — und endete ohne manuelles Zutun
 - [ ] **SOAK-05**: Der Nachweis ist als Auswertung im Repo abgelegt, nicht nur als HA-Screenshot
@@ -39,8 +39,8 @@
 
 ### Deckungsabgleich abschließen (HID)
 
-- [ ] **HID-01**: Im selben Gerätedurchgang ist geklärt, ob Report `0x22` auf eine Leseanfrage antwortet — je nach Ergebnis wird der Lesepfad ergänzt oder die Tabellenzeile begründet auf `ausgelassen` gesetzt
-- [ ] **HID-02**: Die zurückgestellten Geräteprüfungen der Tasks 6, 7, 8, 8a, 10 und 11 sind durchgeführt und ihr Ergebnis ist festgehalten
+- [x] **HID-01**: Im selben Gerätedurchgang ist geklärt, ob Report `0x22` auf eine Leseanfrage antwortet — je nach Ergebnis wird der Lesepfad ergänzt oder die Tabellenzeile begründet auf `ausgelassen` gesetzt
+- [x] **HID-02**: Die zurückgestellten Geräteprüfungen der Tasks 6, 7, 8, 8a, 10 und 11 sind durchgeführt und ihr Ergebnis ist festgehalten
 - [x] **HID-03**: `./tests/hid_coverage_test.sh` läuft grün — kein offener Befund mehr
 - [ ] **HID-04**: `docs/nut-variablen-abgleich.md` und `docs/offene-punkte.md` geben den Schlussstand wieder
 

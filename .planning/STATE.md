@@ -5,15 +5,15 @@ milestone_name: milestone
 current_phase: 02
 current_phase_name: ger-tedurchgang-rollout-deckungsabgleich-startfreigabe
 status: executing
-stopped_at: Completed 02-03-PLAN.md
-last_updated: "2026-08-26T12:51:00.971Z"
+stopped_at: Completed 02-04-PLAN.md
+last_updated: "2026-08-26T13:23:59.138Z"
 last_activity: 2026-08-26
 last_activity_desc: Phase 02 execution started
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 10
-  completed_plans: 7
+  completed_plans: 8
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 ## Current Position
 
 Phase: 02 (ger-tedurchgang-rollout-deckungsabgleich-startfreigabe) — EXECUTING
-Plan: 4 of 6
+Plan: 5 of 6
 Status: Ready to execute
 Last activity: 2026-08-26 — Phase 02 execution started
 
-Progress: [███████░░░] 70%
+Progress: [████████░░] 80%
 
 ## Performance Metrics
 
@@ -65,6 +65,7 @@ Progress: [███████░░░] 70%
 | Phase 02 P01 | ~50min | 3 tasks | 10 files |
 | Phase 02 P02 | 50min | 3 tasks | 6 files |
 | Phase 02 P03 | ~40min | 3 tasks | 3 files |
+| Phase 02 P04 | 35min | 3 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -91,6 +92,8 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Phase ?]: 02-02: SOAK-01 bleibt in REQUIREMENTS.md unmarkiert -- der woertliche HA-Recorder-Beleg (D-13) ist Plan 02-03s Aufgabe, dieser Plan liefert nur den zweiten Beobachtungskanal (D-14/D-15)
 - [Phase ?]: 02-03: Ausfallbericht als einzige Analysestelle des 14:05-Ernstfalls (D-03), belegt/nicht-belegt sauber getrennt, alle drei D-16-Grenzen mit Codeverweis
 - [Phase ?]: 02-03: SOAK-01 bleibt in REQUIREMENTS.md unmarkiert -- dieser Plan liefert nur Methode und Annahmekriterium fuer den SOAK-01-Beleg, der tatsaechliche Befund folgt in Plan 02-05
+- [Phase ?]: 02-04: HID-01 entschieden -- Report 0x22 antwortet (75 saubere Lesezyklen, kein ESP_ERR_*), additiver Lesezweig aus 02-01 bleibt, kein Ruecknahmepaket noetig
+- [Phase ?]: 02-04: NUT-Status-Timing in Home Assistant als offener Befund dokumentiert statt als Fehler/Fehlwahrnehmung gewertet -- vierte Beobachtbarkeitsgrenze (Port 3493 von keinem Kanal erfasst) festgehalten, Klaerung an 02-05/docs/offene-punkte.md verwiesen
 
 ### Pending Todos
 
@@ -112,6 +115,6 @@ Keine.
 
 ## Session Continuity
 
-Last session: 2026-08-26T12:51:00.962Z
-Stopped at: Completed 02-03-PLAN.md
+Last session: 2026-08-26T13:23:59.129Z
+Stopped at: Completed 02-04-PLAN.md
 Resume file: None
