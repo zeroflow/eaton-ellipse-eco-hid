@@ -2,6 +2,10 @@
 
 **Stand:** 2026-08-21, Commit `18a799d`
 
+**Fortgeschrieben:** 2026-08-26, Plan 02-05 (`02-ger-tedurchgang-rollout-deckungsabgleich-startfreigabe`,
+Commit-Basis `1ed5868`) — Schlussstand nach dem Gerätedurchgang (Plan 02-04). Überholte Aussagen
+unten sind nicht gelöscht, sondern mit einem **Fazit** versehen; die Historie bleibt lesbar.
+
 Diese Datei listet, was am Deckungsabgleich noch offen ist. Der ausführliche Plan mit den
 Arbeitsschritten je Task steht in
 [`docs/superpowers/plans/2026-08-21-hid-deckungsabgleich.md`](superpowers/plans/2026-08-21-hid-deckungsabgleich.md),
@@ -11,10 +15,11 @@ die Anforderungen in der zugehörigen Spec, der Ist-Zustand der Variablen in
 ## Wo wir stehen
 
 Das Gerät bietet laut Report-Deskriptor **94 Usages** an. Das ist eine andere Zählung als die
-der Deckungstabelle: `tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv` hat **118 Zeilen**,
-davon **103** mit einer echten Deskriptor-Usage (**74** unterschiedliche Pfade darunter — manche
-Usage steht in mehreren Zeilen) und **15** für abgeleitete oder konstante Werte ohne eigene
-Usage. Nach Status aufgeschlüsselt: **34** `exportiert`, **50** `offen`, **34** `ausgelassen`.
+der Deckungstabelle: `tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv` hat **132 Zeilen**
+(Stand 2026-08-26), davon **104** mit einer echten Deskriptor-Usage (**74** unterschiedliche
+Pfade darunter — manche Usage steht in mehreren Zeilen) und **28** für abgeleitete oder konstante
+Werte ohne eigene Usage. Nach Status aufgeschlüsselt: **48** `exportiert`, **50** `offen`, **34**
+`ausgelassen`.
 
 Der Abgleich läuft ohne Gerät:
 
@@ -22,14 +27,30 @@ Der Abgleich läuft ohne Gerät:
 ./tests/hid_coverage_test.sh
 ```
 
-Er ist derzeit **rot mit einem Befund**. Das ist der Sollzustand: der Befund *ist* der letzte
-Eintrag der Arbeitsliste, alle anderen sind erledigt.
+Er war bis Plan 02-01 **rot mit einem Befund**. Das war zu jenem Zeitpunkt der Sollzustand: der
+Befund *war* der letzte Eintrag der damaligen Arbeitsliste, alle anderen waren erledigt.
+
+**Fazit (Plan 02-05, 2026-08-26):** Der Prüfer läuft **grün**. Zwischenzeitlich (zwischen dieser
+Datei und Plan 02-01) waren es tatsächlich **zwölf** Verstöße, nicht einer — der Befund zu Report
+`0x22` unten und **elf** in `eaton-ellipse-eco.yaml` instanziierte Diagnose-Entities ohne eigene
+Zeile in der Deckungstabelle, vier davon durch Phase 1 hinzugekommen. Alle zwölf sind in Plan
+02-01 geschlossen (`tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv`, 132 Zeilen), ohne den
+Prüfer selbst zu ändern. Der Gerätedurchgang (Plan 02-04) hat danach den 0x22-Befund am Gerät
+entschieden, und Plan 02-05 hat die Tabellenzeile mit dem Geräteergebnis nachgezogen (siehe „Der
+eine offene Befund des Prüfers" unten).
 
 ## Der eine offene Befund des Prüfers
 
 | Befund | Zuständiger Task |
 |---|---|
 | Report `0x22` wird in `protocol_eaton.cpp` nicht gelesen | Task 8b |
+
+**Fazit (Plan 02-05, 2026-08-26):** Dieser Befund existiert nicht mehr. Report `0x22` **antwortet**
+(Gerätedurchgang, Plan 02-04 — 75 aufeinanderfolgende Lesezyklen, kein einziges `ESP_ERR_*`, siehe
+`docs/hid-robustheit/geraetedurchgang-befund.md#hid-01-verdikt-zu-report-0x22`). Die Tabellenzeile
+zu `sensor:battery_charge_low_setting` in `tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv` steht
+auf Status `exportiert` mit dem Geräteergebnis in der Begründung; kein Code-Rückbau war nötig
+(Ausgang A aus D-04, `02-CONTEXT.md`). Task 8b gilt damit als abgeschlossen, siehe unten.
 
 ## Offene Tasks
 
@@ -46,15 +67,24 @@ Erwartungswerte stehen in [`hid-robustheit.md`](hid-robustheit.md), Abschnitt 8.
 
 | # | Was messen | Womit | Was es entscheidet |
 |---|---|---|---|
-| M1 | Feuert der Disconnect beim Abschalten des Root-Ports überhaupt? | Power-OFF aus dem `usb_lib_task` auslösen und anhalten, `./build.sh logs eaton-ellipse-eco.yaml` mitschneiden. Erwartet binnen 2 s: `USB device disconnected`, danach `All devices freed` | Bleibt es aus, trägt Erholungsstufe 3 auf dieser Hardware nicht — dann bleibt nur `safe_reboot()` |
-| M2 | Kommt das Gerät nach dem Power-ON zurück? | Direkt danach Power-ON. Erwartet: `New USB device detected` binnen ~3 s, danach `Eaton HID protocol detected via report 0x06` und ein frischer `ups.load` über `tools/nut-vars.py` | Wirksamkeit der Stufe 3 |
-| M3 | Fällt VBUS wirklich nicht? | USB-C-Power-Meter in die Strecke (PoE allein, kein USB-Kabel zum PC); vor, während und nach M1/M2 ablesen. Erwartet 4,75–5,25 V durchgehend unverändert | Fällt die Spannung doch, wird die USV mit zurückgesetzt, und „Fehler liegt geräteseitig" entfällt als Restrisiko |
+| M1 | Feuert der Disconnect beim Abschalten des Root-Ports überhaupt? | Power-OFF aus dem `usb_lib_task` auslösen und anhalten, `./build.sh logs eaton-ellipse-eco.yaml` mitschneiden. Erwartet binnen 2 s: `USB device disconnected`, danach `All devices freed` | Bleibt es aus, trägt Erholungsstufe 3 auf dieser Hardware nicht — dann bleibt nur `safe_reboot()` — **Fazit (Phase 1, `docs/hid-robustheit/pruefung-v3-portpower.md`): durchgefallen.** VBUS bleibt konstant bei 4,8 V, der Root-Port ist auf dieser Hardware nicht stromlos schaltbar |
+| M2 | Kommt das Gerät nach dem Power-ON zurück? | Direkt danach Power-ON. Erwartet: `New USB device detected` binnen ~3 s, danach `Eaton HID protocol detected via report 0x06` und ein frischer `ups.load` über `tools/nut-vars.py` | Wirksamkeit der Stufe 3 — **Fazit: gegenstandslos.** M1 ist durchgefallen; es gibt keine erfolgreich abgeschaltete Stufe 3, deren Rückkehr M2 noch prüfen könnte |
+| M3 | Fällt VBUS wirklich nicht? | USB-C-Power-Meter in die Strecke (PoE allein, kein USB-Kabel zum PC); vor, während und nach M1/M2 ablesen. Erwartet 4,75–5,25 V durchgehend unverändert | Fällt die Spannung doch, wird die USV mit zurückgesetzt, und „Fehler liegt geräteseitig" entfällt als Restrisiko — **Fazit: gegenstandslos, Ergebnis bereits in M1 enthalten.** Dieselbe Messung, die M1 beantwortet (VBUS konstant 4,8 V), beantwortet auch M3 mit |
 
 **Was danach zu tun ist.** Gehen M1 und M2 auf, wird in `eaton-ellipse-eco.yaml`
 `usb_recovery: true` gesetzt — und erst dann. Bis dahin schlafen die Erholungsstufen 3
 (Port-Zyklus) und 4 (selbstbegrenzter Neustart); die Stufen 1 und 2 laufen unabhängig davon.
 Fällt M1 durch, bleibt der Schalter dauerhaft aus, und der Abschnitt „Stufe 3" in
 `hid-robustheit.md` bekommt das als Ergebnis eingetragen.
+
+**Fazit (Phase 1, Plan 01-01 — durch D-09/HID-04 hier nachgezogen):** Genau dieser Fall ist
+eingetreten — M1 ist durchgefallen. Der oben beschriebene gemeinsame Schalter `usb_recovery: true`
+ist seither gegenstandslos: Stufe 3 liegt hinter dem Compile-Zeit-Guard
+`UPS_HID_ENABLE_PORT_POWER_CYCLE` (Default aus, `ups_hid.h:82-83`) und ist über die Konfiguration
+gar nicht mehr erreichbar; Stufe 4 (selbstbegrenzter Neustart) hängt seit der Phase-1-Entkopplung
+an ihrem eigenen Schalter `stage4_auto_reboot` (`eaton-ellipse-eco.yaml`) und ist im
+Produktivbetrieb scharf (`stage4_auto_reboot: true`). Der Absatz oben beschreibt damit einen
+Zustand vor der Entkopplung; Einzelheiten zum Guard-Muster in `01-PATTERNS.md`.
 
 **Danach**, im selben Durchgang, für jeden zurückgestellten Task des Deckungsabgleichs die
 zugehörige Prüfung am laufenden Gerät:
@@ -74,9 +104,51 @@ Report `0x08`. Solange beide denselben Wert führen, fällt eine Abweichung nich
 Begründung `Report 0x22 antwortet nicht, nur Schreibpfad` mit Status `ausgelassen`. Diese Prüfung
 läuft im gebündelten Gerätedurchgang mit; erst danach lässt sich Task 8b entscheiden.
 
+**Fazit (Plan 02-04/02-05, 2026-08-26):** Report `0x22` **antwortet** — 75 aufeinanderfolgende
+Lesezyklen ohne ein einziges `ESP_ERR_*`, `raw=20%` durchgehend
+(`docs/hid-robustheit/geraetedurchgang-befund.md#hid-01-verdikt-zu-report-0x22`). Der additive
+Lesezweig aus Plan 02-01 bleibt unverändert im Code; `sensor:battery_charge_low_setting` liest
+`0x22` als Gegenprobe neben der weiterhin führenden Schwelle `sensor:battery_charge_low` aus
+Report `0x08` (D-05, `02-CONTEXT.md`). Kein Rückbau, kein zweiter Flash nötig. Task 8b ist
+abgeschlossen.
+
 ### Task 9 — Abschluss
 Doku fortschreiben, Schlussstand am Gerät erheben, Upstream-Kandidaten notieren. Hängt an Task 8b,
 weil der Schlussstand erst feststeht, wenn dessen Vorbedingung geklärt ist.
+
+**Fazit (Plan 02-05, 2026-08-26):** Task 8b ist geklärt, der Schlussstand steht fest. Diese Datei
+und `docs/nut-variablen-abgleich.md` sind darauf nachgezogen (HID-04). Upstream-Kandidaten notieren
+bleibt Phase 3 (`.planning/ROADMAP.md`) — Task 9 gilt damit im Rahmen dieser Phase als
+abgeschlossen.
+
+### Ergebnis des gebündelten Gerätedurchgangs (Plan 02-04)
+
+Alle sechs zurückgestellten Geräteprüfungen (Tasks 6, 7, 8, 8a, 10, 11) sind mit Gerätebeleg
+abgeschlossen. Einzelheiten und Belege stehen ausschließlich in
+[`docs/hid-robustheit/geraetedurchgang-befund.md`](hid-robustheit/geraetedurchgang-befund.md#hid-02-ergebnis-der-tasks-6-7-8-8a-10-11)
+und werden hier nicht wiederholt — dieselbe Auflage gegen Auseinanderlaufen wie bei D-03
+(`02-CONTEXT.md`).
+
+**Neuer offener Punkt aus dem Gerätedurchgang — vierte Beobachtbarkeitsgrenze.** Der
+NUT-Protokollverkehr auf Port 3493 wird von **keinem** der beiden Beobachtungskanäle erfasst: der
+Dauermitschnitt (D-14) zeichnet ausschließlich den ESPHome-`/events`-Strom auf, die HA-Historie
+hält nur die Entity-Zustände der HA-NUT-Integration, nicht den tatsächlichen Protokollaustausch auf
+der Leitung. Konkret geworden ist das beim provozierten Netzausfall des Gerätedurchgangs: der
+Nutzer berichtete ein NUT-Status-Timing in Home Assistant mit rund 30–40 s Verzug gegenüber der
+ESPHome-Seite in beiden Richtungen (Ausfall und Wiederkehr). Die naheliegendste Lesart — ein
+eigenes, von ESPHome unabhängiges Poll-Intervall der HA-NUT-Integration, gestützt auf die
+Symmetrie des Verzugs in beiden Richtungen — ist **plausibler als die ursprüngliche Deutung, aber
+ausdrücklich eine Lesart, keine belegte Tatsache**: kein Protokoll hat festgehalten, was exakt zum
+fraglichen Zeitpunkt in der HA-Entity stand. Einzelheiten, Zeittabelle und der vollständige
+Code-Befund zu `nut_server.cpp` stehen in
+`docs/hid-robustheit/geraetedurchgang-befund.md#offener-befund-nut-status-waehrend-des-netzausfalls-home-assistant`.
+
+Diese Grenze ist damit **offen** und wird hier bewusst nicht geschlossen: weder eine Korrektur am
+NUT-Server noch eine Erweiterung der Beobachtbarkeit auf Port 3493 ist Teil dieses Plans oder
+dieser Phase — beides gehört, falls nötig, in eine spätere Phase. Betroffen ist die Schnittstelle,
+über die die drei tatsächlich abhängigen Verbraucher mit der USV sprechen, nicht die ESPHome-API;
+ein reales Fehlverhalten auf dieser Strecke während eines echten Ausfalls wäre im Nachhinein nicht
+rekonstruierbar.
 
 ## Erledigt
 

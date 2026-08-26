@@ -3,6 +3,11 @@
 Vergleich der `upsc`-Ausgabe des ESP32 gegen den bestehenden NUT-Server, der dieselbe
 Eaton Ellipse ECO 1200 per `usbhid-ups` (Treiber `MGE HID 1.46`) ausliest.
 
+**Fortgeschrieben:** 2026-08-26, Plan 02-05 (`02-ger-tedurchgang-rollout-deckungsabgleich-startfreigabe`,
+Commit-Basis `1ed5868`) — D-08-Korrektur zu `battery.charge.low` (siehe unten). Die
+Zusammenfassungstabelle, die Rohausgabe und alle anderen Zeilen bleiben die datierte Aufnahme vom
+2026-08-21 und wurden nicht neu erhoben.
+
 | | Anzahl |
 |---|---|
 | Referenz (bestehender NUT-Server) | 41 |
@@ -21,12 +26,17 @@ Erhebung: `LIST VAR eaton` gegen `192.168.4.187:3493`, Firmware `build_time_str
 
 ## Abgedeckt, Wert identisch
 
-`battery.charge` · `battery.charge.low` · `battery.runtime` · `device.mfr` · `device.model` ·
+`battery.charge` · `battery.runtime` · `device.mfr` · `device.model` ·
 `device.serial` · `device.type` · `input.transfer.high` · `input.transfer.low` ·
 `output.voltage` · `ups.delay.shutdown` · `ups.delay.start` · `ups.firmware` · `ups.mfr` ·
 `ups.model` · `ups.productid` · `ups.serial` · `ups.status` · `ups.vendorid`
 
 ## Abgedeckt, Wert weicht ab
+
+> **Korrektur (D-08, Plan 02-05):** Der Eintrag zur Battery-Ladeschwelle stand bis 2026-08-26 oben
+> unter „Wert identisch", weil beide Seiten denselben Zahlenwert melden. Das war falsch abgelegt —
+> es sind zwei verschiedene Reports, keine identische Quelle. Die Zeile steht jetzt hier, siehe die
+> letzte Tabellenzeile.
 
 | Variable | Referenz | ESP32 | Grund |
 |---|---|---|---|
@@ -34,6 +44,7 @@ Erhebung: `LIST VAR eaton` gegen `192.168.4.187:3493`, Firmware `build_time_str
 | `output.voltage.nominal` | 230 | 230.0 | Formatierung: `format_nut_value()` gibt Fließkommawerte mit einer Nachkommastelle aus |
 | `battery.type` | PbAc | PbAcid | `ups_hid` normalisiert die Chemiebezeichnung bewusst auf die NUT-Kennung (`constants_ups.h:110`); `usbhid-ups` reicht den USB-Deskriptor roh durch |
 | `ups.beeper.status` | disabled | enabled | Kein Zuordnungsfehler. Der Rohwert von Report `0x1f` ist `0x02`, und die Zuordnung 1=disabled / 2=enabled / 3=muted entspricht der NUT-Konvention. Die Referenzaufnahme ist älter als der aktuelle Gerätezustand |
+| `battery.charge.low` | 20 (Report `0x22`) | 20 (Report `0x08`) | Vergleich zweier verschiedener Reports, kein Zufall (D-08, umgezogen aus „Wert identisch"): die Referenz (`usbhid-ups`) liest `0x22`, dieses Projekt liest `0x08` — beide melden denselben Wert. Das ist die stärkste vorhandene Gegenprobe zur Registerfrage aus D-05 (`02-CONTEXT.md`), **aber eine Gegenprobe, kein Beweis gemeinsamer Herkunft**: es sind zwei unabhängige Register, die heute übereinstimmen und morgen auseinanderlaufen könnten. Bestätigt am Gerät (Plan 02-04, 2026-08-26): Report `0x22` antwortet, `sensor:battery_charge_low_setting` = 20 %, `sensor:battery_charge_low_delta` = 0 % über 75 aufeinanderfolgende Lesezyklen, siehe `docs/hid-robustheit/geraetedurchgang-befund.md#hid-01-verdikt-zu-report-0x22` |
 
 ## Zusätzlich, nicht in der Referenz
 
