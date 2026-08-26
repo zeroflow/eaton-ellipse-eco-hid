@@ -42,7 +42,7 @@
 - [x] **HID-01**: Im selben Gerätedurchgang ist geklärt, ob Report `0x22` auf eine Leseanfrage antwortet — je nach Ergebnis wird der Lesepfad ergänzt oder die Tabellenzeile begründet auf `ausgelassen` gesetzt
 - [x] **HID-02**: Die zurückgestellten Geräteprüfungen der Tasks 6, 7, 8, 8a, 10 und 11 sind durchgeführt und ihr Ergebnis ist festgehalten
 - [x] **HID-03**: `./tests/hid_coverage_test.sh` läuft grün — kein offener Befund mehr
-- [ ] **HID-04**: `docs/nut-variablen-abgleich.md` und `docs/offene-punkte.md` geben den Schlussstand wieder
+- [x] **HID-04**: `docs/nut-variablen-abgleich.md` und `docs/offene-punkte.md` geben den Schlussstand wieder
 
 ### Upstream-Rückgabe (PR)
 

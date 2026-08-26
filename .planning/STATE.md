@@ -5,8 +5,8 @@ milestone_name: milestone
 current_phase: 02
 current_phase_name: ger-tedurchgang-rollout-deckungsabgleich-startfreigabe
 status: executing
-stopped_at: Completed 02-04-PLAN.md
-last_updated: "2026-08-26T13:23:59.138Z"
+stopped_at: Completed 02-05-PLAN.md -- SOAK-01 Wirkungsbeleg ausstehend, Tag 0/Plan 02-06 zurueckgestellt
+last_updated: "2026-08-26T13:42:55.134Z"
 last_activity: 2026-08-26
 last_activity_desc: Phase 02 execution started
 progress:
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 ## Current Position
 
 Phase: 02 (ger-tedurchgang-rollout-deckungsabgleich-startfreigabe) — EXECUTING
-Plan: 5 of 6
+Plan: 6 of 6
 Status: Ready to execute
 Last activity: 2026-08-26 — Phase 02 execution started
 
@@ -66,6 +66,7 @@ Progress: [████████░░] 80%
 | Phase 02 P02 | 50min | 3 tasks | 6 files |
 | Phase 02 P03 | ~40min | 3 tasks | 3 files |
 | Phase 02 P04 | 35min | 3 tasks | 1 files |
+| Phase 02 P05 | ~20min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -94,6 +95,10 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Phase ?]: 02-03: SOAK-01 bleibt in REQUIREMENTS.md unmarkiert -- dieser Plan liefert nur Methode und Annahmekriterium fuer den SOAK-01-Beleg, der tatsaechliche Befund folgt in Plan 02-05
 - [Phase ?]: 02-04: HID-01 entschieden -- Report 0x22 antwortet (75 saubere Lesezyklen, kein ESP_ERR_*), additiver Lesezweig aus 02-01 bleibt, kein Ruecknahmepaket noetig
 - [Phase ?]: 02-04: NUT-Status-Timing in Home Assistant als offener Befund dokumentiert statt als Fehler/Fehlwahrnehmung gewertet -- vierte Beobachtbarkeitsgrenze (Port 3493 von keinem Kanal erfasst) festgehalten, Klaerung an 02-05/docs/offene-punkte.md verwiesen
+- [Phase ?]: 02-05: 0x22-Verdikt umgesetzt (Ausgang A) -- Tabellenzeile bestaetigt exportiert, kein Code-Rueckbau, kein zweiter Flash, SHA 6b95b8b452ab bleibt final
+- [Phase ?]: 02-05: docs/nut-variablen-abgleich.md und docs/offene-punkte.md auf Schlussstand gebracht (HID-04) -- battery.charge.low als Zwei-Report-Vergleich (0x22 vs 0x08), M1 durchgefallen dokumentiert, usb_recovery:true-Kopplung als gegenstandslos vermerkt, vierte Beobachtbarkeitsgrenze (NUT Port 3493) als offener Punkt aufgenommen, keine Zeile geloescht
+- [Phase ?]: 02-05: SOAK-01-Wirkungsbeleg NICHT erbracht -- Abfrageversuch lief gegen nicht existierenden Pfad (~/home-assistant_v2.db), sqlite3 legte dort stillschweigend eine leere Datenbank an; Konfigurationsbeleg (purge_keep_days=31, gesetzt 2026-08-26) erbracht, Wirkungsbeleg als 'ausstehend' statt 'gemessen und zu gering' dokumentiert, Nachpruefung ca. 2026-08-30 vorgesehen (Arbeitsannahme, kein berechneter Termin)
+- [Phase ?]: 02-05: Tag 0 zurueckgestellt (User-Entscheidung) -- Plan 02-06 wird NICHT ausgefuehrt, bis der SOAK-01-Wirkungsbeleg nachgereicht ist; Dauermitschnitt bleibt unabhaengig davon aktiv
 
 ### Pending Todos
 
@@ -101,10 +106,11 @@ Keine.
 
 ### Blockers/Concerns
 
-- **A0 (kritisch, vor Tag 0):** HA-Recorder-Purge steht standardmäßig auf 10 Tage und würde den 14-Tage-Nachweis löschen, bevor er gebraucht wird — SOAK-01 muss am echten Gerät geprüft, nicht angenommen werden
+- **A0 (kritisch, vor Tag 0) — TEILWEISE ERLEDIGT:** Konfigurationsbeleg erbracht (`purge_keep_days=31`, gesetzt 2026-08-26). Der Wirkungsbeleg (tatsächlich gespeicherte Tiefe) ist noch offen — siehe den eigenen Blocker-Eintrag unten, Details in `docs/soak-01-recorder-nachweis.md`.
 - **A1/A2 (vor dem Rollout):** USB-Host-Client-API auf Aufrufer aus mehreren Tasks auditieren; `ASSERTION_LEVEL` klären und den `get_string_descriptor()`-Zwilling-Bug fixen, sonst reißt ein `abort()` an der Erholungsleiter vorbei
 - **Auflage während des Beobachtungsfensters:** `fix/hid-robustheit` darf nicht rebased werden, solange Phase 3 daraus PR-Zweige schneidet
 - **Provenienz:** `external_components: type: local` pinnt keinen Git-Ref — ohne PROV-01..03 ließe sich der 14-Tage-Nachweis keinem Codestand zuordnen
+- SOAK-01 (Wirkungsbeleg) offen: Recorder-Datenbankpfad im Gerätetermin nicht gefunden (Abfrage lief gegen nicht existierenden Pfad, sqlite3 legte stillschweigend eine leere DB an). Konfigurationsbeleg erbracht (purge_keep_days=31). Nachpruefung ca. 2026-08-30 vorgesehen -- Fundorte in docs/soak-01-recorder-nachweis.md. Plan 02-06 (Tag 0) bleibt bis dahin blockiert.
 
 ## Deferred Items
 
@@ -115,6 +121,6 @@ Keine.
 
 ## Session Continuity
 
-Last session: 2026-08-26T13:23:59.129Z
-Stopped at: Completed 02-04-PLAN.md
+Last session: 2026-08-26T13:42:55.124Z
+Stopped at: Completed 02-05-PLAN.md -- SOAK-01 Wirkungsbeleg ausstehend, Tag 0/Plan 02-06 zurueckgestellt
 Resume file: None
