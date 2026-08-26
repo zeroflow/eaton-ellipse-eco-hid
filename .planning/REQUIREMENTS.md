@@ -11,7 +11,19 @@
 - [x] **RECOV-02**: Stufe 4 ist über einen von Stufe 3 unabhängigen Auslöser erreichbar, nicht nur über den 30-Minuten-Zeitauslöser
 - [x] **RECOV-03**: Stufe 3 (Root-Port stromlos schalten) ist im Code als hardwarebedingt untauglich gekennzeichnet und kann nicht versehentlich scharf geschaltet werden
 - [x] **RECOV-04**: Vor `safe_reboot()` sind Stufe und Ergebnis des letzten Erholungsversuchs abgelegt und nach dem Neustart wieder auslesbar
-- [x] **RECOV-05**: Der Neustart ist ratenbegrenzt und unterbleibt, solange die USV auf Batterie läuft oder Low-Battery meldet
+- [x] **RECOV-05**: Der Neustart ist ratenbegrenzt und unterbleibt, solange die USV Low-Battery
+  meldet — **bewusste Abweichung vom ursprünglichen Wortlaut** (der eine Sperre auch bei reinem
+  Batteriebetrieb verlangte), entschieden in D-07 aus
+  `.planning/phases/01-erholungsleiter-entkoppeln-und-beobachtbar-machen/01-CONTEXT.md` und im
+  Code kommentiert (`esphome-components/components/ups_hid/ups_hid.cpp`,
+  `maybe_start_reboot()`, Kommentar „Abweichungsvermerk" vor Sperre 1). Begründung: bei einem
+  mehrstündigen Netzausfall ist die Bridge am wichtigsten — eine Sperre auf „läuft auf Batterie"
+  hieße, dass sich die Bridge genau im teuersten Moment nicht mehr selbst heilt; ein Gerät, das
+  auf Batterie hängt und nicht mehr liest, könnte sonst gerade dann nicht mehr neu starten, wenn
+  es das am nötigsten hätte. Die LB-Sperre bleibt hart, weil dort ein laufender Shutdown
+  betroffen wäre. Ausgeliefert und tatsächlich gebaut ist damit ausschließlich die
+  Low-Battery-Sperre, nicht die im ursprünglichen Text zusätzlich geforderte
+  Batteriebetrieb-Sperre.
 
 ### Beobachtbarkeit (DIAG)
 
@@ -120,12 +132,12 @@ zugeordnet; Phasendetails in `.planning/ROADMAP.md`.
 | PROV-01 | Phase 1 | Offen |
 | PROV-02 | Phase 1 | Offen |
 | PROV-03 | Phase 1 | Offen |
-| SOAK-01 | Phase 2 | Offen |
-| SOAK-02 | Phase 2 | Offen |
-| HID-01 | Phase 2 | Offen |
-| HID-02 | Phase 2 | Offen |
-| HID-03 | Phase 2 | Offen |
-| HID-04 | Phase 2 | Offen |
+| SOAK-01 | Phase 2 | Offen — Konfigurationsbeleg erbracht (`purge_keep_days=31`), Wirkungsbeleg ausstehend, siehe `docs/soak-01-recorder-nachweis.md` |
+| SOAK-02 | Phase 2 | Erledigt |
+| HID-01 | Phase 2 | Erledigt |
+| HID-02 | Phase 2 | Erledigt |
+| HID-03 | Phase 2 | Erledigt |
+| HID-04 | Phase 2 | Erledigt |
 | PR-01 | Phase 3 | Offen |
 | PR-02 | Phase 3 | Offen |
 | PR-03 | Phase 3 | Offen |

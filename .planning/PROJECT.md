@@ -67,9 +67,23 @@ ein Hänger bis zum Neustart oder Umstecken nicht.
 - **Robustheits-PR an Upstream** — erst nach belegter Bewährung im Dauerbetrieb. Bis dahin bleibt die Erholungsleiter im Fork.
 - **„Upstream hat gemerged" als Erfolgskriterium** — liegt außerhalb der eigenen Kontrolle. Erfolg dieses Meilensteins ist *PR gestellt*.
 - **Syslog, NVS-Ablage, Dauer-Logmitschnitt** — die Spur eines Ausfalls läuft ausschließlich über HA-Diagnose-Entities. Bewusste Beschränkung auf einen Kanal, der ohnehin schon steht.
+  — **Fazit (Phase 2, D-14):** Für den **Dauermitschnitt** aufgehoben — `tools/ausfall-mitschnitt.sh`
+  läuft seit dem Gerätetermin durchgehend als zweiter Kanal. Grund der Umkehr: der Entity-Kanal hat
+  im Ernstfall vom 2026-08-25 sauber geliefert, **dass** es hing und **dass** die Leiter es fing —
+  aber nicht, **warum**; der DEBUG-Log dieser vier Minuten existierte nicht, wörtlich der Anlass
+  dieses Meilensteins (siehe „Der Anlass" unten). Der Preis der Umkehr liegt vollständig außerhalb
+  des Geräts: ein Skript auf einer Kiste, kein Flash, kein Eingriff, kein Risiko für die USV.
+  **Syslog und NVS-Ablage bleiben ausgeschlossen** — beide würden das Gerät selbst betreffen.
+  Details: `.planning/phases/02-ger-tedurchgang-rollout-deckungsabgleich-startfreigabe/02-CONTEXT.md`
+  D-14, `docs/dauerbetrieb-tag0.md`.
 - **Task 1: Deskriptor vom ESP32 aus per `GET_DESCRIPTOR(0x22)` abrufen** — drei Anläufe, zwei Geräteabstürze, der zweite unaufgeklärt. Die Erhebung am Linux-Rechner über debugfs ist der belegte Weg und genügt.
 - **Endnutzer-Tutorial für neue USVs** — Zielleser der Methodendoku ist ein Agent mit Werkzeugzugriff, kein Mensch ohne Vorwissen. Kein Klick-Rezept.
 - **Künstlich provozierter Ausfall vor der Beobachtungsfrist** — kein absichtlicher Eingriff am produktiven Gerät. Ausdrücklich in Kauf genommene Folge: bleibt die Frist störungsfrei, belegt sie „kein Ausfall aufgetreten", nicht „die Erholungsleiter greift".
+  — **Fazit (Phase 2):** geteilt zu behandeln. Für den **Netzausfall** durch D-01
+  (`02-CONTEXT.md`) aufgehoben — er hat am 2026-08-26 stattgefunden und war die einzige
+  Vorbedingung für die HID-Tasks 10 und 11, für die kein Ersatz vorlag. Für den **USB-Abriss**
+  durch D-02 bestätigt — er hat ausdrücklich nicht stattgefunden; Ratenbegrenzung und der Zustand
+  `usb_recovery_given_up` bleiben deshalb weiterhin unbelegt.
 - **Nachträgliche Klassifizierung der zwei Altausfälle** — ohne Logmitschnitt ist nichts zu holen; der Aufwand fließt nach vorn statt rückwärts.
 - **APC-Unterstützung selbst bauen** — der Freund analysiert sein eigenes Gerät; wir liefern Werkzeug und Methode, keinen Treiber.
 
@@ -113,7 +127,7 @@ Pfade und Upstream-PRs bleiben englisch.
 - **Dependencies**: Der Code liegt in einem separaten, hier gitignoreten Repo (`esphome-components/`) — Planung und Commits müssen beide Repos sauber auseinanderhalten
 - **Compatibility**: ESPHome 2026.8.0 auf ESP-IDF 5.5.5; ohne die Build-Fixes kompiliert der Upstream-Stand gar nicht durch
 - **Upstream**: `bullshit/esphome-components` hat bereits eigene offene PRs — Doppeleinreichungen sind zu vermeiden
-- **Beobachtbarkeit**: Nur ein Kanal (HA-Diagnose-Entities); alles, was nicht als Entity sichtbar ist, ist im Fehlerfall verloren
+- **Beobachtbarkeit**: Zwei Kanäle seit Phase 2 (D-14) — HA-Diagnose-Entities und der Dauermitschnitt (`tools/ausfall-mitschnitt.sh` über `tools/ausfall-dauerlauf.sh`, außerhalb des Geräts); alles, was in keinem der beiden sichtbar ist, ist im Fehlerfall verloren
 
 ## Key Decisions
 
@@ -127,7 +141,7 @@ Pfade und Upstream-PRs bleiben englisch.
 | Beobachtbarkeit ausschließlich über HA-Diagnose-Entities | Der Kanal steht bereits und wird von HA dauerhaft aufgezeichnet. Syslog, NVS und Dauermitschnitt wären zusätzliche Wege für dieselbe Aussage. | — Pending |
 | Die Methodendoku richtet sich an einen Agenten, nicht an einen Menschen | Konkreter Anlass: der Claude Code eines Freundes soll eine APC analysieren. Das verlangt Werkzeuge und Abbruchkriterien, kein Tutorial. | — Pending |
 | Der Schalter für Stufe 3 und Stufe 4 wird entkoppelt | `usb_recovery_` gated heute beide. Da der Schalter wegen M1 dauerhaft aus bleibt, ist auch der ausdrücklich zugelassene `safe_reboot()` produktiv unerreichbar. | — Pending |
-| Kein künstlich provozierter Ausfall zum Beweis der Erholungsleiter | Ein absichtlicher Eingriff am produktiven Gerät wiegt schwerer als die Beweiskraft. Der Preis ist bewusst gezahlt: eine störungsfreie Frist belegt nicht, dass die Leiter greift. | — Pending |
+| Kein künstlich provozierter Ausfall zum Beweis der Erholungsleiter | Ein absichtlicher Eingriff am produktiven Gerät wiegt schwerer als die Beweiskraft. Der Preis ist bewusst gezahlt: eine störungsfreie Frist belegt nicht, dass die Leiter greift. | ✓ Erledigt — der Preis ist am 2026-08-25 hinfällig geworden, weil die Leiter im echten Ernstfall gegriffen hat, siehe `docs/hid-robustheit/ausfall-2026-08-25-bericht.md` |
 | Der gebündelte Gerätedurchgang des Deckungsabgleichs wird mitgenommen | Das Gerät wird für die Beobachtbarkeit ohnehin neu geflasht — ein zweiter Durchgang wäre vermeidbarer Aufwand an der Produktiv-USV. | — Pending |
 | Die Komponenten-SHA wandert in Build, Upload-Nachweis und HA-Entity | `external_components: type: local` pinnt keinen Git-Ref; ohne das ließe sich der 14-Tage-Nachweis keinem Codestand eindeutig zuordnen. | — Pending |
 | Deskriptor-Erhebung bleibt beim Linux-Weg über debugfs | Drei Anläufe über den ESP32, zwei Geräteabstürze, einer unaufgeklärt. Der Linux-Weg liefert dasselbe Ergebnis risikolos. | ✓ Belegt |
