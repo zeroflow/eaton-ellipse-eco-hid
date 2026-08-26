@@ -163,6 +163,21 @@ sensor:
     ups_hid_id: ups_monitor
     type: battery_charge_low
     name: "Battery Charge Low"
+
+  # Gegenprobe zu battery_charge_low (Report 0x08): liest zusaetzlich Report 0x22
+  # (RemainingCapacityLimitSetting), rein additiv, 02-CONTEXT.md D-04/D-05. Antwortet
+  # 0x22 nicht, bleiben beide Entities ohne Wert -- das entscheidet erst der
+  # Gerätedurchgang aus 02-04.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: battery_charge_low_setting
+    name: "Battery Charge Low Setting 0x22"
+    entity_category: diagnostic
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: battery_charge_low_delta
+    name: "Battery Charge Low Abweichung"
+    entity_category: diagnostic
   - platform: ups_hid
     ups_hid_id: ups_monitor
     type: runtime
