@@ -3,7 +3,7 @@ status: partial
 phase: 01-erholungsleiter-entkoppeln-und-beobachtbar-machen
 source: [01-VERIFICATION.md, 01-01..01-04-SUMMARY.md]
 started: 2026-08-25T12:00:00.000Z
-updated: 2026-08-25T13:41:19+02:00
+updated: 2026-08-26T14:48:01+02:00
 ---
 
 ## Current Test
@@ -15,9 +15,8 @@ updated: 2026-08-25T13:41:19+02:00
 ### 1. Stufe 2 (Gerät schließen/neu öffnen) am echten Gerät zwei Anläufe erschöpfen lassen (rund 3-4 Minuten ohne Lesezyklus) und beobachten, ob Stufe 4 (safe_reboot()) im selben Poll anläuft, ohne auf den 30-Minuten-Auslöser zu warten.
 expected: Neustart erfolgt rund 3-4 Minuten nach dem letzten erfolgreichen Lesezyklus, nicht erst nach 30 Minuten.
 why_human: Zeitliches Zusammenspiel von usb_client_task und Loop-Task ist nur am echten Gerät im echten Ausfall zu belegen (RECOV-02, explizit backstop-truth in 01-01-PLAN.md).
-result: blocked
-blocked_by: physical-device
-reason: "USB-Abriss ist auf dieser Hardware nur von Hand ausloesbar. Kein Runtime-Fault-Injector: simulation_mode ist eine Compile-Zeit-Option, die den gesamten Transport ersetzt; VBUS ist laut Constraint nicht schaltbar. Grundlinie am 2026-08-25 nach Flash f54bb6535670: Erholungsfehler Stufe 1/2/4 = 0, USB State conn=1 proto=1 rec=0/0/0/0/0."
+result: pass
+reported: "Am 2026-08-25 gegen 14:05 hat ein echter, nicht provozierter Ausfall am Gerät Stufe 4 über den Auslöser `Stufe 2 erschoepft, kein Lesezyklus` gestartet, statt auf den 30-Minuten-Auslauf zu warten. Das gemessene Alter des letzten erfolgreichen Lesezyklus lag bei 247 Sekunden — rund vier statt dreißig Minuten. Einzelheiten in docs/hid-robustheit/ausfall-2026-08-25-bericht.md."
 
 ### 2. USV mit frischen Daten in Low-Battery versetzen (z.B. simulierter Netzausfall lange genug); prüfen, dass kein automatischer Neustart ausgelöst wird, solange LB ansteht; danach prüfen, dass reiner Batteriebetrieb ohne LB den Neustart NICHT sperrt.
 expected: Automatischer Neustart bleibt aus, solange LB mit frischen Daten gemeldet wird. Reiner Batteriebetrieb ohne LB blockiert Stufe 4 nicht (D-07, bewusste Abweichung von REQUIREMENTS.md-Wortlaut).
@@ -29,9 +28,8 @@ reason: "Erfordert echten Netzausfall am Geraet. Grundlinie: UPS Low Battery = O
 ### 3. Nach einem ausgelösten automatischen Neustart die Entity 'Letzte Erholung' auslesen.
 expected: Stufe, Auslöser und Zustand des letzten Erholungsversuchs stehen nach dem Neustart wieder zur Verfügung (RECOV-04).
 why_human: NVS-Persistenz über einen echten Neustart ist nur am Gerät zu prüfen.
-result: blocked
-blocked_by: physical-device
-reason: "Haengt an Test 1 -- ohne echten Erholungs-Neustart gibt es nichts auszulesen. Grundlinie nach zwei bewussten Neustarts (OTA + Restart-Knopf): Letzte Erholung = leer, Letzter Erholungsgrund = none. Die Entities existieren und werden bedient."
+result: pass
+reported: "Stufe, Auslöser und Zustand des Erholungsversuchs vom 2026-08-25 standen nach dem automatischen Neustart wieder zur Verfügung — Einzelheiten in Abschnitt 2 von docs/hid-robustheit/ausfall-2026-08-25-bericht.md. Der Beleg im Gerät selbst ist seit dem Abend des 25.08. durch zwei provozierte Neustarts überschrieben (siehe Bericht Abschnitt 5); er existiert nur noch im Rohmitschnitt und in dieser Grundlinie."
 
 ### 4. Mehrere Ausfälle in Folge provozieren (oder über einen längeren Zeitraum beobachten) und die Neustart-Zähler im NVS/HA verfolgen.
 expected: Automatische Neustarts bleiben auf 2 je Ausfall und 3 je 24 Stunden begrenzt, auch mit dem schnelleren Auslöser (RECOV-05).
@@ -45,14 +43,14 @@ expected: Genau der Zähler der betroffenen Stufe steigt; die anderen bleiben un
 why_human: Backstop-truth in 01-02-PLAN.md; Verhalten ist nur am echten USB-Gerät beobachtbar.
 result: blocked
 blocked_by: physical-device
-reason: "Erfordert echten USB-Abriss (siehe Test 1). Die drei Zaehler sind auf dem Geraet vorhanden und stehen auf 0 -- damit ist nur ihre Existenz belegt, nicht ihr Verhalten im Fehlerfall."
+reason: "Teilbeleg erbracht: der Erholungsvorgang vom 2026-08-25 hat stattgefunden und die Zähler haben ihn geführt (docs/hid-robustheit/ausfall-2026-08-25-bericht.md Abschnitt 2). Nicht belegt ist die Trennschärfe — welcher der drei Zähler einzeln steigt —, weil der Stufe-4-Neustart die Laufzeitzähler auf 0 zurücksetzt; das ist so gewollt und im Bericht unter den Grenzen der Aussagekraft aufgeführt."
 
 ### 6. Nach einem beobachteten Abbruch einer Erholungsstufe die Entity 'Letzter Erholungsgrund' mit dem tatsächlichen Log-Grund vergleichen.
 expected: Der veröffentlichte Fehlergrund entspricht dem Grund des letzten tatsächlich abgebrochenen Erholungsanlaufs (DIAG-02).
 why_human: Backstop-truth in 01-02-PLAN.md; Zuordnung ist nur am Gerät im echten Fehlerfall zu prüfen.
 result: blocked
 blocked_by: physical-device
-reason: "Erfordert einen echten Erholungsabbruch. Der Vergleich Entity gegen Log ist automatisiert moeglich (/events liefert Entity-Zustaende und DEBUG-Log im selben Strom), es fehlt allein der Ausloeser. Grundlinie: Letzter Erholungsgrund = none."
+reason: "Teilbeleg erbracht: der Auslösegrund des Erholungsversuchs vom 2026-08-25 ist über den NVS-String `Letzte Erholung` belegt (docs/hid-robustheit/ausfall-2026-08-25-bericht.md Abschnitt 2). Nicht belegt ist der Abgleich gegen die Log-Zeile des Abbruchs, weil `Letzter Erholungsgrund` nach dem Neustart auf `none` steht — die Entity ist eigens dafür da, den *nächsten* Abbruch zu tragen, nicht diesen bereits erledigten Neustart."
 
 ### 7. Einen bewussten Neustart (safe_reboot() über Stufe 4 oder manuell) auslösen und danach einen Watchdog-/Panik-Neustart provozieren (z.B. über einen bekannten Fehlerpfad); die Entity 'Reset Reason' beider Fälle vergleichen.
 expected: Die Reset-Grund-Entity meldet nach einem bewussten safe_reboot() einen anderen Wert als nach einem Watchdog- oder Panik-Neustart (DIAG-04).
@@ -96,11 +94,11 @@ reported: "text_sensor/Komponenten-SHA meldet f54bb6535670, identisch mit der vo
 ## Summary
 
 total: 12
-passed: 2
+passed: 4
 issues: 0
 pending: 0
 skipped: 1
-blocked: 9
+blocked: 7
 
 ## Gaps
 
