@@ -123,8 +123,26 @@ laufen beginnen.
 
   5. `docs/nut-variablen-abgleich.md` und `docs/offene-punkte.md` geben den Schlussstand wieder, und
      Tag 0 des Dauerbetriebs ist mit Datum und laufender Komponenten-SHA festgehalten.
-**Plans**: TBD (voraussichtlich 2–3: Rollout und Startfreigabe / HID-Gerätedurchgang / Schlussstand
-der Deckungstabelle)
+**Plans:** 6 plans
+
+Plans:
+**Wave 1** *(drei Pläne parallel, keiner fasst das Gerät an)*
+
+- [ ] 02-01-PLAN.md — Gegenprobe `0x22` durch alle Schichten durchstechen und die Deckungstabelle schließen (HID-01, HID-03)
+- [ ] 02-02-PLAN.md — Beobachtungskanäle betriebsfest machen: Abbruchmarken, Dauerlauf-Wächter, Entity-Inventar (SOAK-01)
+- [ ] 02-03-PLAN.md — Aktenstand: Ausfallbericht zum 2026-08-25, UAT-Fortschreibung, SOAK-01-Methode (SOAK-01)
+
+**Wave 2** *(blockiert auf Wave 1 — der eine Termin am Gerät)*
+
+- [ ] 02-04-PLAN.md — Gerätedurchgang: Flash, Entity-Inventar, `0x22`-Befund, provozierter Netzausfall (SOAK-02, HID-01, HID-02)
+
+**Wave 3** *(blockiert auf Wave 2)*
+
+- [ ] 02-05-PLAN.md — Schlussstand: `0x22`-Verdikt umsetzen, Deckungsdokumente nachziehen, SOAK-01-Befund eintragen (HID-01, HID-03, HID-04, SOAK-01, SOAK-02)
+
+**Wave 4** *(blockiert auf Wave 3 — Einbahnstraße)*
+
+- [ ] 02-06-PLAN.md — Tag 0 der Beobachtungsfrist ausrufen und PROJECT.md/REQUIREMENTS.md nachziehen (SOAK-01, SOAK-02)
 
 ### Phase 3: Upstream-Rückgabe
 
@@ -216,7 +234,7 @@ der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Erholungsleiter entkoppeln und beobachtbar machen | 4/4 | In Progress|  |
-| 2. Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe | 0/TBD | Not started | - |
+| 2. Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe | 0/6 | Not started | - |
 | 3. Upstream-Rückgabe | 0/TBD | Not started | - |
 | 4. Weg für neue USVs | 0/TBD | Not started | - |
 | 5. Dauerbetriebsnachweis | 0/TBD | Not started | - |
