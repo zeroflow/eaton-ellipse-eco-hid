@@ -212,3 +212,9 @@ Der Firmware-Stand ist committet, kompiliert durch, und beide Repos stehen saube
 ---
 *Phase: 02-ger-tedurchgang-rollout-deckungsabgleich-startfreigabe*
 *Completed: 2026-08-26*
+
+## Self-Check: PASSED
+
+Alle zehn im Plan referenzierten Dateien vorhanden, alle fünf Commit-Hashes
+(`6b95b8b`, `9eb8dea`, `6199ff6`, `c1a5a11`, `842e4bd`) in den jeweiligen Repos
+nachweisbar.
