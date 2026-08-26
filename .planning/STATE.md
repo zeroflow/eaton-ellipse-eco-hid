@@ -5,15 +5,15 @@ milestone_name: milestone
 current_phase: 02
 current_phase_name: ger-tedurchgang-rollout-deckungsabgleich-startfreigabe
 status: executing
-stopped_at: Completed 02-05-PLAN.md -- SOAK-01 Wirkungsbeleg ausstehend, Tag 0/Plan 02-06 zurueckgestellt
-last_updated: "2026-08-26T13:42:55.134Z"
+stopped_at: "02-06: Vorbedingungen erneut geprueft (5/6 erfuellt), Tag 0 weiterhin zurueckgestellt (SOAK-01 offen); PROJECT.md/REQUIREMENTS.md nachgezogen"
+last_updated: "2026-08-26T14:19:43.015Z"
 last_activity: 2026-08-26
 last_activity_desc: Phase 02 execution started
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 10
-  completed_plans: 8
+  completed_plans: 9
 ---
 
 # Project State
@@ -99,6 +99,8 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Phase ?]: 02-05: docs/nut-variablen-abgleich.md und docs/offene-punkte.md auf Schlussstand gebracht (HID-04) -- battery.charge.low als Zwei-Report-Vergleich (0x22 vs 0x08), M1 durchgefallen dokumentiert, usb_recovery:true-Kopplung als gegenstandslos vermerkt, vierte Beobachtbarkeitsgrenze (NUT Port 3493) als offener Punkt aufgenommen, keine Zeile geloescht
 - [Phase ?]: 02-05: SOAK-01-Wirkungsbeleg NICHT erbracht -- Abfrageversuch lief gegen nicht existierenden Pfad (~/home-assistant_v2.db), sqlite3 legte dort stillschweigend eine leere Datenbank an; Konfigurationsbeleg (purge_keep_days=31, gesetzt 2026-08-26) erbracht, Wirkungsbeleg als 'ausstehend' statt 'gemessen und zu gering' dokumentiert, Nachpruefung ca. 2026-08-30 vorgesehen (Arbeitsannahme, kein berechneter Termin)
 - [Phase ?]: 02-05: Tag 0 zurueckgestellt (User-Entscheidung) -- Plan 02-06 wird NICHT ausgefuehrt, bis der SOAK-01-Wirkungsbeleg nachgereicht ist; Dauermitschnitt bleibt unabhaengig davon aktiv
+- [Phase ?]: 02-06: Tag 0 weiterhin zurueckgestellt -- alle sechs Vorbedingungen erneut einzeln geprueft, fuenf erfuellt, SOAK-01 (Wirkungsbeleg) weiterhin offen, keine neue Blockade gefunden. Aufgabe 2 (Tag 0 festschreiben) nicht ausgefuehrt, kein Flash.
+- [Phase ?]: 02-06: PROJECT.md und REQUIREMENTS.md unabhaengig von der Tag-0-Entscheidung nachgezogen -- D-01/D-02/D-14 in PROJECT.md verankert, RECOV-05 auf die ausgelieferte Low-Battery-Sperre gebracht (D-07-Verweis, bewusste Abweichung ausgewiesen)
 
 ### Pending Todos
 
@@ -121,6 +123,6 @@ Keine.
 
 ## Session Continuity
 
-Last session: 2026-08-26T13:42:55.124Z
-Stopped at: Completed 02-05-PLAN.md -- SOAK-01 Wirkungsbeleg ausstehend, Tag 0/Plan 02-06 zurueckgestellt
+Last session: 2026-08-26T14:19:40.050Z
+Stopped at: 02-06: Vorbedingungen erneut geprueft (5/6 erfuellt), Tag 0 weiterhin zurueckgestellt (SOAK-01 offen); PROJECT.md/REQUIREMENTS.md nachgezogen
 Resume file: None
