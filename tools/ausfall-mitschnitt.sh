@@ -15,10 +15,17 @@
 # Aufruf:
 #   tools/ausfall-mitschnitt.sh                       30 Minuten mitschreiben
 #   MINUTEN=90 tools/ausfall-mitschnitt.sh            laenger
+#   MINUTEN=0 tools/ausfall-mitschnitt.sh             Dauerlauf ohne Zeitdeckel (D-15.3)
 #   tools/ausfall-mitschnitt.sh /pfad/protokoll.log   eigener Ablageort
 #
 # Danach auswerten:
 #   tools/ausfall-mitschnitt.sh --auswerten <protokoll.log>
+#
+# Abbruchmarken tragen seit D-15.1 den curl-Exitcode der beendeten Sitzung
+# (curl_rc=<n>). Ein Sitzungsende durch das eigene "curl --max-time 300" ist
+# curl_rc=28 -- planmaessig, kein Geraeteneustart. Nur ein anderer Wert ist
+# ein moeglicher echter Abriss. Marken ohne curl_rc (jeder Mitschnitt von vor
+# dieser Aenderung) gelten als unbekannt, nicht als Neustart.
 #
 # Exitcodes: 0 fertig, 2 Aufruffehler, 3 Geraet nicht erreichbar
 set -uo pipefail
@@ -37,11 +44,14 @@ pfad = sys.argv[1]
 interessant = ["Erholungsfehler Stufe", "Letzter Erholungsgrund", "Letzte Erholung",
                "USB Recovery", "USB State", "USB Devices", "Sekunden seit letztem",
                "UPS Online", "UPS On Battery", "UPS Low Battery", "Reset Reason"]
-verlauf, letzter, abbrueche = [], {}, []
+verlauf, letzter = [], {}
+verbunden_marken, abgerissen_marken = [], []
 loglines = []
 for roh in open(pfad, encoding="utf-8", errors="replace"):
-    if roh.startswith("### "):
-        abbrueche.append(roh.strip()); continue
+    if roh.startswith("### verbunden"):
+        verbunden_marken.append(roh.strip()); continue
+    if roh.startswith("### abgerissen"):
+        abgerissen_marken.append(roh.strip()); continue
     m = re.match(r"^(\d\d:\d\d:\d\d\.\d+) data: (.*)$", roh.rstrip("\n"))
     if not m:
         continue
@@ -63,9 +73,52 @@ for roh in open(pfad, encoding="utf-8", errors="replace"):
         verlauf.append((ts, eid, letzter.get(eid), zustand))
         letzter[eid] = zustand
 
-print("=== Verbindungsabbrueche (Neustart des Geraets?) ===")
-for a in abbrueche or ["  keine"]:
-    print(" ", a)
+# D-15.1: die Sitzungen enden alle 300s planmaessig durch das eigene
+# "curl --max-time 300" (curl_rc=28) -- belegt am 2026-08-25 an vier Marken im
+# Abstand von exakt 5:00, ohne jeden Geraeteneustart. Ueber 14 Tage waeren das
+# rund 4.000 falsche Neustart-Anzeigen, wenn jede Marke pauschal als moeglicher
+# Neustart gilt. Nur curl_rc != 28 ist ein moeglicher echter Abriss; die Deutung
+# je Wert folgt curl(1) (siehe 02-RESEARCH.md Pitfall 1).
+RC_DEUTUNG = {
+    7: "Geraet nicht erreichbar (failed to connect)",
+    18: "Uebertragung mittendrin abgebrochen (partial file)",
+    52: "Leere Antwort vom Server (empty reply)",
+    56: "Fehler beim Empfang (receive error)",
+}
+RC_RE = re.compile(r"curl_rc=(-?\d+)")
+
+
+def deuten(rc):
+    return RC_DEUTUNG.get(rc, f"unklassifiziert (curl_rc={rc})")
+
+
+geplant, unbekannt, neustart = [], [], []
+for mk in abgerissen_marken:
+    treffer = RC_RE.search(mk)
+    if not treffer:
+        unbekannt.append(mk)
+        continue
+    rc = int(treffer.group(1))
+    if rc == 28:
+        geplant.append(mk)
+    else:
+        neustart.append((mk, deuten(rc)))
+
+print("=== Abbruchmarken ===")
+print(f"{len(abgerissen_marken)} Abbruchmarken insgesamt "
+      f"({len(verbunden_marken)} Sitzungen verbunden):")
+print(f"  {len(geplant)} davon planmaessig (curl_rc=28, curl --max-time 300 "
+      f"erreicht) -- nicht einzeln aufgefuehrt")
+if unbekannt:
+    print(f"  {len(unbekannt)} ohne curl_rc-Angabe:")
+    for mk in unbekannt:
+        print(f"    {mk}  -> unbekannt (Mitschnitt vor D-15.1)")
+if neustart:
+    print(f"  {len(neustart)} moegliche Geraeteneustarts (curl_rc != 28):")
+    for mk, deutung in neustart:
+        print(f"    {mk}  -> {deutung}")
+else:
+    print("  keine moeglichen Geraeteneustarts")
 print("\n=== Zustandswechsel der Erholungs-Entities ===")
 if not verlauf:
     print("  keine -- im Mitschnittzeitraum ist nichts passiert")
@@ -86,8 +139,10 @@ Pruefpunkt 5: genau EIN Zaehler 'Erholungsfehler Stufe N' darf gestiegen sein,
 Pruefpunkt 6: 'Letzter Erholungsgrund' muss zum Grund der letzten oben
               aufgefuehrten Abbruch-Logzeile passen.
 Pruefpunkt 1: liegen zwischen dem letzten erfolgreichen Lesezyklus und einem
-              Verbindungsabbruch rund 3-4 Minuten, lief Stufe 4 rechtzeitig --
-              nicht erst nach 30 Minuten.
+              echten Abriss (curl_rc != 28, erkennbar am ausbleibenden
+              data:-Fluss) rund 3-4 Minuten, lief Stufe 4 rechtzeitig -- nicht
+              erst nach 30 Minuten. Ein Sitzungsende (curl_rc=28) allein ist
+              kein Abriss.
 Pruefpunkt 3: nach einem Abbruch muessen 'Letzte Erholung' und
               'Letzter Erholungsgrund' wieder gefuellt sein (NVS ueberlebt).""")
 PY
@@ -122,13 +177,24 @@ echo "Jetzt den Ausfall provozieren (USB-Stecker der USV ziehen bzw. Netz trenne
 echo "Abbruch mit Strg-C; die Auswertung geht danach mit:"
 echo "  tools/ausfall-mitschnitt.sh --auswerten ${protokoll}"
 
+# MINUTEN=0 heisst "ohne Zeitdeckel" (D-15.3, Dauerlauf ueber 14 Tage): die
+# Bedingung bleibt dann dauerhaft wahr, sonst wird wie bisher gegen SECONDS
+# geprueft. "ende" bleibt auch bei minuten=0 berechnet (bash-Arithmetik mit
+# minuten*60=0 laeuft nicht ueber), nur die Bedingung ignoriert sie in dem Fall.
 ende=$(( SECONDS + minuten * 60 ))
-while (( SECONDS < ende )); do
+while (( minuten == 0 || SECONDS < ende )); do
   echo "### verbunden $(date -Iseconds)" >> "$protokoll"
   curl -s -N --connect-timeout 3 --max-time 300 ${zugang[@]+"${zugang[@]}"} \
        "http://${geraet}/events" 2>/dev/null \
     | while IFS= read -r zeile; do printf '%s %s\n' "$(date +%H:%M:%S.%3N)" "$zeile"; done >> "$protokoll"
-  echo "### abgerissen $(date -Iseconds)" >> "$protokoll"
+  # D-15.1: den Exitcode der curl-Pipeline UNMITTELBAR retten -- vor jedem
+  # weiteren Kommando, sonst ist er verloren. "set -o pipefail" ist bereits
+  # gesetzt (Kopfkommentar), damit traegt "$?" den Exitcode von curl, wenn
+  # curl fehlschlaegt (28 bei "--max-time" erreicht, sonst ein echter Abriss).
+  # Das bestehende "2>/dev/null" an curl unterdrueckt nur die
+  # Fortschrittsausgabe, nicht den Exitcode.
+  rc=$?
+  echo "### abgerissen $(date -Iseconds) curl_rc=${rc}" >> "$protokoll"
   sleep 1
 done
 
