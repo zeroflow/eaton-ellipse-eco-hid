@@ -42,7 +42,7 @@ key-decisions:
 patterns-established:
   - "Ein Rücknahmepaket (D-04) ist an genau zwei Commits gebunden — ein einziger Commit je Repo, revertierbar ohne Nebenwirkungen auf andere Änderungen"
 
-requirements-completed: [HID-01, HID-03]
+requirements-completed: [HID-03]  # HID-01 bleibt offen -- die Geraeteseite entscheidet 02-04
 
 coverage:
   - id: D1
@@ -175,7 +175,20 @@ _Hinweis: Aufgabe 1 durchlief zusätzlich ein `checkpoint:human-verify` (Tracer-
 
 ## Deviations from Plan
 
-None - plan executed exactly as written. Keine Rule-1/2/3-Autofixes waren nötig; die einzige Abweichung vom linearen Ablauf war das planinterne Tracer-Feedback-Gate nach Aufgabe 1 (kein Deviation-Rule-Fall, sondern Teil des Executor-Protokolls für `type="tracer"`-Aufgaben im interaktiven Modus).
+### Auto-fixed Issues
+
+**1. [Rule 1 - Bug] HID-01-Checkbox in REQUIREMENTS.md nicht mit Plan 02-01 abgeschlossen**
+- **Found during:** State-Update-Schritt (`requirements.mark-complete`)
+- **Issue:** Die Plan-Frontmatter listet `requirements: [HID-01, HID-03]`, aber der Plan selbst (Objective/Purpose) sagt ausdrücklich: „HID-01 lässt sich nur am Gerät entscheiden" — dieser Plan baut nur den Zweig, den Plan 02-04 beobachtet. Ein automatischer Lauf von `requirements mark-complete HID-01 HID-03` hätte HID-01 fälschlich als erledigt markiert, obwohl sein Wahrheitsprädikat („ob Report 0x22 antwortet") erst am Gerät entschieden wird.
+- **Fix:** HID-01-Checkbox in `.planning/REQUIREMENTS.md` von `[x]` zurück auf `[ ]` gesetzt; `requirements-completed` in dieser SUMMARY-Frontmatter auf `[HID-03]` korrigiert. HID-01 bleibt offen, bis Plan 02-04 das Geräteverdikt liefert.
+- **Files modified:** `.planning/REQUIREMENTS.md`
+- **Verification:** `grep -n 'HID-01' .planning/REQUIREMENTS.md` zeigt `[ ]`; `grep -n 'HID-03' .planning/REQUIREMENTS.md` zeigt weiterhin `[x]`
+- **Committed in:** Teil dieses Plan-Metadaten-Commits
+
+---
+
+**Total deviations:** 1 auto-fixed (1 Bug — Korrektur der Requirement-Tracking-Automatik)
+**Impact on plan:** Reine Buchführungskorrektur, keine Code- oder Testauswirkung. Kein Scope Creep — die eigentlichen Plan-Deliverables (Task 1–3) liefen wie geplant, ohne weitere Autofixes; die einzige sonstige Abweichung vom linearen Ablauf war das planinterne Tracer-Feedback-Gate nach Aufgabe 1 (kein Deviation-Rule-Fall, sondern Teil des Executor-Protokolls für `type="tracer"`-Aufgaben im interaktiven Modus).
 
 ## Issues Encountered
 

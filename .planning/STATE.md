@@ -2,18 +2,18 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: 01
-current_phase_name: erholungsleiter-entkoppeln-und-beobachtbar-machen
+current_phase: 02
+current_phase_name: ger-tedurchgang-rollout-deckungsabgleich-startfreigabe
 status: executing
-stopped_at: Phase 2 context gathered
-last_updated: "2026-08-26T06:46:03.967Z"
-last_activity: 2026-08-23
-last_activity_desc: Phase 01 execution started
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-08-26T12:15:37.533Z"
+last_activity: 2026-08-26
+last_activity_desc: Phase 02 execution started
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 10
-  completed_plans: 4
+  completed_plans: 5
 ---
 
 # Project State
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 
 **Core value:** Die USV-Daten stehen dauerhaft und ohne manuelles Zutun im Netz — ein Aussetzer darf passieren, ein Hänger bis zum Neustart oder Umstecken nicht.
-**Current focus:** Phase 01 — erholungsleiter-entkoppeln-und-beobachtbar-machen
+**Current focus:** Phase 02 — ger-tedurchgang-rollout-deckungsabgleich-startfreigabe
 
 ## Current Position
 
-Phase: 01 (erholungsleiter-entkoppeln-und-beobachtbar-machen) — EXECUTING
-Plan: 4 of 4
+Phase: 02 (ger-tedurchgang-rollout-deckungsabgleich-startfreigabe) — EXECUTING
+Plan: 2 of 6
 Status: Ready to execute
-Last activity: 2026-08-23 — Phase 01 execution started
+Last activity: 2026-08-26 — Phase 02 execution started
 
-Progress: [██████████] 100%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
@@ -62,6 +62,7 @@ Progress: [██████████] 100%
 | Phase 01 P02 | 50min | 2 tasks | 6 files |
 | Phase 01 P03 | ~25min | 3 tasks | 3 files |
 | Phase 01 P04 | ~20min | 3 tasks | 5 files |
+| Phase 02 P01 | ~50min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -82,6 +83,8 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Phase ?]: [Phase 01] 01-03: Zeitstempel-Sensor (device_class: timestamp) tritt neben seconds_since_last_read, nicht an dessen Stelle (D-12); traegt bewusst kein state_class
 - [Phase ?]: [Phase 01] 01-03: Grenzen der Aussagekraft in docs/hid-robustheit.md § 11 dokumentiert, acht Punkte je mit Belegstatus gemessen/belegt/abgeleitet
 - [Phase ?]: [Phase 01] 01-04: Provenienzkette (PROV-01..03) vollstaendig -- component-sha.sh, strukturelle Argumentreihenfolge in build.sh, upload.sh verweigert unklaren Checkout (Exitcode 6) und meldet abweichende SHA nach dem Flash (Exitcode 5), bestehende Exitcode-Systematik 0-4 unveraendert (D-15/D-16/D-17)
+- [Phase ?]: 02-01: read_hid_report() bekommt keine _ex-Variante -- eaton_report_ids() erhebt Report-IDs per Regex, ein read_hid_report_ex(...)-Aufruf waere fuer HID-03 unsichtbar geblieben
+- [Phase ?]: 02-01: 0x22-Verdikt in der Deckungstabelle bleibt ausdruecklich offen formuliert -- ob der Report antwortet, entscheidet erst Plan 02-04 am Geraet
 
 ### Pending Todos
 
@@ -103,6 +106,6 @@ Keine.
 
 ## Session Continuity
 
-Last session: 2026-08-25T12:38:21.672Z
-Stopped at: Phase 2 context gathered
-Resume file: .planning/phases/02-ger-tedurchgang-rollout-deckungsabgleich-startfreigabe/02-CONTEXT.md
+Last session: 2026-08-26T12:15:37.522Z
+Stopped at: Completed 02-01-PLAN.md
+Resume file: None

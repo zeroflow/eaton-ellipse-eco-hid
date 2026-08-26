@@ -123,12 +123,12 @@ laufen beginnen.
 
   5. `docs/nut-variablen-abgleich.md` und `docs/offene-punkte.md` geben den Schlussstand wieder, und
      Tag 0 des Dauerbetriebs ist mit Datum und laufender Komponenten-SHA festgehalten.
-**Plans:** 6 plans
+**Plans:** 1/6 plans executed
 
 Plans:
 **Wave 1** *(drei Pläne parallel, keiner fasst das Gerät an)*
 
-- [ ] 02-01-PLAN.md — Gegenprobe `0x22` durch alle Schichten durchstechen und die Deckungstabelle schließen (HID-01, HID-03)
+- [x] 02-01-PLAN.md — Gegenprobe `0x22` durch alle Schichten durchstechen und die Deckungstabelle schließen (HID-01, HID-03)
 - [ ] 02-02-PLAN.md — Beobachtungskanäle betriebsfest machen: Abbruchmarken, Dauerlauf-Wächter, Entity-Inventar (SOAK-01)
 - [ ] 02-03-PLAN.md — Aktenstand: Ausfallbericht zum 2026-08-25, UAT-Fortschreibung, SOAK-01-Methode (SOAK-01)
 
@@ -234,7 +234,7 @@ der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Erholungsleiter entkoppeln und beobachtbar machen | 4/4 | In Progress|  |
-| 2. Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe | 0/6 | Not started | - |
+| 2. Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe | 1/6 | In Progress|  |
 | 3. Upstream-Rückgabe | 0/TBD | Not started | - |
 | 4. Weg für neue USVs | 0/TBD | Not started | - |
 | 5. Dauerbetriebsnachweis | 0/TBD | Not started | - |
