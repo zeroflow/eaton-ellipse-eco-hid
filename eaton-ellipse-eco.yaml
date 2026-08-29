@@ -85,12 +85,18 @@ ups_hid:
   protocol: auto
   protocol_timeout: 15s
   fallback_nominal_voltage: 230V
-  # Erholungsstufe 3 (Root-Port stromlos schalten und wieder einschalten) ist auf
-  # dieser Hardware per M1 widerlegt -- der USB-Root-Port des Waveshare ESP32-S3-ETH
-  # ist nicht stromlos schaltbar, VBUS bleibt gemessen konstant bei 4,8 V
-  # (docs/hid-robustheit/pruefung-v3-portpower.md). Die Stufe wird deshalb gar nicht
-  # gebaut (UPS_HID_ENABLE_PORT_POWER_CYCLE in ups_hid.h, Default 0); dafuer gibt es
-  # keinen Konfigurationsschluessel.
+  # Erholungsstufe 3 (Root-Port stromlos schalten und wieder einschalten) ist seit
+  # Commit 1da7663 im Komponenten-Repo scharf (UPS_HID_ENABLE_PORT_POWER_CYCLE = 1);
+  # einen Konfigurationsschluessel gibt es dafuer weiterhin nicht.
+  #
+  # Bis dahin stand hier, die Stufe werde "gar nicht gebaut", weil M1 sie widerlegt
+  # habe. Das galt nur fuer ihre Wirkung am USV-Ende: VBUS bleibt auf dieser Platine
+  # gemessen konstant bei 4,8 V (docs/hid-robustheit/pruefung-v3-portpower.md), ein
+  # echtes Ausstecken laesst sich hier nicht nachbilden, und daran aendert sich nichts.
+  # Ihre zweite Wirkung haengt daran nicht: das Loeschen von HPRT.prtpwr laesst den
+  # USB-Stack des ESP32 den eingereihten Control-Transfer selbst fallen -- die einzige
+  # Massnahme ausser einem Neustart, die einen verklemmten EP0 wieder loslaesst
+  # (docs/hid-robustheit/pruefung-stufe3-stackwirkung.md).
   #
   # Erholungsstufe 4 (automatischer Geraeteneustart als letzter Ausweg, hoechstens
   # zwei je Ausfall und drei je 24 h) ist davon seit der Entkopplung unabhaengig und
@@ -288,10 +294,11 @@ sensor:
       - delta: 256
 
   # Wie oft musste die Bruecke den USB-Root-Port stromlos schalten (Erholungsstufe 3)?
-  # Die Stufe wird auf dieser Hardware seit Plan 01-01 gar nicht mehr gebaut
-  # (UPS_HID_ENABLE_PORT_POWER_CYCLE, Default 0) -- der Wert bleibt deshalb dauerhaft
-  # bei 0. Die Entity bleibt trotzdem stehen: sie ersatzlos zu entfernen risse eine
-  # Luecke in die HA-Historie, die sich nachtraeglich nicht schliessen liesse.
+  # Bis Commit 1da7663 stand hier, die Stufe werde "gar nicht mehr gebaut" und der Wert
+  # bleibe deshalb "dauerhaft bei 0". Beides gilt nicht mehr: die Stufe ist scharf, und
+  # ein Wert groesser 0 ist ab jetzt ein echter Befund statt eines Anzeigefehlers -- er
+  # sagt, dass ein verklemmter EP0-Transfer geraeumt werden musste. Der Zaehler selbst
+  # laeuft unveraendert weiter; nur seine Aussage hat sich geaendert.
   - platform: ups_hid
     ups_hid_id: ups_monitor
     type: usb_recovery_cycles
