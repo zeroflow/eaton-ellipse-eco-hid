@@ -913,6 +913,33 @@ belegen — und was sie ausdruecklich nicht belegen. Jeder Punkt traegt seinen B
     nachgeprueft). Keine ist *gemessen*. Der Laufzeitbeleg steht als Blocker in
     `.planning/STATE.md`.
 
+    > **Nachtrag 2026-08-29, 11:42 (nach der T8-Durchsicht).** Der Satz oben galt fuer
+    > die Laufzeit des Plans und bleibt als dessen Protokoll stehen. Danach hat der
+    > Anwender Compile und Upload ausdruecklich freigegeben; beides ist erfolgt.
+    > `./build.sh compile` lief fehlerfrei durch — bemerkenswert vor allem, weil die rund
+    > 300 Zeilen der Stufe 3 in `transport_esp32.cpp` damit zum ersten Mal ueberhaupt
+    > uebersetzt wurden und dabei keine einzige Warnung erzeugten; die verbliebenen
+    > Warnungen des Builds sind Altbestand aus `protocol_eaton.cpp`,
+    > `protocol_cyberpower.cpp` und `dump_config()`. `./upload.sh` hat mit Exitcode 0
+    > belegt, dass das Geraet den neuen Stand faehrt (Bauzeit `2026-08-29 09:39:09 +0000`
+    > im Boot-Banner, Komponenten-SHA `0e26297af7ab` aus der Entity gegengeprueft,
+    > Bootzaehler zurueckgesetzt) — also kein stiller Rollback.
+    >
+    > **Was das aendert und was nicht.** Der Code laeuft jetzt; *gemessen* ist damit
+    > weiterhin nichts. Belegt ist bisher nur, dass die zwei neuen Entities existieren
+    > und veroeffentlichen (`Erholungsfehler Stufe 3` = 0, `Restfenster Neustart-Budget`
+    > = 67432 s). Dass V1 im Ausfall greift, dass die Frist der Stufe 1 zieht, dass das
+    > Fenster ein OTA ueberlebt und dass Stufe 3 einen verklemmten EP0 raeumt, ist
+    > unverandert **unbewiesen** — jede dieser Aussagen braucht einen echten Ausfall
+    > bzw. das naechste OTA. Der Blocker in `.planning/STATE.md` bleibt deshalb offen.
+    >
+    > Eine Beobachtung, die hier bewusst ungedeutet stehenbleibt: `Restfenster` meldete
+    > direkt nach dem Flash 67432 s, also rund 5,3 h verbrauchtes Fenster, waehrend
+    > zwischen dem Neustart um 04:09 und dem Flash 7,5 h lagen. Ob das ein
+    > Fensterwechsel erklaert oder etwas anderes, laesst sich ohne den NVS-Inhalt vor
+    > und nach dem Flash nicht entscheiden. Es ist kein belegter Widerspruch — aber
+    > auch nichts, was hier weggedeutet werden soll.
+
 12. **Verdikt aus Aufgabe 5a (V5), ein Satz** (siehe Punkt 7 oben): der Stack-Effekt der
     Stufe 3 ist strukturell VBUS-unabhaengig (AUSGANG A), mit zwei offenen Resten — ob das
     Loeschen von `HPRT.prtpwr` auf dieser Hardware zuverlaessig den Disconnect-Interrupt
