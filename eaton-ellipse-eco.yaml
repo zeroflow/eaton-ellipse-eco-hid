@@ -310,8 +310,11 @@ sensor:
   # Fehlerzaehler je Erholungsstufe (DIAG-01): an welcher Stufe die Leiter haengenbleibt,
   # war bisher nur aus dem Boot-Log zu lesen, das ein Neustart loescht -- genau die
   # Luecke, die den Ausfall vom 2026-08-23 unaufklaerbar gemacht hat. Die Summenzaehler
-  # oben beantworten nur, DASS etwas passiert ist, nicht WO. Stufe 3 fehlt hier bewusst,
-  # sie wird auf dieser Hardware nicht gebaut.
+  # oben beantworten nur, DASS etwas passiert ist, nicht WO. Stufe 3 fehlte hier bis
+  # Plan 260829-d71 bewusst -- sie wurde auf dieser Hardware nicht gebaut. Seit
+  # Aufgabe 5b (Commit 1da7663) ist sie die einzige Stufe, die den verklemmten
+  # EP0-Transfer ohne Neustart raeumen soll, und traegt deshalb (Aufgabe 10) denselben
+  # Zaehler wie die anderen drei.
   - platform: ups_hid
     ups_hid_id: ups_monitor
     type: recovery_errors_stage1
@@ -321,6 +324,11 @@ sensor:
     ups_hid_id: ups_monitor
     type: recovery_errors_stage2
     name: "Erholungsfehler Stufe 2"
+    entity_category: diagnostic
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: recovery_errors_stage3
+    name: "Erholungsfehler Stufe 3"
     entity_category: diagnostic
   - platform: ups_hid
     ups_hid_id: ups_monitor
