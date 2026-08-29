@@ -933,12 +933,25 @@ belegen — und was sie ausdruecklich nicht belegen. Jeder Punkt traegt seinen B
     > unverandert **unbewiesen** — jede dieser Aussagen braucht einen echten Ausfall
     > bzw. das naechste OTA. Der Blocker in `.planning/STATE.md` bleibt deshalb offen.
     >
-    > Eine Beobachtung, die hier bewusst ungedeutet stehenbleibt: `Restfenster` meldete
-    > direkt nach dem Flash 67432 s, also rund 5,3 h verbrauchtes Fenster, waehrend
-    > zwischen dem Neustart um 04:09 und dem Flash 7,5 h lagen. Ob das ein
-    > Fensterwechsel erklaert oder etwas anderes, laesst sich ohne den NVS-Inhalt vor
-    > und nach dem Flash nicht entscheiden. Es ist kein belegter Widerspruch — aber
-    > auch nichts, was hier weggedeutet werden soll.
+    > **Nachtrag, wenige Stunden spaeter — die `Restfenster`-Zahl ist aufgeloest.** Hier
+    > stand zunaechst, 67432 s liessen sich ohne NVS-Inhalt nicht mit den 7,5 h seit dem
+    > Neustart um 04:09 vereinbaren. Der Anker war falsch: 04:09 war die *Erholung*, die
+    > Werte froren bereits um 03:03:36 ein. Bei `uptime=60` meldete das Geraet
+    > `rest=67482`, also 18918 s verbraucht, davon 60 s aus diesem Boot — aus dem NVS
+    > kamen **18858 s = 5 h 14 min 18 s**. Das ist der Ueberlauf, den Stufe 4 um
+    > 04:08:53 beim Fensterwechsel gebucht hat: das 24-h-Fenster war schon am
+    > **2026-08-28 um 22:54:35** abgelaufen und wurde erst 5 h 14 min spaeter bemerkt,
+    > weil es nur im Ausfall ausgewertet wurde — Defekt V3(b), hier im Betrieb belegt.
+    >
+    > Daraus folgt die eigentliche Tragweite: der Ausfall begann 4 h 09 min *nach* dem
+    > Fensterablauf. Bei einer Auswertung je Poll haette sich das Budget um 22:54
+    > zurueckgesetzt, und als die Leiter um 03:07:43 zum ersten Mal Stufe 4 erwog, haette
+    > es bei 0/3 gestanden statt bei 3/3. Dass die uebrigen Ausloeser da erfuellt waren,
+    > sagt die Logzeile selbst — sie nennt ausschliesslich das Budget als
+    > Ablehnungsgrund. **Der Ausfall haette rund 4 Minuten gedauert statt 65.**
+    > V3(b) ist damit nicht Buchhaltung, sondern die wirksamste der sechs Aenderungen
+    > fuer genau diesen Fall. Gemessen ist auch das nicht: die Rechnung ist aus dem
+    > Dauermitschnitt abgeleitet, die Laufzeit-Gegenprobe steht aus.
 
 12. **Verdikt aus Aufgabe 5a (V5), ein Satz** (siehe Punkt 7 oben): der Stack-Effekt der
     Stufe 3 ist strukturell VBUS-unabhaengig (AUSGANG A), mit zwei offenen Resten — ob das
