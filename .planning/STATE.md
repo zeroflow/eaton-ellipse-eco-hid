@@ -75,6 +75,7 @@ Progress: [████████░░] 80%
 Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die aktuelle Arbeit relevant:
 
 - Erholungsstufe 3 bleibt dauerhaft aus (M1 durchgefallen: Root-Port nicht schaltbar, VBUS konstant 4,8 V) — der Schalter für Stufe 3 und Stufe 4 wird entkoppelt
+- **Nachtrag 2026-08-29 (Plan 260829-d71, Aufgabe 5a/5b):** obiger Eintrag beschreibt einen ueberholten Stand und wird nicht geloescht, sondern korrigiert. M1 gilt unveraendert fuer die Wirkung *am USV-Ende* (VBUS bleibt konstant 4,8 V). Stufe 3 hat aber eine zweite, VBUS-unabhaengige Wirkung *am ESP32-Ende* im eigenen Host-Stack (AUSGANG A, docs/hid-robustheit/pruefung-stufe3-stackwirkung.md) — der Anwender hat sie nach Ruecksprache am T5B-Checkpoint freigegeben (scharf-schalten). UPS_HID_ENABLE_PORT_POWER_CYCLE steht seit Aufgabe 5b auf 1. Nichts davon ist gebaut oder geflasht.
 - Erst ausrollen und beobachten, dann härten — die Altausfälle passierten ohne den Robustheits-Zweig
 - Der gebündelte Gerätedurchgang des Deckungsabgleichs reist im Rollout-Termin mit (ein Produktivgerät, drei abhängige Verbraucher)
 - Erfolg bei Upstream ist „PR gestellt", nicht „gemerged"
@@ -101,6 +102,12 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Phase ?]: 02-05: Tag 0 zurueckgestellt (User-Entscheidung) -- Plan 02-06 wird NICHT ausgefuehrt, bis der SOAK-01-Wirkungsbeleg nachgereicht ist; Dauermitschnitt bleibt unabhaengig davon aktiv
 - [Phase ?]: 02-06: Tag 0 weiterhin zurueckgestellt -- alle sechs Vorbedingungen erneut einzeln geprueft, fuenf erfuellt, SOAK-01 (Wirkungsbeleg) weiterhin offen, keine neue Blockade gefunden. Aufgabe 2 (Tag 0 festschreiben) nicht ausgefuehrt, kein Flash.
 - [Phase ?]: 02-06: PROJECT.md und REQUIREMENTS.md unabhaengig von der Tag-0-Entscheidung nachgezogen -- D-01/D-02/D-14 in PROJECT.md verankert, RECOV-05 auf die ausgelieferte Low-Battery-Sperre gebracht (D-07-Verweis, bewusste Abweichung ausgewiesen)
+- [Quick 260829-d71]: V1 -- Nutzdaten-Entities veralten bei ausbleibendem Lesezyklus (NAN bzw. Marke "veraltet"), Diagnose-Entities bleiben unberuehrt; binary_sensor kann die API nicht ungueltig machen (Grenze, nicht Versehen, docs/hid-robustheit.md §11 Punkt 9)
+- [Quick 260829-d71]: V2 -- Erholungsstufe 1 bekommt STAGE1_INFLIGHT_WAIT_MS (20000 ms, wie Stufe 2), gemeinsame Zeitbasis fuer beide Tore (Eintritt und Fortsetzung); detect_failures_ gegengeprueft, keine Stufe-4-Kopplung
+- [Quick 260829-d71]: V3 -- window_ms ueberlebt jetzt jeden geordneten Neustart (on_safe_shutdown(), Doppelbuchung per window_ms_gebucht_ ausgeschlossen) und wird bei jedem Poll ausgewertet, nicht nur im Ausfall; Fensterbehalten wie freigegeben
+- [Quick 260829-d71]: V4 -- reboot_window_remaining als Diagnose-Entity ("Restfenster Neustart-Budget") verdrahtet; gefallene Praemisse aus D-V4 am Mitschnitt richtiggestellt: "USB Recovery Given Up" stand NICHT durchgehend OFF, sondern 61 min ON (03:07:43.701-04:08:53.768)
+- [Quick 260829-d71]: V5 -- Aufgabe 5a: AUSGANG A (Stack-Effekt der Stufe 3 strukturell VBUS-unabhaengig, F3 unzweideutig belegt, F4-Fehlausgang belegt harmlos). T5B-GATE-Checkpoint vom Anwender mit "scharf-schalten" entschieden, Begruendung siehe Commit 1da7663 und ups_hid.h-Kommentarblock. F2/F4 bleiben *abgeleitet*, nicht *gemessen* -- als solche im Code und in offene-punkte.md benannt
+- [Quick 260829-d71]: V7 -- docs/hid-robustheit.md §6 mit datiertem Richtigstellungsblock versehen (has_ups_data() haengt heute an ups_data_fresh(), nicht mehr allein an is_connected()); §11 um vier Punkte ergaenzt; Originaltexte ueberall stehen gelassen
 
 ### Pending Todos
 
@@ -110,9 +117,11 @@ Keine.
 
 - **A0 (kritisch, vor Tag 0) — TEILWEISE ERLEDIGT:** Konfigurationsbeleg erbracht (`purge_keep_days=31`, gesetzt 2026-08-26). Der Wirkungsbeleg (tatsächlich gespeicherte Tiefe) ist noch offen — siehe den eigenen Blocker-Eintrag unten, Details in `docs/soak-01-recorder-nachweis.md`.
 - **A1/A2 (vor dem Rollout):** USB-Host-Client-API auf Aufrufer aus mehreren Tasks auditieren; `ASSERTION_LEVEL` klären und den `get_string_descriptor()`-Zwilling-Bug fixen, sonst reißt ein `abort()` an der Erholungsleiter vorbei
+  - **Nachtrag 2026-08-29 (Plan 260829-d71):** `ASSERTION_LEVEL` ist geklärt -- `CONFIG_COMPILER_OPTIMIZATION_ASSERTION_LEVEL=2` in `sdkconfig.eaton-ellipse-eco`, Asserts scharf, siehe `docs/hid-robustheit/pruefung-stufe3-stackwirkung.md` (F5). Die Client-API-Mehrtask-Auditierung und der `get_string_descriptor()`-Zwilling-Bug bleiben offen. **Neu relevant:** Aufgabe 5b hat `UPS_HID_ENABLE_PORT_POWER_CYCLE` auf 1 gesetzt -- die beiden Panik-Pfade der Stufe 3 (`hub.c:435`, `hub.c:666`) sind damit zum ersten Mal überhaupt erreichbar, vorher lag der Code hinter einem nie gebauten Guard. Ob A1/A2 dadurch dringlicher wird, ist an T8 zu melden, nicht hier entschieden.
 - **Auflage während des Beobachtungsfensters:** `fix/hid-robustheit` darf nicht rebased werden, solange Phase 3 daraus PR-Zweige schneidet
 - **Provenienz:** `external_components: type: local` pinnt keinen Git-Ref — ohne PROV-01..03 ließe sich der 14-Tage-Nachweis keinem Codestand zuordnen
 - SOAK-01 (Wirkungsbeleg) offen: Recorder-Datenbankpfad im Gerätetermin nicht gefunden (Abfrage lief gegen nicht existierenden Pfad, sqlite3 legte stillschweigend eine leere DB an). Konfigurationsbeleg erbracht (purge_keep_days=31). Nachpruefung ca. 2026-08-30 vorgesehen -- Fundorte in docs/soak-01-recorder-nachweis.md. Plan 02-06 (Tag 0) bleibt bis dahin blockiert.
+- **Laufzeitbeleg fuer Plan 260829-d71 (V1-V5, V7) steht aus:** keine der sechs Aenderungen an der Erholungsleiter ist gebaut, geflasht oder am Geraet beobachtet -- alle Aussagen sind *belegt* (Codeinspektion, bei V5 zusaetzlich gegen den lokalen ESP-IDF-5.5.5-Baum), keine ist *gemessen*. Vor dem naechsten Flash braucht es eine eigene Entscheidung. Guenstigste Nachweise ohne provozierten Ausfall: V3 (window_ms vor und nach einem OTA-Flash vergleichen -- gefahrlos am laufenden Geraet) und V5/F4 (beim naechsten *echten* Ausfall im Dauermitschnitt pruefen, ob Stufe 3 anlaeuft und die USV ohne Neustart der Stufe 4 zurueckkommt, siehe docs/offene-punkte.md). V1 braucht einen abgelaufenen Lesezyklus nach dem Flash (Messwert- gegen Diagnose-Entities halten, sobald das Alter die Frischeschwelle ueberschreitet).
 
 ## Deferred Items
 
