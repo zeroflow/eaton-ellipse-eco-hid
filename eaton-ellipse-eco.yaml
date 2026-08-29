@@ -328,6 +328,16 @@ sensor:
     name: "Erholungsfehler Stufe 4"
     entity_category: diagnostic
 
+  # V4 (Ausfall 2026-08-29): am 29.08. war 61 Minuten lang nicht feststellbar, wie
+  # lange Stufe 4 noch durch das 24-h-Neustartfenster gesperrt ist --
+  # docs/hid-robustheit/ausfall-2026-08-29-bericht.md, Abschnitt 12, V4. Faellt bei
+  # jedem Poll und springt beim Fensterablauf zurueck auf 24 h.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: reboot_window_remaining
+    name: "Restfenster Neustart-Budget"
+    entity_category: diagnostic
+
   # Heap- und Schleifenlaufzeit-Kennzahlen aus ESPHomes debug:-Komponente (DIAG-05).
   # "free" allein verdeckt Fragmentierung -- deshalb daneben "block" (groesster
   # zusammenhaengender freier Block, sinkt schon, wenn "free" noch unauffaellig
