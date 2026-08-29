@@ -193,6 +193,67 @@ Einzelheiten in [`ARBEITSSTAND.md`](../ARBEITSSTAND.md), Abschnitt „HID-Deckun
 Der Wegwerf-Zweig `spike/hid-report-descriptor` in `esphome-components` bleibt zum Nachlesen
 liegen.
 
+## Aus dem HID-Robustheits-Zyklus (Plan `260829-d71`, 2026-08-29)
+
+Sechs Korrekturen an der USB-Erholungsleiter aus der Ursachenanalyse des 65-Minuten-Ausfalls
+vom 2026-08-29 (`docs/hid-robustheit/ausfall-2026-08-29-bericht.md`). Details, Verdikt und
+Belegstellen stehen dort und in `docs/hid-robustheit.md` (§6, §11); hier nur die drei Punkte,
+die eigens als offen festzuhalten sind.
+
+### Gefallene Prämisse aus D-V4 — "USB Recovery Given Up" stand NICHT durchgehend OFF
+
+Der Kontext des Plans (`CONTEXT.md`, D-V4) ging davon aus, die Entity habe während des
+Ausfalls vom 29.08. durchgehend `OFF` gestanden. Der Dauermitschnitt widerlegt das: sie ging
+um **03:07:43.701** (relative Zeile 6990 im Fenster `10650000,10700000`) auf **ON** und fiel
+erst um **04:08:53.768** (relative Zeile 46045) wieder auf **OFF** — 61 Minuten lang ON. Der
+Code stützt den Befund: `maybe_start_reboot()` setzt `given_up` und ruft
+`publish_recovery_state()` (`ups_hid.cpp`), sobald Stufe 4 durch das 24-h-Fenster gesperrt
+wird. Das „DASS" war also sichtbar — nur falsch benannt.
+
+**Nicht freigegeben und deshalb nicht umgesetzt:** die Entity und die zugehörige Logzeile
+(`ups_hid.cpp:1101-1105` zum Codestand `4a95ad6`) nennen einen befristeten Zustand
+„aufgegeben" und behaupten, ab hier helfe nur noch ein Eingriff von Hand. Am 29.08. war
+genau das unzutreffend — der Zustand löste sich 61 Minuten später von selbst. Dieselbe Art
+Falschaussage nach außen wie V1 (Nutzdaten-Entities, siehe `hid-robustheit.md` §11 Punkt 9),
+aber ausdrücklich ein eigener, dem Anwender vorzulegender Befund, nicht hier nebenbei
+behoben.
+
+### Grundregel 6 — Zeilenverweise der Altdokumente gelten vor diesem Plan
+
+Plan `260829-d71` verschiebt Zeilen in `constants_ups.h` und `ups_hid.cpp`. Die
+Zeilenverweise in `.planning/debug/usb-erholung-65min-blockade.md` und
+`docs/hid-robustheit/ausfall-2026-08-29-bericht.md` beschreiben den Codestand, der am
+2026-08-29 lief (`HEAD 4a95ad6`), und werden **bewusst nicht nachgezogen** — das fälschte
+einen Beleg. Konkret betroffen: `STAGE2_INFLIGHT_WAIT_MS` stand dort auf
+`constants_ups.h:79`; nach Aufgabe 2 (die neue `STAGE1_INFLIGHT_WAIT_MS` daneben einführt)
+steht `STAGE2_INFLIGHT_WAIT_MS` weiterhin auf Zeile 79 (unverändert, weil die neue Konstante
+danach eingefügt wurde), `STAGE1_INFLIGHT_WAIT_MS` selbst auf Zeile 103. Der in der
+Debug-Akte vermerkte Nebenbefund zur Zeilenangabe (`:78` laut Review vs. `:79` im
+Arbeitsbaum) ist damit erledigt — der Arbeitsbaum hatte recht.
+
+### F4 aus Aufgabe 5a — offener Wirkungsnachweis für die scharf geschaltete Stufe 3
+
+`UPS_HID_ENABLE_PORT_POWER_CYCLE` steht seit Aufgabe 5b wieder auf 1
+(`docs/hid-robustheit/pruefung-stufe3-stackwirkung.md`, AUSGANG A). Ob die USV nach dem
+Wiedereinschalten des Root-Ports sauber neu enumeriert, ist aus den lokalen ESP-IDF-Quellen
+nicht entscheidbar — der Bus-Reset läuft über die Datenleitungen, nicht über VBUS, und die
+USV *sollte* antworten, aber das ist *abgeleitet* (Espressifs eigener CI-Test mit derselben
+VBUS-Festverdrahtung, ein anderes Gerät), nicht *gemessen*. Am Produktivgerät wird das nicht
+provoziert (unverändert `.planning/PROJECT.md`, „Out of Scope").
+
+**Billigster Wirkungsnachweis, ohne provozierten Ausfall:** beim nächsten *echten* Ausfall im
+Dauermitschnitt (`~/.local/state/eaton-ausfall/ausfall-dauerlauf.log`) prüfen,
+1. ob Stufe 3 überhaupt anläuft (`Erholungsstufe 3 beauftragt: Root-Port stromlos schalten`
+   im Log bzw. `usb_recovery_cycles` steigt), und
+2. ob die USV danach **ohne** einen Neustart der Stufe 4 zurückkommt (`New USB device
+   detected` bzw. ein frischer `ups.load`, ohne dass zuvor `Erholung Stufe 4: automatischer
+   Neustart` geloggt wurde).
+
+Beides ist reines Beobachten des ohnehin laufenden Betriebs — kein zusätzlicher Eingriff,
+kein zweiter Flash nötig. Bis dahin bleibt der Fehlerfall (Timeout →
+`PortPowerResult::REBOOT_REQUIRED` → Antrag bei Stufe 4) die begrenzte, bereits vorhandene
+Rückfallebene.
+
 ## Zurückgestellt, ohne Task
 
 - **`tools/nut-vars.py`** — **erledigt**, außerhalb eines eigenen Tasks nachgezogen: der Host

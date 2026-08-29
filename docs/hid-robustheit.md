@@ -541,6 +541,33 @@ ausgeliefert. Diese Behauptung darf nicht weitergetragen werden.
 
 **Die Folge steht trotzdem: auf keinem Ausfallpfad faehrt der angeschlossene Rechner herunter.**
 
+---
+
+**Richtigstellung, 2026-08-29** (Plan `260829-d71`, Aufgabe 6/V7;
+`docs/hid-robustheit/ausfall-2026-08-29-bericht.md`, Abschnitt 8.1). Der Absatz oben bleibt
+unveraendert stehen — Abschnitt 10 sagt zu, dass die Abschnitte 1 bis 9 den
+Untersuchungsstand tragen, nicht den Umsetzungsstand, und ihn zu ueberschreiben loeschte die
+Spur, wie der folgende Irrtum entstanden ist. Dieser Block widerspricht ihm deshalb absichtlich
+so laut, dass niemand die alte Begruendung mehr fuer gueltig haelt, statt ihn zu ersetzen.
+
+Die Begruendung im Absatz oben ist ueberholt: `has_ups_data()` haengt heute nicht mehr an
+`is_connected()` allein, sondern ist ein Einzeiler auf `ups_data_fresh()`
+(`nut_server.cpp:1049-1051`), das *in erster Linie* das Alter prueft (drei verpasste
+Poll-Zyklen, Untergrenze 30 s) und erst danach die Verbindung. Am 29.08.2026 stand `conn=1`
+ueber die gesamten 65 Minuten des Ausfalls durchgehend **true** — das Geraet blieb enumeriert,
+ausschliesslich die Control-Transfers liefen in Timeouts
+(`docs/hid-robustheit/ausfall-2026-08-29-bericht.md`, Abschnitt 1 und 8.1). Waere der Code noch
+wie im Absatz oben beschrieben (Frischepruefung haengt allein an `is_connected()`), haette NUT
+in diesem konkreten Fall die eingefrorenen Werte ausgeliefert. Die Schlussfolgerung „die
+eingefrorenen Werte werden also gar nicht ausgeliefert" haelt heute — aber allein wegen der
+Alterspruefung in `ups_data_fresh()`, nicht aus dem im Absatz oben genannten Grund.
+
+Zeile 299 der Befundtabelle (Abschnitt 4) traegt dieselbe ueberholte Begruendung und verweist
+bereits auf diesen Abschnitt ("Siehe Abschnitt 6") — der Verweis stimmt weiterhin, die Zeile
+selbst bleibt Untersuchungsstand und wird hier nicht umgeschrieben.
+
+---
+
 | Pfad | Bedingung im Code | `upsc eaton` zeigt | `upsmon` tut |
 |---|---|---|---|
 | A — `dev_gone` (= Art II) | `connected_=false` (`transport_esp32.cpp:871`) → `has_ups_data()` false | `LIST VAR` → `ERR DATA-STALE` (`nut_server.cpp:477-479`); `GET VAR ups.status` → **`ERR VAR-NOT-SUPPORTED`** (`nut_server.cpp:525-530`); `LIST UPS` listet „eaton" weiter | Poll schlaegt fehl, aber nicht als Veraltung erkannt → „Poll UPS failed", nach `DEADTIME`/`NOCOMMWARNTIME` `NOTIFY_NOCOMM`. **Kein Shutdown.** |
@@ -845,6 +872,15 @@ belegen — und was sie ausdruecklich nicht belegen. Jeder Punkt traegt seinen B
    Recovery Cycles" bei 0 belegt hier nichts ueber die Wirksamkeit der Erholung — er zeigt
    nur, dass ein Pfad nie lief, der nie laufen kann.
 
+   **Nachtrag, 2026-08-29** (Plan `260829-d71`, Aufgabe 6/V7): der Satz „nicht deaktiviert,
+   sondern wirkungslos" ist selbst ueberholt und wird hier — wie beim Richtigstellungsblock in
+   Abschnitt 6 — nicht geloescht, sondern stehen gelassen und widersprochen. M1 gilt
+   unveraendert fuer die Wirkung *am USV-Ende* (VBUS bleibt konstant bei 4,8 V). Die Stufe hat
+   aber eine zweite, VBUS-unabhaengige Wirkung *am ESP32-Ende* im eigenen Host-Stack, belegt
+   in `docs/hid-robustheit/pruefung-stufe3-stackwirkung.md` (siehe Punkt 12 unten) —
+   `UPS_HID_ENABLE_PORT_POWER_CYCLE` steht seit Plan `260829-d71`, Aufgabe 5b, wieder auf 1.
+   „Wirkungslos" war eine Verwechslung der beiden Wirkungen, keine Messung der zweiten.
+
 8. **Eine stoerungsfreie Frist belegt nicht, dass die Leiter greift.** Ein Ausfall wird
    bewusst nicht provoziert (`.planning/PROJECT.md`, „Out of Scope"). Bleibt die
    Beobachtungsfrist ohne Aussetzer, belegt sie **kein Ausfall aufgetreten** — nicht „die
@@ -852,10 +888,44 @@ belegen — und was sie ausdruecklich nicht belegen. Jeder Punkt traegt seinen B
    eine ruhige HA-Historie ist ein guenstiges Ergebnis, aber kein Nachweis fuer die Wirkung
    der Stufen 1, 2 oder 4.
 
+9. **binary_sensor kennt keinen unbekannten Zustand** (*belegt*, Codeinspektion;
+   Plan `260829-d71`, Aufgabe 1/V1). `publish_payload_staleness()` veraltet bei ausbleibendem
+   Lesezyklus die Nutz-`sensor`- und Nutz-`text_sensor`-Entities (NAN bzw. eine
+   Veraltungsmarke). Die vier Nutz-Binaersensoren (`online`, `on_battery`, `low_battery`,
+   `charging`) behalten dabei ihren letzten Wert — die Klasse fuehrt einen bool
+   (`binary_sensor.h:33` `StatefulEntityBase<bool>`, `:44` `publish_state(bool)`), es gibt
+   keinen Weg, eine Entity dieser Art von der Komponente aus ungueltig zu machen. Das ist die
+   Grenze der API, kein Versehen, und kein Ersatz dafuer ist freigegeben.
+
+10. **`on_safe_shutdown()` erreicht nur geordnete Neustarts** (*belegt*, Codeinspektion; Plan
+    `260829-d71`, Aufgabe 3/V3). Der Hook, der die aufgelaufene Fensterzeit des
+    Neustart-Budgets vor einem Neustart sichert, laeuft ausschliesslich ueber
+    `App.safe_reboot()` (`core/application.cpp:270-285`). Das deckt OTA
+    (`ota_esphome.cpp:510`) und den Neustart-Knopf (`restart_button.cpp:14`) ab — Stromausfall,
+    Reset-Taster und eine Watchdog-Panik gehen weiterhin daran vorbei und verwerfen die
+    Fensterlaufzeit. Das ist die Reichweite des Hooks, keine Nachlaessigkeit.
+
+11. **Nichts aus Plan `260829-d71` ist gebaut, geflasht oder am Geraet beobachtet** (V1 bis
+    V5, V7). Alle sechs Aenderungen — Nutzdaten-Veraltung, die Frist der Stufe 1, das
+    ehrliche Neustart-Fenster, die Restlaufzeit-Entity, die Freischaltung der Stufe 3 fuer
+    ihre Stackwirkung und diese Richtigstellung selbst — sind ausschliesslich *belegt*
+    (Codeinspektion und, bei Aufgabe 5a, zusaetzlich gegen den lokalen ESP-IDF-Baum
+    nachgeprueft). Keine ist *gemessen*. Der Laufzeitbeleg steht als Blocker in
+    `.planning/STATE.md`.
+
+12. **Verdikt aus Aufgabe 5a (V5), ein Satz** (siehe Punkt 7 oben): der Stack-Effekt der
+    Stufe 3 ist strukturell VBUS-unabhaengig (AUSGANG A), mit zwei offenen Resten — ob das
+    Loeschen von `HPRT.prtpwr` auf dieser Hardware zuverlaessig den Disconnect-Interrupt
+    ausloest und ob die USV danach sauber neu enumeriert, ist *abgeleitet*, nicht *gemessen*;
+    Details und Belegstellen in `docs/hid-robustheit/pruefung-stufe3-stackwirkung.md`.
+
 **Was sich spaeter noch schliessen liesse:** Punkt 4 (Recorder-Aufbewahrung) ist Phase 2
 (SOAK-01) und laesst sich vor Tag 0 der Beobachtungsfrist beheben. Punkt 6 (Verhalten der
 Leiter im echten Ausfall) laesst sich nur durch einen tatsaechlichen Ausfall am Geraet
-schliessen — provoziert wird er dafuer trotzdem nicht (Punkt 8). Die uebrigen Punkte (1, 3,
-5, 7, 8) sind dauerhafte Eigenschaften der Hardware, des Datentyps oder der bewussten
-Entscheidung gegen einen provozierten Ausfall und bleiben unabhaengig vom weiteren Projekt
-bestehen.
+schliessen — provoziert wird er dafuer trotzdem nicht (Punkt 8). Punkt 12 (Stack-Effekt der
+Stufe 3) laesst sich nur durch einen echten Zyklus am Geraet schliessen, ebenfalls ohne
+provozierten Ausfall — der naechste ungeplante Ausfall im Dauermitschnitt genuegt und ist in
+`docs/offene-punkte.md` als Beobachtungsauftrag vermerkt. Die uebrigen Punkte (1, 3, 5, 7-11)
+sind dauerhafte Eigenschaften der Hardware, des Datentyps, des Beobachtungsstands dieses
+Plans oder der bewussten Entscheidung gegen einen provozierten Ausfall und bleiben
+unabhaengig vom weiteren Projekt bestehen.
