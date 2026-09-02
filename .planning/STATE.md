@@ -6,9 +6,9 @@ current_phase: 02
 current_phase_name: ger-tedurchgang-rollout-deckungsabgleich-startfreigabe
 status: executing
 stopped_at: "02-06: Vorbedingungen erneut geprueft (5/6 erfuellt), Tag 0 weiterhin zurueckgestellt (SOAK-01 offen); PROJECT.md/REQUIREMENTS.md nachgezogen"
-last_updated: "2026-08-26T14:19:43.015Z"
-last_activity: 2026-08-26
-last_activity_desc: Phase 02 execution started
+last_updated: "2026-09-02T19:40:00.000Z"
+last_activity: 2026-09-02
+last_activity_desc: "Quick 260902-tx9: Ausfallakte 2026-09-02 abgelegt (Stufe 3 erstmals im Feld gewirkt)"
 progress:
   total_phases: 2
   completed_phases: 1
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 Phase: 02 (ger-tedurchgang-rollout-deckungsabgleich-startfreigabe) — EXECUTING
 Plan: 6 of 6
 Status: Ready to execute
-Last activity: 2026-08-26 — Phase 02 execution started
+Last activity: 2026-09-02 — Quick-Task 260902-tx9: Ausfallakte 2026-09-02 abgelegt (Erholungsstufe 3 hat erstmals im Feld gewirkt)
 
 Progress: [████████░░] 80%
 
@@ -108,6 +108,7 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Quick 260829-d71]: V4 -- reboot_window_remaining als Diagnose-Entity ("Restfenster Neustart-Budget") verdrahtet; gefallene Praemisse aus D-V4 am Mitschnitt richtiggestellt: "USB Recovery Given Up" stand NICHT durchgehend OFF, sondern 61 min ON (03:07:43.701-04:08:53.768)
 - [Quick 260829-d71]: V5 -- Aufgabe 5a: AUSGANG A (Stack-Effekt der Stufe 3 strukturell VBUS-unabhaengig, F3 unzweideutig belegt, F4-Fehlausgang belegt harmlos). T5B-GATE-Checkpoint vom Anwender mit "scharf-schalten" entschieden, Begruendung siehe Commit 1da7663 und ups_hid.h-Kommentarblock. F2/F4 bleiben *abgeleitet*, nicht *gemessen* -- als solche im Code und in offene-punkte.md benannt
 - [Quick 260829-d71]: V7 -- docs/hid-robustheit.md §6 mit datiertem Richtigstellungsblock versehen (has_ups_data() haengt heute an ups_data_fresh(), nicht mehr allein an is_connected()); §11 um vier Punkte ergaenzt; Originaltexte ueberall stehen gelassen
+- [Quick 260902-tx9]: Der Ausfall vom 2026-09-02 (19:19:20-19:22:59) ist als eigene Ausfallakte abgelegt (docs/hid-robustheit/ausfall-2026-09-02-bericht.md), Rohdaten eingefroren. Erholungsstufe 3 ist erstmals ueberhaupt gelaufen und hat gewirkt -- kein Neustart, Neustart-Budget unberuehrt. Zwei Beobachtungsluecken benannt statt behoben: DIAG-02-Marke blieb auf "none" (BLOCKED_INFLIGHT geht durch recovery_stage_end(), nicht durch abandon_recovery_stage()), und die Entities "Erholungsfehler Stufe N" zaehlen Anlaeufe statt Fehler -- die erfolgreiche Stufe 3 steht dort als "1 Fehler"
 
 ### Pending Todos
 
@@ -123,6 +124,14 @@ Keine.
 - **Provenienz:** `external_components: type: local` pinnt keinen Git-Ref — ohne PROV-01..03 ließe sich der 14-Tage-Nachweis keinem Codestand zuordnen
 - SOAK-01 (Wirkungsbeleg) offen: Recorder-Datenbankpfad im Gerätetermin nicht gefunden (Abfrage lief gegen nicht existierenden Pfad, sqlite3 legte stillschweigend eine leere DB an). Konfigurationsbeleg erbracht (purge_keep_days=31). Nachpruefung ca. 2026-08-30 vorgesehen -- Fundorte in docs/soak-01-recorder-nachweis.md. Plan 02-06 (Tag 0) bleibt bis dahin blockiert.
 - **Laufzeitbeleg fuer Plan 260829-d71 (V1-V5, V7) steht weiterhin aus — trotz erfolgtem Flash.** Bis 2026-08-29 11:42 galt: nichts gebaut, geflasht oder beobachtet. Seither ist gebaut und geflasht (Compile fehlerfrei, `upload.sh` Exitcode 0, Bauzeit `2026-08-29 09:39:09 +0000` und Komponenten-SHA `0e26297af7ab` gegengeprueft). **Damit ist genau zweierlei belegt:** der Stand laeuft, und die zwei neuen Entities veroeffentlichen (`Erholungsfehler Stufe 3` = 0, `Restfenster Neustart-Budget` = 67432 s). *Gemessen* ist nach wie vor **keine** der sechs Wirkungen. Ausdruecklich: dieses OTA war kein V3-Nachweis — die zuvor laufende Firmware kannte `on_safe_shutdown()` nicht und hat die Fensterzeit ein letztes Mal verworfen; erst das *naechste* OTA prueft V3. **Aufgeloest (Nachtrag 2026-08-29, Hinweis des Anwenders):** die zunaechst ungedeutete `Restfenster`-Zahl ist ein Beleg fuer V3(b). Aus `uptime=60`/`rest=67482` folgt ein aus dem NVS uebernommener Fensterstand von 18858 s -- der Ueberlauf, den Stufe 4 um 04:08:53 gebucht hat. Das 24-h-Fenster war also schon am 2026-08-28 um 22:54:35 abgelaufen und wurde erst 5 h 14 min spaeter bemerkt, weil es nur im Ausfall ausgewertet wurde. Da die Werte bereits um 03:03:36 einfroren -- 4 h 09 min *nach* dem Fensterablauf -- haette eine Auswertung je Poll das Budget rechtzeitig zurueckgesetzt: Stufe 4 waere um 03:07:43 statt um 04:08:53 gelaufen, **der Ausfall haette rund 4 Minuten gedauert statt 65**. V3(b) ist damit die wirksamste der sechs Aenderungen fuer genau diesen Fall. Die Laufzeit-Gegenprobe bleibt dennoch offen. Guenstigste Nachweise ohne provozierten Ausfall: V3 (window_ms vor und nach einem OTA-Flash vergleichen -- gefahrlos am laufenden Geraet) und V5/F4 (beim naechsten *echten* Ausfall im Dauermitschnitt pruefen, ob Stufe 3 anlaeuft und die USV ohne Neustart der Stufe 4 zurueckkommt, siehe docs/offene-punkte.md). V1 braucht einen abgelaufenen Lesezyklus nach dem Flash (Messwert- gegen Diagnose-Entities halten, sobald das Alter die Frischeschwelle ueberschreitet).
+  - **Nachtrag 2026-09-02 (Quick 260902-tx9) — drei der sechs Wirkungen sind jetzt *gemessen*.** Der echte Ausfall vom 2026-09-02, 19:19:20 bis 19:22:59, ist im Dauermitschnitt vollstaendig und lueckenlos erfasst; Analyse in `docs/hid-robustheit/ausfall-2026-09-02-bericht.md`, Rohdatenausschnitt in `docs/hid-robustheit/ausfall-2026-09-02-mitschnitt.log.gz`. **V1 belegt:** nach 37 s gingen die Messwert-Entities auf `NAN` bzw. auf die Marke `veraltet`, waehrend die Diagnose-Entities durchgehend im 10-s-Takt weiterschrieben. **V2 belegt:** Stufe 1 lief trotz sieben schwebender Control-Transfer(s) an, weil `STAGE1_INFLIGHT_WAIT_MS` ablief (`ups_hid:1405`) -- vor V2 haette sie hier unbegrenzt gewartet. **V5/F2 und V5/F4 belegt:** Stufe 3 ist erstmals gelaufen, der Disconnect feuerte 15 ms nach dem Loeschen von `prtpwr`, und das Geraet kam 1,2 s nach dem Wiedereinschalten unter neuer Busadresse zurueck -- genau die Beobachtung, die `pruefung-stufe3-stackwirkung.md` als die entscheidende benannt hatte. Der Ausfall endete **ohne** Stufe 4. **Weiterhin offen:** V3 (braucht den Vergleich von `window_ms` vor und nach dem naechsten OTA), V4 (die Entity veroeffentlichte durchgehend, ihr Rechenweg war in diesem Fall nicht auf der Probe), V7 (Doku, kein Laufzeitbeleg noetig).
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 260829-d71 | Erholungsleiter-Fixes V1, V2, V3, V4, V5, V7 | 2026-08-29 | cdda0e6 | [260829-d71-erholungsleiter-fixes-v1-v2-v3-v4-v5-v7-](./quick/260829-d71-erholungsleiter-fixes-v1-v2-v3-v4-v5-v7-/) |
+| 260902-tx9 | Ausfallakte 2026-09-02: erster Feldeinsatz der Erholungsstufe 3, Erholung ohne Neustart | 2026-09-02 | 6f9214b | [260902-tx9-ausfallakte-2026-09-02-erster-feldeinsat](./quick/260902-tx9-ausfallakte-2026-09-02-erster-feldeinsat/) |
 
 ## Deferred Items
 
