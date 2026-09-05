@@ -5,15 +5,15 @@ milestone_name: milestone
 current_phase: 02
 current_phase_name: ger-tedurchgang-rollout-deckungsabgleich-startfreigabe
 status: executing
-stopped_at: Phase 6 context gathered
+stopped_at: "02-06: Vorbedingungen erneut geprueft (5/6 erfuellt), Tag 0 weiterhin zurueckgestellt (SOAK-01 offen); PROJECT.md/REQUIREMENTS.md nachgezogen"
 last_updated: "2026-09-05T17:50:28.159Z"
 last_activity: 2026-09-02
 last_activity_desc: "Quick-Task 260902-tx9: Ausfallakte 2026-09-02 abgelegt (Erholungsstufe 3 hat erstmals im Feld gewirkt)"
 progress:
-  total_phases: 3
-  completed_phases: 2
+  total_phases: 2
+  completed_phases: 1
   total_plans: 10
-  completed_plans: 10
+  completed_plans: 9
 ---
 
 # Project State
@@ -75,6 +75,10 @@ Progress: [████████░░] 80%
 - Phase 6 added: Esphome definition and classes fixes (2026-09-05)
 - Phase 6 edited: Ziel, Abhaengigkeit und Erfolgskriterien aus vier im Betrieb gemeldeten
   Entity-Befunden gefuellt; Abhaengigkeit von Phase 5 auf Phase 2 korrigiert (2026-09-05)
+- Phase 6 removed: Esphome definition and classes fixes (2026-09-05) — vier Kosmetikbefunde
+  rechtfertigen keinen dritten Upstream-Strang. Befunde, Belege und der YAML-seitige Weg ohne
+  Upstream-Beruehrung sind erhalten in .planning/notes/2026-09-05-ha-entity-klassen-befunde.md
+  und als ENT-01 unter den v2-Anforderungen.
 
 ### Decisions
 
@@ -145,9 +149,10 @@ Keine.
 |----------|------|--------|-------------|
 | Upstream | PR-07: Erholungsleiter als eigener PR — Vorbedingung ist SOAK-03 | v2 | 2026-08-23 |
 | Beobachtbarkeit | DIAG-08: Crash-Schnappschuss in RTC-noinit-Speicher | v2 | 2026-08-23 |
+| Entity-Klassen | ENT-01: device_class/state_class/Icon-Durchsicht der HA-Entities — Befunde in .planning/notes/2026-09-05-ha-entity-klassen-befunde.md | v2 | 2026-09-05 |
 
 ## Session Continuity
 
 Last session: 2026-09-05T17:50:28.140Z
-Stopped at: Phase 6 context gathered
-Resume file: .planning/phases/06-esphome-definition-and-classes-fixes/06-CONTEXT.md
+Stopped at: 02-06: Vorbedingungen erneut geprueft (5/6 erfuellt), Tag 0 weiterhin zurueckgestellt (SOAK-01 offen); PROJECT.md/REQUIREMENTS.md nachgezogen
+Resume file: None

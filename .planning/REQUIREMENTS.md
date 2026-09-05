@@ -93,6 +93,12 @@ Zurückgestellt, nicht Teil dieses Meilensteins.
 
 - **DIAG-08**: Ein Crash-Schnappschuss in RTC-noinit-Speicher, der einen Panik-Reboot übersteht — offen ist, ob er den hier genutzten Rollback-Mechanismus überlebt
 
+### Entity-Klassen in Home Assistant
+
+- **ENT-01**: Die vier aus dem Betrieb gemeldeten Fehlgriffe bei `device_class` (UPS-Status ohne bekannten Wertevorrat; `ups_low_battery`, `ups_charging` und `ups_on_battery` in der Battery-State-Card) sowie die geschlossene Durchsicht aller Messwerte gegen `device_class`, `state_class`, Einheit und Icon.
+  Befunde, Belege und der YAML-seitige Weg ohne Upstream-Berührung: `.planning/notes/2026-09-05-ha-entity-klassen-befunde.md`.
+  **Zurückgestellt am 2026-09-05:** War kurzzeitig Phase 6; wieder entfernt, weil vier Kosmetikbefunde keinen dritten Upstream-Strang rechtfertigen. Kein Betriebsrisiko — die Werte selbst sind richtig, nur ihre HA-Einordnung nicht.
+
 ## Nicht im Umfang
 
 | Punkt | Begründung |
