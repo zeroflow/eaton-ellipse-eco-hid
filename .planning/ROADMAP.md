@@ -227,16 +227,52 @@ Phase). Phase 3 und Phase 4 liegen im selben Zeitfenster und blockieren nichts.
 
 ### Phase 6: Esphome definition and classes fixes
 
-**Goal**: [To be planned]
-**Depends on**: Phase 5
-**Requirements**: TBD
-**Plans**: TBD (run /gsd-plan-phase 6 to break down)
+**Goal**: Jede Entity der Bruecke traegt in Home Assistant die Klasse, die ihrer Bedeutung
+entspricht — nicht die, die beim Anlegen gerade naheliegend war. Vier im Betrieb gemeldete
+Fehlgriffe sind behoben, und der gesamte Bestand an Messwerten ist einmal geschlossen
+durchgesehen (device_class, state_class, Einheit, Icon), damit derselbe Fehlertyp nicht
+an der naechsten Entity erneut auftaucht.
+**Depends on**: Phase 2 (die Entities muessen am Geraet bestaetigt sein, bevor ihre
+Klassen festgeschrieben werden). Beruehrt Phase 3 — die Typvorgaben sind gemeinsamer,
+nicht Eaton-spezifischer Code und gehen an Upstream — und Phase 5, deren Nachweis auf der
+HA-Historie derselben Entities beruht.
+**Requirements**: TBD (die vier Befunde sind aus dem Betrieb gemeldet, nicht aus den
+v1-Anforderungen abgeleitet; ob sie eigene IDs in REQUIREMENTS.md bekommen, entscheidet
+/gsd-discuss-phase 6)
+**Success Criteria** (what must be TRUE):
+
+  1. `sensor.eaton_ellipse_eco_1200_ups_status` bietet im HA-Selector einen bekannten,
+     endlichen Wertevorrat an — oder es ist belegt begruendet, warum das mit
+     ESPHome-Bordmitteln nicht geht, samt benanntem Ersatzweg. In beiden Faellen ist der
+     tatsaechlich moegliche Wertevorrat des Sensors dokumentiert und nicht nur vermutet.
+
+  2. `ups_low_battery`, `ups_charging` und `ups_on_battery` werden von der
+     `custom:battery-state-card` nicht mehr eingesammelt, und jede der drei traegt eine
+     device_class, die ihre Bedeutung trifft — die Begruendung je Entity ist festgehalten,
+     nicht nur das Ergebnis.
+
+  3. Jeder implementierte Messwert (sensor, binary_sensor, text_sensor) ist einmal gegen
+     device_class, state_class, Einheit und Icon geprueft; das Ergebnis liegt als Liste
+     im Repo, in der auch die absichtlich unveraenderten Entities mit Grund stehen.
+
+  4. Keine Aenderung dieser Phase zerreisst die HA-Historie einer bestehenden Entity —
+     oder der Bruch ist ausdruecklich benannt, begruendet und mit dem Zeitpunkt vermerkt,
+     damit Phase 5 ihn in der Auswertung nicht als Ausfall liest.
+
+  5. Neue Vorgabeschluessel in den Typtabellen (etwa `icon`) gehen durch denselben
+     Validator-Riegel wie die bestehenden — `validate_type_defaults()` deckt sie ab.
+
+**Findings**: `.planning/phases/06-esphome-definition-and-classes-fixes/06-FINDINGS.md`
+**Plans**: TBD (voraussichtlich 2–3: vier gemeldete Befunde / geschlossene Durchsicht
+aller Messwerte / Rollout und Sichtpruefung in HA)
 
 ## Progress
 
 **Execution Order:**
 Numerisch: 1 → 2 → 3 → 4 → 5 → 6. Phase 3 und 4 sind bewusst so einsortiert, dass sie in die Wanduhrzeit
-der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
+der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2. Phase 6 haengt an
+Phase 2, nicht an Phase 5; sie fuehrt Entity-Klassen nach und sollte moeglichst vor dem
+Beginn der Soak-Frist landen, weil sie sonst mitten in den Nachweis hineinwirkt.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|

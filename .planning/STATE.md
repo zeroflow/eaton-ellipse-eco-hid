@@ -73,6 +73,8 @@ Progress: [████████░░] 80%
 ### Roadmap Evolution
 
 - Phase 6 added: Esphome definition and classes fixes (2026-09-05)
+- Phase 6 edited: Ziel, Abhaengigkeit und Erfolgskriterien aus vier im Betrieb gemeldeten
+  Entity-Befunden gefuellt; Abhaengigkeit von Phase 5 auf Phase 2 korrigiert (2026-09-05)
 
 ### Decisions
 
