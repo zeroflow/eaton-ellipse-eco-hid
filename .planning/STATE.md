@@ -70,6 +70,10 @@ Progress: [████████░░] 80%
 
 ## Accumulated Context
 
+### Roadmap Evolution
+
+- Phase 6 added: Esphome definition and classes fixes (2026-09-05)
+
 ### Decisions
 
 Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die aktuelle Arbeit relevant:

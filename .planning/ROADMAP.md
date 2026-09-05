@@ -225,10 +225,17 @@ Phase). Phase 3 und Phase 4 liegen im selben Zeitfenster und blockieren nichts.
      Ausfall aufgetreten", nicht „die Erholungsleiter greift".
 **Plans**: TBD (voraussichtlich 1–2: Zwischenprüfung während der Frist / Auswertung und Ablage)
 
+### Phase 6: Esphome definition and classes fixes
+
+**Goal**: [To be planned]
+**Depends on**: Phase 5
+**Requirements**: TBD
+**Plans**: TBD (run /gsd-plan-phase 6 to break down)
+
 ## Progress
 
 **Execution Order:**
-Numerisch: 1 → 2 → 3 → 4 → 5. Phase 3 und 4 sind bewusst so einsortiert, dass sie in die Wanduhrzeit
+Numerisch: 1 → 2 → 3 → 4 → 5 → 6. Phase 3 und 4 sind bewusst so einsortiert, dass sie in die Wanduhrzeit
 der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
 
 | Phase | Plans Complete | Status | Completed |
@@ -238,6 +245,7 @@ der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
 | 3. Upstream-Rückgabe | 0/TBD | Not started | - |
 | 4. Weg für neue USVs | 0/TBD | Not started | - |
 | 5. Dauerbetriebsnachweis | 0/TBD | Not started | - |
+| 6. Esphome definition and classes fixes | 0/TBD | Not started | - |
 
 ## Abdeckung
 
