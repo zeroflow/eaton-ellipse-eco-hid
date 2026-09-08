@@ -144,6 +144,9 @@ ups_status_led:
   battery_color_mode: discrete
   battery_low_threshold: 20
   battery_warning_threshold: 50
+  # Unterhalb dieser Schwelle bedeutet das Eaton-Ladebit ein echtes Nachladen, darueber
+  # nur Erhaltungsladung -- die LED zeigt darueber gruen statt gelb.
+  battery_full_threshold: 99
   night_mode:
     enabled: true
     brightness: 30%
