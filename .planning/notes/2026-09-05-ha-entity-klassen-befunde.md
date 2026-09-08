@@ -85,3 +85,25 @@ Umfang dieses Wegs: rund 18 Zeilen in `eaton-ellipse-eco.yaml` (4 Binärsensoren
   `binary_sensor.py` weder Typvorgaben noch den Selbsttest `validate_type_defaults()`.
 - **Namen und `entity_category`**: ein Umbenennen ändert die `entity_id` und zerreißt die
   HA-Historie — der teuerste Eingriff, gehört an eine Meilensteingrenze.
+
+## Nachtrag 2026-09-08 (Quick-Task 260908-r7f)
+
+Von B-03 ist der `device_class`-Teil erledigt: `charging` trägt jetzt
+`DEVICE_CLASS_BATTERY_CHARGING` statt `DEVICE_CLASS_BATTERY`
+(`ups_hid/binary_sensor.py`, Komponenten-Repo, Commit `c6dc951`). `on_battery` und
+`low_battery` (B-02/B-04) sowie die oben unter „Der Weg, der ohne Upstream-Berührung
+auskäme" beschriebene YAML-seitige Gesamtlösung bleiben unter **ENT-01** zurückgestellt.
+
+**Ausdrücklich entgegen dem oben skizzierten YAML-Weg:** die Korrektur erfolgte in der
+Komponente, nicht per YAML-Überschreiben (`device_class: battery_charging` in
+`eaton-ellipse-eco.yaml`). Grund: `charging` ist der einzige der drei Binärsensoren, dessen
+Vorgabe schlicht **falsch** ist statt nur ungünstig — `battery` rendert in HA als Low/Normal,
+obwohl die Entity keinen Ladestand, sondern einen Ladevorgang meldet. `on_battery` und
+`low_battery` sind dagegen nur unpassend einsortiert (Battery-Card), nicht falsch gelesen. Ein
+YAML-Überschreiben hätte den Fehler im Upstream-Kandidaten (`fix/hid-robustheit`) stehen
+lassen; die Komponente ist die richtige Stelle für einen Fehler, keine Ansichtssache.
+
+Derselbe Quick-Task hat außerdem, unabhängig von B-03, die LED-Anzeigepolitik korrigiert
+(`ups_status_led`, Commit `8358bef`): `CHARGING_SOLID` ist jetzt an „Akku nicht voll"
+gebunden (`battery_full_threshold`, Default 99.0). Betrifft keinen der vier hier erfassten
+Befunde, wird der Vollständigkeit halber vermerkt, weil beide Fixes im selben Vorgang liefen.
