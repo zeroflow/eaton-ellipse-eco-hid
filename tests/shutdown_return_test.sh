@@ -478,6 +478,24 @@ if not missing_y:
 else:
     fail(f"eaton-ellipse-eco.yaml: fehlende Typen {missing_y}")
 
+# ---- Pruefung (z): number.py registriert UpsControlNumber als Component (Nachtrag Number-Registrierung) ----
+# UpsControlNumber erbt von Component (control_number.h), aber to_code() rief frueher nie
+# cg.register_component() -- ESPHome hat setup()/dump_config() dadurch nie aufgerufen: kein
+# NVS-Restore, kein publish_state(), die HA-Numbers "Shutdown Delay"/"Start Delay" zeigten 0 s
+# statt des Sollwerts (06-05-Abweichung, per Fix im Nachtrag geschlossen). Sensitivitaet dieser
+# Pruefung wurde gegen eine Vorfix-Kopie in der Scratchpad-Umgebung belegt (kein git checkout/
+# restore auf Dateien mit unfertiger Arbeit), nicht Teil dieses Testlaufs.
+has_register_component_z = re.search(
+    r'await\s+cg\.register_component\(\s*var\s*,\s*config\s*\)', number_py_raw
+) is not None
+has_component_schema_z = 'cv.COMPONENT_SCHEMA' in number_py_raw
+if has_register_component_z and has_component_schema_z:
+    ok('number.py registriert UpsControlNumber ueber cg.register_component() und erweitert '
+       'CONFIG_SCHEMA um cv.COMPONENT_SCHEMA')
+else:
+    fail(f"Pruefung (z): register_component={has_register_component_z}, "
+         f"COMPONENT_SCHEMA={has_component_schema_z}")
+
 print()
 if failures:
     print(f"{failures} Verstoss/Verstoesse gefunden.")
