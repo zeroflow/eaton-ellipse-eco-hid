@@ -4,8 +4,8 @@ milestone: v1.0
 current_phase: 06
 current_phase_name: UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)
 status: executing
-stopped_at: Completed 06-03-PLAN.md
-last_updated: "2026-09-16T19:44:11.423Z"
+stopped_at: Completed 06-04-PLAN.md
+last_updated: "2026-09-16T20:03:17.871Z"
 last_activity: 2026-09-16
 last_activity_desc: Phase 06 execution started
 progress:
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 ## Current Position
 
 Phase: 06 (UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)) — EXECUTING
-Plan: 4 of 7
+Plan: 5 of 7
 Status: Ready to execute
 Last activity: 2026-09-16 — Phase 06 execution started
 
@@ -70,6 +70,7 @@ Progress: [██████░░░░] 60%
 | Phase 06 P01 | ~11min | 3 tasks | 2 files |
 | Phase 06 P02 | ~20min | 3 tasks | 17 files |
 | Phase 06 P03 | ~20min | 3 tasks | 11 files |
+| Phase 06 P04 | ~35min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -130,6 +131,7 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Phase 06]: restore_value-Vorgabe (true) wird in number.py's Validator gesetzt statt als Schema-Default, damit battery_charge_low den Schluessel nicht sieht
 - [Phase 06]: [Phase 06]: 06-03: ShutdownReturnFlanke (shutdown_return.h) als reine Zustandsmaschine fuer die Automatik loest shutdown_return genau einmal bei der steigenden Flanke (auf Batterie UND LB) aus, ueber defer()/LoopBudget::EINZELAKTION geschrieben, kein NVS-Merker (Readback 0x09 ist die Quelle der Wahrheit, D-05/D-08); Boot-Fall (D-07) per YAML trigger_on_boot schaltbar (Vorgabe an); fehlgeschlagene Schreibversuche werden hoechstens dreimal wiederholt (P-06/MAX_VERSUCHE=3)
 - [Phase 06]: [Phase 06]: 06-03: nut_server meldet FSD in ups.status ausschliesslich aus dem USV-Readback des Countdowns (D-10), ueberlebt einen ESP-Neustart; ups.delay.*/ups.timer.* folgen der NUT-Treibersemantik (Soll vs. Readback, P-11), nur fuer Protokolle mit shutdown_return_supported() -- Fremdprotokolle behalten den alten Vorgabe-Ersatz-Zweig (P-03); kein NUT-Client kann ueber INSTCMD/SET/FSD einen Schreibzugriff auf 0x09/0x0A ausloesen (T-06-31)
+- [Phase 06]: 06-04: shutdown_return_seit_start_ (bool) statt "0 heisst nie" fuer millis_since_shutdown_return() -- millis() kann frueh im Boot 0 sein, ein Schreibzugriff in genau dieser Millisekunde wuerde sonst als "nie" missgedeutet
 
 ### Pending Todos
 
@@ -170,6 +172,6 @@ Keine.
 
 ## Session Continuity
 
-Last session: 2026-09-16T19:43:58.418Z
-Stopped at: Completed 06-03-PLAN.md
+Last session: 2026-09-16T20:03:17.804Z
+Stopped at: Completed 06-04-PLAN.md
 Resume file: None
