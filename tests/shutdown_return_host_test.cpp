@@ -3,6 +3,7 @@
 // Projekts. Keine ESPHome-Abhaengigkeiten -- kompiliert mit
 // g++ -std=c++17 gegen components/ups_hid als Include-Pfad, laeuft ohne
 // Geraet und ohne Docker.
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -15,6 +16,7 @@ using esphome::ups_hid::ShutdownReturnFlanke;
 using esphome::ups_hid::ShutdownReturnWerte;
 using esphome::ups_hid::shutdown_return_ausloeser_marke;
 using esphome::ups_hid::shutdown_return_berechne;
+using esphome::ups_hid::shutdown_return_r8_warnung;
 namespace vorgaben = esphome::ups_hid::shutdown_return_vorgaben;
 
 namespace {
@@ -224,6 +226,76 @@ int main() {
     auto a2 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
     pruefe("H9: nach AUTO ohne melde_ergebnis() liefert bewerte() KEINER (ausstehend)",
            a2 == ShutdownReturnAusloeser::KEINER);
+  }
+
+  {
+    // H10: set_trigger_on_boot(false); erste gueltige Beobachtung wahr mit
+    // -1 -> KEINER; weitere wahr mit -1 -> KEINER; falsch mit -1 -> KEINER;
+    // wahr mit -1 -> AUTO (R4-Wortlaut abschaltbar).
+    ShutdownReturnFlanke f;
+    f.set_trigger_on_boot(false);
+    auto a1 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H10: trigger_on_boot=false, erste gueltige Beobachtung wahr mit -1 -> KEINER",
+           a1 == ShutdownReturnAusloeser::KEINER);
+    auto a2 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H10: weitere Beobachtung wahr mit -1 -> KEINER", a2 == ShutdownReturnAusloeser::KEINER);
+    auto a3 = f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H10: falsch mit -1 -> KEINER", a3 == ShutdownReturnAusloeser::KEINER);
+    auto a4 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H10: wahr mit -1 -> AUTO (R4-Wortlaut abschaltbar)", a4 == ShutdownReturnAusloeser::AUTO);
+  }
+
+  {
+    // H11: AUTO, melde_ergebnis(false), naechste frische Beobachtung wahr
+    // mit -1 -> AUTO (versuche 2); melde(false) -> AUTO (versuche 3);
+    // melde(false) -> naechste wahr mit -1 -> KEINER (P-06, aufgegeben);
+    // falsch mit -1 und danach wahr mit -1 -> AUTO (neues Ereignis).
+    ShutdownReturnFlanke f;
+    f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    auto a1 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H11: steigende Flanke -> AUTO (Vorbereitung)", a1 == ShutdownReturnAusloeser::AUTO);
+    f.melde_ergebnis(false);
+
+    auto a2 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H11: nach melde_ergebnis(false) -> AUTO (versuche 2)",
+           a2 == ShutdownReturnAusloeser::AUTO && f.versuche() == 2);
+    f.melde_ergebnis(false);
+
+    auto a3 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H11: nach zweitem melde_ergebnis(false) -> AUTO (versuche 3)",
+           a3 == ShutdownReturnAusloeser::AUTO && f.versuche() == 3);
+    f.melde_ergebnis(false);
+
+    auto a4 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H11: nach drittem melde_ergebnis(false) -> KEINER (P-06, aufgegeben)",
+           a4 == ShutdownReturnAusloeser::KEINER);
+
+    f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    auto a5 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H11: falsch mit -1 und danach wahr mit -1 -> AUTO (neues Ereignis)",
+           a5 == ShutdownReturnAusloeser::AUTO);
+  }
+
+  {
+    // H12: BOOT, melde_ergebnis(false), naechste wahr mit -1 -> BOOT
+    // (Wiederholung behaelt den Ausloeser).
+    ShutdownReturnFlanke f;
+    auto a1 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H12: erste gueltige Beobachtung wahr mit -1 -> BOOT", a1 == ShutdownReturnAusloeser::BOOT);
+    f.melde_ergebnis(false);
+    auto a2 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H12: naechste wahr mit -1 -> BOOT (Wiederholung behaelt den Ausloeser)",
+           a2 == ShutdownReturnAusloeser::BOOT);
+  }
+
+  {
+    // H13: shutdown_return_r8_warnung(60, 0.5f) == true; (60, 1.0f) == true;
+    // (60, 45.0f) == false; (60, NAN) == false.
+    pruefe("H13: shutdown_return_r8_warnung(60, 0.5f) == true", shutdown_return_r8_warnung(60, 0.5f) == true);
+    pruefe("H13: shutdown_return_r8_warnung(60, 1.0f) == true", shutdown_return_r8_warnung(60, 1.0f) == true);
+    pruefe("H13: shutdown_return_r8_warnung(60, 45.0f) == false", shutdown_return_r8_warnung(60, 45.0f) == false);
+    pruefe("H13: shutdown_return_r8_warnung(60, NAN) == false",
+           shutdown_return_r8_warnung(60, std::nanf("")) == false);
   }
 
   std::printf("\n");

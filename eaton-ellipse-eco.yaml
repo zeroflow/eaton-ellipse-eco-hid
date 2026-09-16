@@ -117,6 +117,11 @@ ups_hid:
   # docs/shutdown-return.md (entsteht in 06-04).
   shutdown_return:
     auto_trigger: true
+    # D-07: ausdruecklich gesetzt (deckt sich mit der Vorgabe). Ein
+    # PoE-Glitch kurz vor dem Trigger darf den Power-Cycle nicht verhindern
+    # -- keine Schleife moeglich, weil nach der Rueckkehr Netz anliegt und
+    # die Bedingung dann falsch ist.
+    trigger_on_boot: true
 
 nut_server:
   ups_hid_id: ups_monitor

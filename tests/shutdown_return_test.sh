@@ -361,6 +361,52 @@ else:
     fail(f"CONF_AUTO_TRIGGER default=False gefunden={has_conf_auto_trigger}, "
          f"YAML auto_trigger: true gefunden={has_yaml_auto_trigger}")
 
+# ---- Dateien fuer (s)-(u): 06-03 Aufgabe 2 (Boot-Schalter, Wiederholung, R8) ----
+import subprocess
+
+# ---- Pruefung (s): maybe_start_reboot() zeichengleich mit dem Stand bei Phasenplanung (D-09) ----
+try:
+    alter_stand = subprocess.run(
+        ['git', '-C', str(root / 'esphome-components'), 'show', '4ea3889:components/ups_hid/ups_hid.cpp'],
+        capture_output=True, text=True, check=True, timeout=30,
+    ).stdout
+    body_s_alt = func_body(alter_stand, r'void\s+UpsHidComponent::maybe_start_reboot\s*\(\s*\)\s*\{')
+    body_s_neu = func_body(ups_hid_cpp_raw, r'void\s+UpsHidComponent::maybe_start_reboot\s*\(\s*\)\s*\{')
+    if body_s_alt is not None and body_s_neu is not None and body_s_alt == body_s_neu:
+        ok("UpsHidComponent::maybe_start_reboot() ist zeichengleich mit dem Kind-Repo-Stand bei "
+           "Phasenplanung (Commit 4ea3889, D-09)")
+    else:
+        fail("UpsHidComponent::maybe_start_reboot() weicht vom Kind-Repo-Stand bei Phasenplanung "
+             "(Commit 4ea3889) ab, oder eine der beiden Fassungen wurde nicht gefunden")
+except Exception as exc:  # pragma: no cover -- Diagnose, kein Testfall
+    fail(f"Pruefung (s) nicht auswertbar: git show 4ea3889 fehlgeschlagen ({exc})")
+
+# ---- Pruefung (t): R8-Warnung vor dem ersten Schreibzugriff, *60.0f in shutdown_return.h ----
+body_t = func_body(ups_hid_cpp_raw, r'bool\s+UpsHidComponent::shutdown_return\s*\([^)]*\)\s*\{')
+if body_t is not None:
+    pos_r8 = body_t.find('shutdown_return_r8_warnung(')
+    pos_set_start = body_t.find('set_start_delay(werte.wert_0x0a)')
+    has_60 = '* 60.0f' in shutdown_return_h_raw
+    if pos_r8 != -1 and pos_set_start != -1 and pos_r8 < pos_set_start and has_60:
+        ok("UpsHidComponent::shutdown_return(): shutdown_return_r8_warnung( steht vor "
+           "set_start_delay(werte.wert_0x0a), * 60.0f kommt in shutdown_return.h vor")
+    else:
+        fail(f"Pruefung (t): pos_r8={pos_r8}, pos_set_start={pos_set_start}, has_60={has_60}")
+else:
+    fail("UpsHidComponent::shutdown_return() nicht gefunden -- Pruefung (t) nicht auswertbar")
+
+# ---- Pruefung (u): __init__.py CONF_TRIGGER_ON_BOOT default=True, YAML trigger_on_boot: true ----
+has_conf_trigger_on_boot = re.search(
+    r'CONF_TRIGGER_ON_BOOT\s*,\s*default\s*=\s*True\s*\)', init_py_raw) is not None
+has_yaml_trigger_on_boot = re.search(
+    r'shutdown_return:\s*\n(?:.*\n)*?\s*trigger_on_boot:\s*true', eaton_yaml_noc) is not None
+if has_conf_trigger_on_boot and has_yaml_trigger_on_boot:
+    ok("__init__.py fuehrt CONF_TRIGGER_ON_BOOT mit default=True, eaton-ellipse-eco.yaml setzt "
+       "shutdown_return: trigger_on_boot: true")
+else:
+    fail(f"CONF_TRIGGER_ON_BOOT default=True gefunden={has_conf_trigger_on_boot}, "
+         f"YAML trigger_on_boot: true gefunden={has_yaml_trigger_on_boot}")
+
 print()
 if failures:
     print(f"{failures} Verstoss/Verstoesse gefunden.")
