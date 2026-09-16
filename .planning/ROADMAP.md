@@ -41,7 +41,7 @@ Phase 1  ──►  Phase 2  ──┬──────────────
 - Integer phases (1, 2, 3): geplante Meilensteinarbeit
 - Decimal phases (2.1, 2.2): dringende Einschübe (mit INSERTED markiert)
 
-- [ ] **Phase 1: Erholungsleiter entkoppeln und beobachtbar machen** - Stufe 4 wird produktiv erreichbar, jeder Aussetzer wird in HA sichtbar, jeder Stand wird einem Commit zuordenbar
+- [x] **Phase 1: Erholungsleiter entkoppeln und beobachtbar machen** - Stufe 4 wird produktiv erreichbar, jeder Aussetzer wird in HA sichtbar, jeder Stand wird einem Commit zuordenbar (completed 2026-09-16)
 - [ ] **Phase 2: Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe** - ein Termin am produktiven Gerät: flashen, Entities verifizieren, Deckungsabgleich abschließen, Tag 0 ausrufen
 - [ ] **Phase 3: Upstream-Rückgabe** - Build-Fixes und Eaton-Protokoll als zwei getrennt lesbare PRs bei `bullshit/esphome-components`
 - [ ] **Phase 4: Weg für neue USVs** - vendor-agnostische Werkzeuge und eine Methodendoku, mit der ein fremder Agent eine APC selbst analysiert
@@ -77,7 +77,7 @@ Beobachtungsfrist überhaupt etwas belegen kann.
 
   5. Build, Upload-Nachweis und HA-Entity tragen dieselbe Komponenten-SHA; `upload.sh` meldet eine
      Abweichung als Fehler, statt sie durchgehen zu lassen.
-**Plans:** 4/4 plans executed
+**Plans:** 4/4 plans complete
 
 Plans:
 **Wave 1**
@@ -233,7 +233,7 @@ der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Erholungsleiter entkoppeln und beobachtbar machen | 4/4 | In Progress|  |
+| 1. Erholungsleiter entkoppeln und beobachtbar machen | 4/4 | Complete    | 2026-09-16 |
 | 2. Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe | 5/6 | In Progress|  |
 | 3. Upstream-Rückgabe | 0/TBD | Not started | - |
 | 4. Weg für neue USVs | 0/TBD | Not started | - |

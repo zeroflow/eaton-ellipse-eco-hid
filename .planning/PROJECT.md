@@ -30,6 +30,9 @@ ein Hänger bis zum Neustart oder Umstecken nicht.
 - ✓ HID-Report-Deskriptor am Gerät erheben, parsen und gegen die `usbhid-ups`-Referenz abgleichen — bestehend
 - ✓ Deckungstabelle über alle 94 angebotenen Usages, je Zeile begründet, geräteloser Test (`tests/hid_coverage_test.sh`) — bestehend
 - ✓ Veraltete Daten meldet der NUT-Server als `DATA-STALE`, statt sie zu erfinden — bestehend
+- ✓ Erholungsstufe 4 (`safe_reboot()`) ist im Produktivbetrieb erreichbar, entkoppelt von Stufe 3 (`stage4_auto_reboot`) — Phase 1, am Gerät belegt am 2026-08-25
+- ✓ Jeder USB-Aussetzer ist in Home Assistant als Diagnose-Entity sichtbar — Zähler je Stufe, letzter Grund, Alter des letzten Reads, Reset-Grund — Phase 1 (Hinweise aus `ausfall-2026-09-02-bericht.md` § 6: Zähler zählen Anläufe, `BLOCKED_INFLIGHT` setzt keinen Grund; bewusst kein Gap)
+- ✓ Der laufende Fork-Stand ist am Gerät ablesbar (Entity `Komponenten-SHA`, `upload.sh` prüft Bauzeit und SHA) — Phase 1
 
 ### Active
 
@@ -37,13 +40,10 @@ ein Hänger bis zum Neustart oder Umstecken nicht.
 
 **Stabilität**
 
-- [ ] Erholungsstufe 4 (`safe_reboot()`) ist im Produktivbetrieb erreichbar — heute hängt sie am selben Schalter wie die hardwarebedingt untaugliche Stufe 3 und ist damit unerreichbar
 - [ ] Der Robustheits-Stand (`fix/hid-robustheit`: Erholungsstufen 0, 1, 2, 4) läuft im Dauerbetrieb auf dem produktiven Gerät
-- [ ] Jeder USB-Aussetzer ist in Home Assistant als Diagnose-Entity sichtbar — Fehlerzähler je Stufe, letzter Grund, Alter des letzten erfolgreichen Reads, Reset-Grund
 - [ ] Ein Aussetzer endet ohne mein Zutun: die Erholungsleiter fängt ihn, notfalls über `safe_reboot()`
 - [ ] Die HA-Recorder-Aufbewahrung reicht über die Beobachtungsfrist hinaus, bevor sie zu zählen beginnt (Standard sind 10 Tage, gebraucht werden 14)
 - [ ] 14 Tage Dauerbetrieb ohne manuellen Neustart und ohne Umstecken, mit belegter Historie in HA
-- [ ] Der laufende Fork-Stand ist am Gerät ablesbar, sodass der Nachweis eindeutig einem Codestand gehört
 
 **Deckungsabgleich abschließen**
 
@@ -140,10 +140,10 @@ Pfade und Upstream-PRs bleiben englisch.
 | Nur Build-Fixes und Eaton-Protokoll gehen jetzt an Upstream | Beide sind abgeschlossen und für sich lesbar. Die Robustheit ist noch nicht im Dauerbetrieb belegt — sie einzureichen hieße, Unbewiesenes anzubieten. | — Pending |
 | Beobachtbarkeit ausschließlich über HA-Diagnose-Entities | Der Kanal steht bereits und wird von HA dauerhaft aufgezeichnet. Syslog, NVS und Dauermitschnitt wären zusätzliche Wege für dieselbe Aussage. | — Pending |
 | Die Methodendoku richtet sich an einen Agenten, nicht an einen Menschen | Konkreter Anlass: der Claude Code eines Freundes soll eine APC analysieren. Das verlangt Werkzeuge und Abbruchkriterien, kein Tutorial. | — Pending |
-| Der Schalter für Stufe 3 und Stufe 4 wird entkoppelt | `usb_recovery_` gated heute beide. Da der Schalter wegen M1 dauerhaft aus bleibt, ist auch der ausdrücklich zugelassene `safe_reboot()` produktiv unerreichbar. | — Pending |
+| Der Schalter für Stufe 3 und Stufe 4 wird entkoppelt | `usb_recovery_` gated heute beide. Da der Schalter wegen M1 dauerhaft aus bleibt, ist auch der ausdrücklich zugelassene `safe_reboot()` produktiv unerreichbar. | ✓ Erledigt — Phase 1 (`stage4_auto_reboot`), UAT 2026-09-16 |
 | Kein künstlich provozierter Ausfall zum Beweis der Erholungsleiter | Ein absichtlicher Eingriff am produktiven Gerät wiegt schwerer als die Beweiskraft. Der Preis ist bewusst gezahlt: eine störungsfreie Frist belegt nicht, dass die Leiter greift. | ✓ Erledigt — der Preis ist am 2026-08-25 hinfällig geworden, weil die Leiter im echten Ernstfall gegriffen hat, siehe `docs/hid-robustheit/ausfall-2026-08-25-bericht.md` |
 | Der gebündelte Gerätedurchgang des Deckungsabgleichs wird mitgenommen | Das Gerät wird für die Beobachtbarkeit ohnehin neu geflasht — ein zweiter Durchgang wäre vermeidbarer Aufwand an der Produktiv-USV. | — Pending |
-| Die Komponenten-SHA wandert in Build, Upload-Nachweis und HA-Entity | `external_components: type: local` pinnt keinen Git-Ref; ohne das ließe sich der 14-Tage-Nachweis keinem Codestand eindeutig zuordnen. | — Pending |
+| Die Komponenten-SHA wandert in Build, Upload-Nachweis und HA-Entity | `external_components: type: local` pinnt keinen Git-Ref; ohne das ließe sich der 14-Tage-Nachweis keinem Codestand eindeutig zuordnen. | ✓ Erledigt — Phase 1, am Gerät belegt (UAT Test 11/12) |
 | Deskriptor-Erhebung bleibt beim Linux-Weg über debugfs | Drei Anläufe über den ESP32, zwei Geräteabstürze, einer unaufgeklärt. Der Linux-Weg liefert dasselbe Ergebnis risikolos. | ✓ Belegt |
 
 ## Evolution
@@ -164,4 +164,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-23 after requirements definition*
+*Last updated: 2026-09-16 after Phase 1*
