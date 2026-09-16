@@ -1,13 +1,14 @@
 ---
 phase: 01-erholungsleiter-entkoppeln-und-beobachtbar-machen
 verified: 2026-08-25T12:00:00Z
-status: human_needed
+status: passed
 score: 33/33 code-verifiable must-haves verified
 behavior_unverified: 0
 overrides_applied: 0
 re_verification: null
 behavior_unverified_items: []
 human_verification:
+
   - test: "Stufe 2 (Gerät schließen/neu öffnen) am echten Gerät zwei Anläufe erschöpfen lassen (rund 3-4 Minuten ohne Lesezyklus) und beobachten, ob Stufe 4 (safe_reboot()) im selben Poll anläuft, ohne auf den 30-Minuten-Auslöser zu warten."
     expected: "Neustart erfolgt rund 3-4 Minuten nach dem letzten erfolgreichen Lesezyklus, nicht erst nach 30 Minuten."
     why_human: "Zeitliches Zusammenspiel von usb_client_task und Loop-Task ist nur am echten Gerät im echten Ausfall zu belegen (RECOV-02, explizit backstop-truth in 01-01-PLAN.md)."
