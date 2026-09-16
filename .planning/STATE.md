@@ -1,18 +1,18 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: 6
+current_phase: 06
 current_phase_name: UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)
 status: executing
-stopped_at: Phase 6 context gathered
-last_updated: "2026-09-16T18:43:09.222Z"
+stopped_at: Completed 06-01-PLAN.md
+last_updated: "2026-09-16T18:57:34.144Z"
 last_activity: 2026-09-16
-last_activity_desc: "Quick 260916-ov0: Dauerbetriebsnachweis per Anwenderabnahme abgeschlossen, Phase 2 und 5 geschlossen"
+last_activity_desc: Phase 06 execution started
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 17
-  completed_plans: 10
+  completed_plans: 11
 milestone_name: milestone
 ---
 
@@ -23,14 +23,14 @@ milestone_name: milestone
 See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 
 **Core value:** Die USV-Daten stehen dauerhaft und ohne manuelles Zutun im Netz — ein Aussetzer darf passieren, ein Hänger bis zum Neustart oder Umstecken nicht.
-**Current focus:** Phase 03 — upstream-r-ckgabe (Phase 04 weg-f-r-neue-usvs parallel möglich)
+**Current focus:** Phase 06 — UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)
 
 ## Current Position
 
-Phase: 6 (UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)) — READY TO EXECUTE
-Plan: Not started
+Phase: 06 (UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)) — EXECUTING
+Plan: 2 of 7
 Status: Ready to execute
-Last activity: 2026-09-16 - Completed quick task 260916-ov0: Dauerbetriebsnachweis per Anwenderentscheidung abschliessen
+Last activity: 2026-09-16 — Phase 06 execution started
 
 Progress: [██████░░░░] 60%
 
@@ -67,6 +67,7 @@ Progress: [██████░░░░] 60%
 | Phase 02 P03 | ~40min | 3 tasks | 3 files |
 | Phase 02 P04 | 35min | 3 tasks | 1 files |
 | Phase 02 P05 | ~20min | 3 tasks | 3 files |
+| Phase 06 P01 | ~11min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -122,6 +123,7 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Quick 260829-d71]: V7 -- docs/hid-robustheit.md §6 mit datiertem Richtigstellungsblock versehen (has_ups_data() haengt heute an ups_data_fresh(), nicht mehr allein an is_connected()); §11 um vier Punkte ergaenzt; Originaltexte ueberall stehen gelassen
 - [Quick 260902-tx9]: Der Ausfall vom 2026-09-02 (19:19:20-19:22:59) ist als eigene Ausfallakte abgelegt (docs/hid-robustheit/ausfall-2026-09-02-bericht.md), Rohdaten eingefroren. Erholungsstufe 3 ist erstmals ueberhaupt gelaufen und hat gewirkt -- kein Neustart, Neustart-Budget unberuehrt. Zwei Beobachtungsluecken benannt statt behoben: DIAG-02-Marke blieb auf "none" (BLOCKED_INFLIGHT geht durch recovery_stage_end(), nicht durch abandon_recovery_stage()), und die Entities "Erholungsfehler Stufe N" zaehlen Anlaeufe statt Fehler -- die erfolgreiche Stufe 3 steht dort als "1 Fehler"
 - [Quick 260916-ov0]: Anwenderentscheidung 2026-09-16, Dauerbetriebsnachweis als durchgefuehrt abgenommen; SOAK-01/03/04/05 erledigt; Phase 2 (02-06 Aufgabe 2 gegenstandslos) und Phase 5 geschlossen; Grundlage rund 18 Tage Betrieb seit Flash 2026-08-29 (`0e26297af7ab`) und die Ausfallakte 2026-09-02; ausdruecklich kein HA-Recorder-Nachweis, die SOAK-01-Wirkungshaelfte nie gemessen, keine lueckenlose Auswertung; A1/A2 unberuehrt offen; Verweis auf `docs/dauerbetrieb-abnahme.md`
+- [Phase 06]: E-01 = pause: shutdown_return schreibt 0x0A = Shutdown Delay + Start Delay, danach 0x09 = Shutdown Delay; Vorgaben aus D-01 (60/30 s) bleiben unveraendert. — Bereits am 2026-09-16 vom Anwender entschieden (06-CONTEXT.md D-19); Plan 06-01 Aufgabe 3 traegt die Variante nur ein.
 
 ### Pending Todos
 
@@ -162,6 +164,6 @@ Keine.
 
 ## Session Continuity
 
-Last session: 2026-09-16T17:22:21.896Z
-Stopped at: Phase 6 context gathered
-Resume file: .planning/phases/06-ups-gesteuerter-power-cycle-bei-low-battery-shutdown-return/06-CONTEXT.md
+Last session: 2026-09-16T18:57:34.090Z
+Stopped at: Completed 06-01-PLAN.md
+Resume file: None
