@@ -46,6 +46,55 @@ den Rohwert `-1` durch die hartcodierten NUT-Defaults 20/30 s), nicht der tatsae
 Countdown-Zustand -- kein Countdown lief, `ups.status` traegt kein `FSD`. Ab dem Flash in
 Aufgabe 3 zeigen dieselben Felder den echten Rohwert (D-03).
 
+### Nach dem Flash (Aufgabe 3, 2026-09-16)
+
+**Flash:** `./upload.sh eaton-ellipse-eco.yaml` -- `upload_rc=0`. Bauzeit `2026-09-16 20:01:13
++0000`, Komponenten-SHA `f0b5c5b6989c` -- identisch mit dem in Aufgabe 1 abgelesenen Stand
+(kein stiller Rollback, T-06-52). Boot-Banner bestaetigt "Boot seems successful".
+
+**Sicherheitsnetz (24 Lesungen, 5 s Abstand, 20:18:13Z-20:20:11Z):** Alle 24 Lesungen zeigen
+`ups.timer.shutdown -1`, `ups.timer.start -1`, `ups.status OL CHRG` (kein `FSD`). Kein Countdown
+erkannt -- die Notfall-Taste "USV Power-Cycle abbrechen" musste nicht gedrueckt werden. R4 ist
+damit belegt: der Flash-Neustart hat keinen Countdown gesetzt oder abgebrochen.
+
+**Dauermitschnitt:** `tools/ausfall-dauerlauf.sh status` meldet weiterhin `Aktivzustand: active`
+(3773.0 MiB, 91353530 Zeilen, letzte Zeile 22:20:20.686 Lokalzeit).
+
+**Entity-Inventar** (`tools/entity-inventar.sh --sekunden 60`, ~20:20Z-20:21Z): `inventar_rc=1`,
+`ok=55 SKIP=1 FAIL=2`. Die beiden FAIL-Zeilen sind ausschliesslich `sensor/Letzter
+Shutdown-Return` und `sensor:shutdown_return_runtime` -- genau die beiden in § "Entities erst
+nach dem ersten Vorgang belegt" vorab benannten Ausnahmen. `inventar_rc=1` gilt damit nach
+Aufgabe-3-Kriterium.
+
+**Zustaende laut Schritt 5 (abgelesen ~20:28Z):**
+- `UPS Delay Shutdown` (sensor:ups_delay_shutdown) = -1 s
+- `UPS Delay Start` (sensor:ups_delay_start) = -1 s
+- `Shutdown-Return Ausloeser` (text_sensor:shutdown_return_source) = keiner
+- `Shutdown-Return Ergebnis` (text_sensor:shutdown_return_result) = "kein Vorgang seit dem Start"
+- `Shutdown-Return R8-Warnung` (binary_sensor:shutdown_return_warning) = OFF
+- `USV-Ausgang an` (binary_sensor:output_on) = ON
+- `Komponenten-SHA` (text_sensor) = f0b5c5b6989c (deckt sich mit Aufgabe 1)
+- NUT: `ups.delay.shutdown 60`, `ups.delay.start 90` (E-01 "pause": 60 + 30), `ups.timer.shutdown
+  -1`, `ups.timer.start -1`, `ups.status OL CHRG` (kein FSD)
+
+**ABWEICHUNG (nicht auto-behoben, siehe SUMMARY):** Die HA-Number-Entities `Shutdown Delay` und
+`Start Delay` zeigen `0 s` statt der erwarteten 60/30 s (Rohdaten aus dem `/events`-Strom:
+`{"id":"number/Shutdown Delay",...,"value":"0","state":"0 s"}`,
+`{"id":"number/Start Delay",...,"value":"0","state":"0 s"}`). Das steht im Widerspruch zum
+intern fuer `shutdown_return()` und `ups.delay.*` verwendeten Sollwert, der korrekt 60/90 zeigt
+(siehe NUT-Zeile oben) -- die Entity-Anzeige und der interne, atomare Sollwert
+(`shutdown_delay_setpoint_s_`/`start_delay_setpoint_s_`, `ups_hid.h:650-651`, Konstruktions-
+Default `shutdown_return_vorgaben::SHUTDOWN_DELAY_SEC`/`START_DELAY_SEC`) sind auseinandergelaufen.
+Ursache nicht abschliessend geklaert (`control_number.cpp:16-41`, `UpsControlNumber::setup()`:
+moeglicher Kandidat ist ein `pref_.load()`, der einen alten NVS-Sollwert unter demselben
+object_id-Hash laedt und per `publish_state()` anzeigt, waehrend der interne Sollwert aus einem
+noch ungeklaerten Grund beim Konstruktions-Default 60/30 verbleibt statt via
+`uebergebe_sollwert_()` auf denselben geladenen Wert gezogen zu werden). Funktional unkritisch
+fuer R4 (der tatsaechlich fuer `shutdown_return()`/NUT verwendete Sollwert ist korrekt 60/90),
+aber die HA-Anzeige ist irrefuehrend fuer einen Bediener und muss vor T1 (Plan 06-06) geklaert
+sein -- kein zweiter Flashversuch und keine Number-Bedienung in diesem Plan (Auflage dieses
+Plans).
+
 ## T1
 
 ### Vorbedingungen
