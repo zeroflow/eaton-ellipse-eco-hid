@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 Phase: 02 (ger-tedurchgang-rollout-deckungsabgleich-startfreigabe) — EXECUTING
 Plan: 6 of 6
 Status: Ready to execute
-Last activity: 2026-09-08 — Quick-Task 260908-r7f: Charging-Entity auf device_class battery_charging, LED bei voller Batterie gruen
+Last activity: 2026-09-16 — Quick-Task 260916-kc9: README-Korrekturen vor dem Push in beiden Repos
 
 Progress: [████████░░] 80%
 
@@ -143,6 +143,7 @@ Keine.
 | 260829-d71 | Erholungsleiter-Fixes V1, V2, V3, V4, V5, V7 | 2026-08-29 | cdda0e6 | [260829-d71-erholungsleiter-fixes-v1-v2-v3-v4-v5-v7-](./quick/260829-d71-erholungsleiter-fixes-v1-v2-v3-v4-v5-v7-/) |
 | 260902-tx9 | Ausfallakte 2026-09-02: erster Feldeinsatz der Erholungsstufe 3, Erholung ohne Neustart | 2026-09-02 | 6f9214b | [260902-tx9-ausfallakte-2026-09-02-erster-feldeinsat](./quick/260902-tx9-ausfallakte-2026-09-02-erster-feldeinsat/) |
 | 260908-r7f | LED-Status und Charging-Entity korrigieren: charging device_class battery_charging; LED bei voller Batterie gruen statt gelb | 2026-09-08 | dac48ee | [260908-r7f-led-status-und-charging-entity-korrigier](./quick/260908-r7f-led-status-und-charging-entity-korrigier/) |
+| 260916-kc9 | README-Korrekturen vor dem Push in beiden Repos (esphome-components: a62fdf2, 2c52a73, 4ea3889) | 2026-09-16 | 1012bb1 | [260916-kc9-readme-korrekturen-vor-dem-push-in-beide](./quick/260916-kc9-readme-korrekturen-vor-dem-push-in-beide/) |
 
 ## Deferred Items
 
