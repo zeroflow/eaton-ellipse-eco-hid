@@ -2,18 +2,18 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: 02
-current_phase_name: ger-tedurchgang-rollout-deckungsabgleich-startfreigabe
-status: executing
-stopped_at: "02-06: Vorbedingungen erneut geprueft (5/6 erfuellt), Tag 0 weiterhin zurueckgestellt (SOAK-01 offen); PROJECT.md/REQUIREMENTS.md nachgezogen"
-last_updated: "2026-09-16T15:55:00.000Z"
+current_phase: 03
+current_phase_name: upstream-r-ckgabe
+status: planning
+stopped_at: "Quick 260916-ov0: Dauerbetriebsnachweis per Anwenderabnahme abgeschlossen (SOAK-01/03/04/05, Phase 2 und 5 geschlossen); naechster Schritt Phase 03 planen, Phase 04 parallel moeglich"
+last_updated: "2026-09-16T16:07:24.000Z"
 last_activity: 2026-09-16
 last_activity_desc: "Phase 01 abgeschlossen: UAT 12/12 bestanden, SECURITY.md verifiziert (threats_open 0), ROADMAP auf Complete"
 progress:
-  total_phases: 2
-  completed_phases: 1
+  total_phases: 5
+  completed_phases: 3
   total_plans: 10
-  completed_plans: 9
+  completed_plans: 10
 ---
 
 # Project State
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 
 **Core value:** Die USV-Daten stehen dauerhaft und ohne manuelles Zutun im Netz — ein Aussetzer darf passieren, ein Hänger bis zum Neustart oder Umstecken nicht.
-**Current focus:** Phase 02 — ger-tedurchgang-rollout-deckungsabgleich-startfreigabe
+**Current focus:** Phase 03 — upstream-r-ckgabe (Phase 04 weg-f-r-neue-usvs parallel möglich)
 
 ## Current Position
 
-Phase: 02 (ger-tedurchgang-rollout-deckungsabgleich-startfreigabe) — EXECUTING
-Plan: 6 of 6
-Status: Ready to execute
+Phase: 03 (upstream-r-ckgabe) — READY TO PLAN
+Plan: Not started
+Status: Ready to plan
 Last activity: 2026-09-16 — Phase 01 abgeschlossen (UAT 12/12, SECURITY.md verifiziert); Phase 02 unverändert bei Plan 6 of 6
 
-Progress: [████████░░] 80%
+Progress: [██████░░░░] 60%
 
 ## Performance Metrics
 
@@ -119,6 +119,7 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Quick 260829-d71]: V5 -- Aufgabe 5a: AUSGANG A (Stack-Effekt der Stufe 3 strukturell VBUS-unabhaengig, F3 unzweideutig belegt, F4-Fehlausgang belegt harmlos). T5B-GATE-Checkpoint vom Anwender mit "scharf-schalten" entschieden, Begruendung siehe Commit 1da7663 und ups_hid.h-Kommentarblock. F2/F4 bleiben *abgeleitet*, nicht *gemessen* -- als solche im Code und in offene-punkte.md benannt
 - [Quick 260829-d71]: V7 -- docs/hid-robustheit.md §6 mit datiertem Richtigstellungsblock versehen (has_ups_data() haengt heute an ups_data_fresh(), nicht mehr allein an is_connected()); §11 um vier Punkte ergaenzt; Originaltexte ueberall stehen gelassen
 - [Quick 260902-tx9]: Der Ausfall vom 2026-09-02 (19:19:20-19:22:59) ist als eigene Ausfallakte abgelegt (docs/hid-robustheit/ausfall-2026-09-02-bericht.md), Rohdaten eingefroren. Erholungsstufe 3 ist erstmals ueberhaupt gelaufen und hat gewirkt -- kein Neustart, Neustart-Budget unberuehrt. Zwei Beobachtungsluecken benannt statt behoben: DIAG-02-Marke blieb auf "none" (BLOCKED_INFLIGHT geht durch recovery_stage_end(), nicht durch abandon_recovery_stage()), und die Entities "Erholungsfehler Stufe N" zaehlen Anlaeufe statt Fehler -- die erfolgreiche Stufe 3 steht dort als "1 Fehler"
+- [Quick 260916-ov0]: Anwenderentscheidung 2026-09-16, Dauerbetriebsnachweis als durchgefuehrt abgenommen; SOAK-01/03/04/05 erledigt; Phase 2 (02-06 Aufgabe 2 gegenstandslos) und Phase 5 geschlossen; Grundlage rund 18 Tage Betrieb seit Flash 2026-08-29 (`0e26297af7ab`) und die Ausfallakte 2026-09-02; ausdruecklich kein HA-Recorder-Nachweis, die SOAK-01-Wirkungshaelfte nie gemessen, keine lueckenlose Auswertung; A1/A2 unberuehrt offen; Verweis auf `docs/dauerbetrieb-abnahme.md`
 
 ### Pending Todos
 
@@ -127,12 +128,15 @@ Keine.
 ### Blockers/Concerns
 
 - **A0 (kritisch, vor Tag 0) — TEILWEISE ERLEDIGT:** Konfigurationsbeleg erbracht (`purge_keep_days=31`, gesetzt 2026-08-26). Der Wirkungsbeleg (tatsächlich gespeicherte Tiefe) ist noch offen — siehe den eigenen Blocker-Eintrag unten, Details in `docs/soak-01-recorder-nachweis.md`.
+  - **Nachtrag 2026-09-16 (Quick 260916-ov0) — aufgelöst per Anwenderabnahme:** Der Wirkungsbeleg wurde nie gemessen; der Blocker ist durch die Anwenderabnahme gegenstandslos geworden. Verweis: `docs/dauerbetrieb-abnahme.md`.
 - **A1/A2 (vor dem Rollout):** USB-Host-Client-API auf Aufrufer aus mehreren Tasks auditieren; `ASSERTION_LEVEL` klären und den `get_string_descriptor()`-Zwilling-Bug fixen, sonst reißt ein `abort()` an der Erholungsleiter vorbei
   - **Nachtrag 2026-08-29 (Plan 260829-d71):** `ASSERTION_LEVEL` ist geklärt -- `CONFIG_COMPILER_OPTIMIZATION_ASSERTION_LEVEL=2` in `sdkconfig.eaton-ellipse-eco`, Asserts scharf, siehe `docs/hid-robustheit/pruefung-stufe3-stackwirkung.md` (F5). Die Client-API-Mehrtask-Auditierung und der `get_string_descriptor()`-Zwilling-Bug bleiben offen. **Neu relevant:** Aufgabe 5b hat `UPS_HID_ENABLE_PORT_POWER_CYCLE` auf 1 gesetzt -- die beiden Panik-Pfade der Stufe 3 (`hub.c:435`, `hub.c:666`) sind damit zum ersten Mal überhaupt erreichbar, vorher lag der Code hinter einem nie gebauten Guard. Ob A1/A2 dadurch dringlicher wird, ist an T8 zu melden, nicht hier entschieden.
   - **Nachtrag 2026-08-29, 11:42 — der Rollout ist erfolgt, A1/A2 war dabei NICHT erledigt.** Dieser Blocker traegt die Auflage "vor dem Rollout"; sie ist nicht eingehalten worden. Ablauf, damit das nachvollziehbar bleibt: der Koordinator hat bei der T8-Durchsicht einen Compile *ohne* Upload angeboten, der Anwender hat auf "Compile, dann upload" erweitert, und der Koordinator hat geflasht, ohne diesen Blocker daneben zu stellen — ein Versaeumnis der Vorlage, keine Entscheidung des Anwenders gegen die Auflage. Sachstand seither: die zwei Panik-Pfade der Stufe 3 (`hub.c:435`, `hub.c:666`) sind auf dem Produktivgeraet scharf. **Eingrenzung:** Stufe 3 laeuft nur an, wenn die Erholungsleiter eskaliert, also ausschliesslich waehrend eines Ausfalls — im Normalbetrieb sind die Pfade nicht erreichbar. **Tragweite, falls sie doch greifen:** ein `abort()` startet das Geraet neu, ohne dass `RebootBudget` das mitzaehlt (das Budget bucht nur Stufe-4-Neustarts, siehe `maybe_start_reboot()`), eine Panikschleife waere also *nicht* begrenzt. Der Dauermitschnitt faengt so etwas ein (Abbruchmarke mit `curl_rc != 28` ohne vorangehende Stufe-4-Zeile). Zu entscheiden: Audit nachholen, Stufe 3 vorerst wieder auf 0 zuruecknehmen, oder bewusst beobachten.
 - **Auflage während des Beobachtungsfensters:** `fix/hid-robustheit` darf nicht rebased werden, solange Phase 3 daraus PR-Zweige schneidet
+  - **Nachtrag 2026-09-16 (Quick 260916-ov0):** Das Beobachtungsfenster ist per Anwenderabnahme geschlossen. Die Auflage gegen das Rebasen von `fix/hid-robustheit` gilt wegen Phase 3 unverändert fort.
 - **Provenienz:** `external_components: type: local` pinnt keinen Git-Ref — ohne PROV-01..03 ließe sich der 14-Tage-Nachweis keinem Codestand zuordnen
 - SOAK-01 (Wirkungsbeleg) offen: Recorder-Datenbankpfad im Gerätetermin nicht gefunden (Abfrage lief gegen nicht existierenden Pfad, sqlite3 legte stillschweigend eine leere DB an). Konfigurationsbeleg erbracht (purge_keep_days=31). Nachpruefung ca. 2026-08-30 vorgesehen -- Fundorte in docs/soak-01-recorder-nachweis.md. Plan 02-06 (Tag 0) bleibt bis dahin blockiert.
+  - **Nachtrag 2026-09-16 (Quick 260916-ov0) — aufgelöst per Anwenderabnahme:** Die Nachprüfung ca. 2026-08-30 hat nicht stattgefunden, `purge_keep_days=31` bleibt der einzige Beleg. Plan 02-06 ist dadurch nicht mehr blockiert. Verweis: `docs/dauerbetrieb-abnahme.md`.
 - **Laufzeitbeleg fuer Plan 260829-d71 (V1-V5, V7) steht weiterhin aus — trotz erfolgtem Flash.** Bis 2026-08-29 11:42 galt: nichts gebaut, geflasht oder beobachtet. Seither ist gebaut und geflasht (Compile fehlerfrei, `upload.sh` Exitcode 0, Bauzeit `2026-08-29 09:39:09 +0000` und Komponenten-SHA `0e26297af7ab` gegengeprueft). **Damit ist genau zweierlei belegt:** der Stand laeuft, und die zwei neuen Entities veroeffentlichen (`Erholungsfehler Stufe 3` = 0, `Restfenster Neustart-Budget` = 67432 s). *Gemessen* ist nach wie vor **keine** der sechs Wirkungen. Ausdruecklich: dieses OTA war kein V3-Nachweis — die zuvor laufende Firmware kannte `on_safe_shutdown()` nicht und hat die Fensterzeit ein letztes Mal verworfen; erst das *naechste* OTA prueft V3. **Aufgeloest (Nachtrag 2026-08-29, Hinweis des Anwenders):** die zunaechst ungedeutete `Restfenster`-Zahl ist ein Beleg fuer V3(b). Aus `uptime=60`/`rest=67482` folgt ein aus dem NVS uebernommener Fensterstand von 18858 s -- der Ueberlauf, den Stufe 4 um 04:08:53 gebucht hat. Das 24-h-Fenster war also schon am 2026-08-28 um 22:54:35 abgelaufen und wurde erst 5 h 14 min spaeter bemerkt, weil es nur im Ausfall ausgewertet wurde. Da die Werte bereits um 03:03:36 einfroren -- 4 h 09 min *nach* dem Fensterablauf -- haette eine Auswertung je Poll das Budget rechtzeitig zurueckgesetzt: Stufe 4 waere um 03:07:43 statt um 04:08:53 gelaufen, **der Ausfall haette rund 4 Minuten gedauert statt 65**. V3(b) ist damit die wirksamste der sechs Aenderungen fuer genau diesen Fall. Die Laufzeit-Gegenprobe bleibt dennoch offen. Guenstigste Nachweise ohne provozierten Ausfall: V3 (window_ms vor und nach einem OTA-Flash vergleichen -- gefahrlos am laufenden Geraet) und V5/F4 (beim naechsten *echten* Ausfall im Dauermitschnitt pruefen, ob Stufe 3 anlaeuft und die USV ohne Neustart der Stufe 4 zurueckkommt, siehe docs/offene-punkte.md). V1 braucht einen abgelaufenen Lesezyklus nach dem Flash (Messwert- gegen Diagnose-Entities halten, sobald das Alter die Frischeschwelle ueberschreitet).
   - **Nachtrag 2026-09-02 (Quick 260902-tx9) — drei der sechs Wirkungen sind jetzt *gemessen*.** Der echte Ausfall vom 2026-09-02, 19:19:20 bis 19:22:59, ist im Dauermitschnitt vollstaendig und lueckenlos erfasst; Analyse in `docs/hid-robustheit/ausfall-2026-09-02-bericht.md`, Rohdatenausschnitt in `docs/hid-robustheit/ausfall-2026-09-02-mitschnitt.log.gz`. **V1 belegt:** nach 37 s gingen die Messwert-Entities auf `NAN` bzw. auf die Marke `veraltet`, waehrend die Diagnose-Entities durchgehend im 10-s-Takt weiterschrieben. **V2 belegt:** Stufe 1 lief trotz sieben schwebender Control-Transfer(s) an, weil `STAGE1_INFLIGHT_WAIT_MS` ablief (`ups_hid:1405`) -- vor V2 haette sie hier unbegrenzt gewartet. **V5/F2 und V5/F4 belegt:** Stufe 3 ist erstmals gelaufen, der Disconnect feuerte 15 ms nach dem Loeschen von `prtpwr`, und das Geraet kam 1,2 s nach dem Wiedereinschalten unter neuer Busadresse zurueck -- genau die Beobachtung, die `pruefung-stufe3-stackwirkung.md` als die entscheidende benannt hatte. Der Ausfall endete **ohne** Stufe 4. **Weiterhin offen:** V3 (braucht den Vergleich von `window_ms` vor und nach dem naechsten OTA), V4 (die Entity veroeffentlichte durchgehend, ihr Rechenweg war in diesem Fall nicht auf der Probe), V7 (Doku, kein Laufzeitbeleg noetig).
 
@@ -149,12 +153,12 @@ Keine.
 
 | Category | Item | Status | Deferred At |
 |----------|------|--------|-------------|
-| Upstream | PR-07: Erholungsleiter als eigener PR — Vorbedingung ist SOAK-03 | v2 | 2026-08-23 |
+| Upstream | PR-07: Erholungsleiter als eigener PR — Vorbedingung ist SOAK-03 — Nachtrag 2026-09-16: SOAK-03 per Anwenderabnahme erfüllt (kein Recorder-Nachweis), siehe docs/dauerbetrieb-abnahme.md | v2 | 2026-08-23 |
 | Beobachtbarkeit | DIAG-08: Crash-Schnappschuss in RTC-noinit-Speicher | v2 | 2026-08-23 |
 | Entity-Klassen | ENT-01: device_class/state_class/Icon-Durchsicht der HA-Entities — Befunde in .planning/notes/2026-09-05-ha-entity-klassen-befunde.md | v2 | 2026-09-05 |
 
 ## Session Continuity
 
-Last session: 2026-09-05T17:50:28.140Z
-Stopped at: 02-06: Vorbedingungen erneut geprueft (5/6 erfuellt), Tag 0 weiterhin zurueckgestellt (SOAK-01 offen); PROJECT.md/REQUIREMENTS.md nachgezogen
+Last session: 2026-09-16T16:07:24.000Z
+Stopped at: Quick 260916-ov0: Dauerbetriebsnachweis per Anwenderabnahme abgeschlossen (SOAK-01/03/04/05, Phase 2 und 5 geschlossen); naechster Schritt Phase 03 planen, Phase 04 parallel moeglich
 Resume file: None
