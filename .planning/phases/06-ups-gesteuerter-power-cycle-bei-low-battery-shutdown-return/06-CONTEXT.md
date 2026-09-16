@@ -120,6 +120,19 @@ Planung verbindlich:
 - **D-12:** Router-/upsmon-Konfiguration (POLLFREQ, FINALDELAY, SHUTDOWNCMD) ist **außerhalb** der
   Phase — nicht lesen, nicht rechnen, nicht ändern.
 
+### Anwenderentscheidungen nach der Planung (2026-09-16)
+
+- **D-19 (E-01):** Variante **`pause`**. „Start Delay" ist die Pause nach dem Abschalten;
+  `shutdown_return` schreibt 0x0A = Shutdown Delay + Start Delay, danach 0x09 = Shutdown Delay.
+  Vorgaben aus D-01 (60/30) bleiben. Plan 06-01 Aufgabe 3 trägt die Variante ohne Rückfrage ein.
+- **D-20:** **NUT am Router ist dauerhaft deaktiviert.** Der Router ist kein NUT-Client mehr und
+  fährt weder bei `OB LB` noch bei FSD herunter (F-09 ist damit überholt). D-10 bleibt umgesetzt
+  (FSD im `nut_server` für beliebige NUT-Clients); R5 wird am `nut_server` belegt (`ups.status`
+  trägt FSD im NUT-Mitschnitt), nicht am Router. In 06-05 ist der Router-Umgang für die Wandtests
+  damit entschieden (Marke `flash-b`: Router nicht am NUT-Server); die Rollout-Freigabe selbst
+  bleibt ein Checkpoint. In T3 (06-07) hängt der Router weiter am USV-Ausgang und wird mit
+  stromlos, fährt aber nicht vorher herunter.
+
 ### Beobachtbarkeit (R7)
 
 - **D-13:** R7 als **Entities + Log**. Diagnose-Entities mindestens: Zeitpunkt letzter
