@@ -558,6 +558,11 @@ button:
     entity_category: config
 
 number:
+  # ESP-lokale Sollwerte im NVS (D-01/D-02, F-07-Falle geschlossen): Vorgabe
+  # 60 s (Shutdown Delay) bzw. laut E-01-Variante "pause" (Start Delay), siehe
+  # shutdown_return.h. Schreiben nicht mehr in die USV -- in die USV schreiben
+  # nur die Tasten "USV Power-Cycle starten/abbrechen" oben und die Automatik
+  # (06-04).
   - platform: ups_hid
     ups_hid_id: ups_monitor
     type: shutdown

@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Statischer Regressionstest fuer shutdown.return / Cancel / die ESP-lokalen
-# Delay-Numbers (Phase 6, Plan 06-02). Prueft Pruefungen (a)-(l) gegen den
+# Delay-Numbers (Phase 6, Plan 06-02). Prueft Pruefungen (a)-(o) gegen den
 # Quelltext -- ohne Docker, ohne Geraet, in unter einer Sekunde. Geruest wie
-# tests/recovery_entkopplung_test.sh. Wird in Aufgabe 3 (m-o) desselben Plans
-# erweitert.
+# tests/recovery_entkopplung_test.sh.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -102,10 +101,13 @@ button_py = src / 'button.py'
 control_button_cpp = src / 'control_button.cpp'
 data_config_h = src / 'data_config.h'
 protocol_eaton_h = src / 'protocol_eaton.h'
+control_number_cpp = src / 'control_number.cpp'
+number_py = src / 'number.py'
 eaton_yaml_path = root / 'eaton-ellipse-eco.yaml'
 
 required_now = [shutdown_return_h, ups_hid_cpp, button_py, control_button_cpp,
-                data_config_h, protocol_eaton_h, eaton_yaml_path]
+                data_config_h, protocol_eaton_h, control_number_cpp, number_py,
+                eaton_yaml_path]
 for p in required_now:
     if not p.exists():
         fail(f"Datei fehlt: {p}")
@@ -125,12 +127,15 @@ button_py_raw = read(button_py)
 control_button_cpp_raw = read(control_button_cpp)
 data_config_h_raw = read(data_config_h)
 protocol_eaton_h_raw = read(protocol_eaton_h)
+control_number_cpp_raw = read(control_number_cpp)
+number_py_raw = read(number_py)
 eaton_yaml_raw = read(eaton_yaml_path)
 
 shutdown_return_h_text = strip_noise(shutdown_return_h_raw)
 ups_hid_cpp_text = strip_noise(ups_hid_cpp_raw)
 control_button_cpp_text = strip_noise(control_button_cpp_raw)
 data_config_h_text = strip_noise(data_config_h_raw)
+control_number_cpp_text = strip_noise(control_number_cpp_raw)
 eaton_yaml_noc = strip_yaml_comments(eaton_yaml_raw)
 
 LOG_CALL = re.compile(r'\bESP_LOG[A-Z]*\s*\(')
@@ -274,6 +279,35 @@ if m_klass:
              "vorhanden")
 else:
     fail("klassifiziere_sensor() nicht gefunden in ups_hid.cpp")
+
+# ---- Pruefung (m): control_number.cpp ohne set_*_delay(, aber mit NVS-Sollwerten ----
+forbidden_calls = ('set_shutdown_delay(', 'set_start_delay(', 'set_reboot_delay(')
+found_forbidden = [c for c in forbidden_calls if c in control_number_cpp_text]
+has_pref = 'make_entity_preference<float>' in control_number_cpp_text
+has_setpoint = 'set_shutdown_delay_setpoint' in control_number_cpp_text
+if not found_forbidden and has_pref and has_setpoint:
+    ok("control_number.cpp ruft kein set_shutdown_delay/set_start_delay/set_reboot_delay mehr "
+       "auf, nutzt make_entity_preference<float> und set_shutdown_delay_setpoint")
+else:
+    fail(f"control_number.cpp: verbotene Aufrufe={found_forbidden}, "
+         f"make_entity_preference<float> vorhanden={has_pref}, "
+         f"set_shutdown_delay_setpoint vorhanden={has_setpoint}")
+
+# ---- Pruefung (n): update_sensors() ohne update_value(ups_data_.config.delay_ ----
+body_n = func_body(ups_hid_cpp_text, r'void\s+UpsHidComponent::update_sensors\s*\(\s*\)\s*\{')
+if body_n is not None and 'update_value(ups_data_.config.delay_' not in body_n:
+    ok("UpsHidComponent::update_sensors() enthaelt kein update_value(ups_data_.config.delay_ mehr")
+else:
+    fail("UpsHidComponent::update_sensors() enthaelt noch update_value(ups_data_.config.delay_, "
+         "oder die Methode wurde nicht gefunden")
+
+# ---- Pruefung (o): number.py CONF_RESTORE_VALUE und initial_value: 60 ----
+has_restore_value = 'CONF_RESTORE_VALUE' in number_py_raw
+has_initial_60 = re.search(r'"initial_value"\s*:\s*60\b', number_py_raw) is not None
+if has_restore_value and has_initial_60:
+    ok('number.py enthaelt CONF_RESTORE_VALUE und "initial_value": 60')
+else:
+    fail('number.py: CONF_RESTORE_VALUE oder "initial_value": 60 fehlt')
 
 print()
 if failures:
