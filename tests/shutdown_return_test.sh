@@ -309,6 +309,58 @@ if has_restore_value and has_initial_60:
 else:
     fail('number.py: CONF_RESTORE_VALUE oder "initial_value": 60 fehlt')
 
+# ---- Dateien fuer (p)-(r): shutdown_return-Automatik (06-03, Aufgabe 1) ----
+init_py = src / '__init__.py'
+eaton_yaml_raw2 = eaton_yaml_raw  # bereits oben gelesen
+if not init_py.exists():
+    fail(f"Datei fehlt: {init_py}")
+    print(f"\n{failures} Verstoss/Verstoesse gefunden.")
+    sys.exit(1)
+init_py_raw = read(init_py)
+
+# ---- Pruefung (p): evaluate_shutdown_return_trigger_() nach read_ups_data() in update() ----
+body_p = func_body(ups_hid_cpp_text, r'void\s+UpsHidComponent::update\s*\(\s*\)\s*\{')
+if body_p is not None:
+    pos_read = body_p.find('read_ups_data()')
+    pos_eval = body_p.find('evaluate_shutdown_return_trigger_()')
+    if pos_read != -1 and pos_eval != -1 and pos_read < pos_eval:
+        ok("UpsHidComponent::update(): evaluate_shutdown_return_trigger_() steht nach read_ups_data()")
+    else:
+        fail("UpsHidComponent::update(): evaluate_shutdown_return_trigger_() fehlt oder steht nicht nach "
+             "read_ups_data()")
+else:
+    fail("UpsHidComponent::update() nicht gefunden in ups_hid.cpp")
+
+# ---- Pruefung (q): evaluate_shutdown_return_trigger_() nutzt defer()/LoopBudget/melde_ergebnis, kein NVS ----
+# Raw-Text (nicht kommentar-/literalbereinigt): defer("shutdown_return" ist ein
+# String-Literal und wuerde von strip_noise() unkenntlich gemacht.
+body_q = func_body(ups_hid_cpp_raw, r'void\s+UpsHidComponent::evaluate_shutdown_return_trigger_\s*\(\s*\)\s*\{')
+if body_q is not None:
+    has_defer = 'defer("shutdown_return"' in body_q
+    has_budget = 'LoopBudget::Art::EINZELAKTION' in body_q
+    has_melde = 'melde_ergebnis' in body_q
+    has_pref = 'pref' in body_q
+    has_save = 'save(' in body_q
+    if has_defer and has_budget and has_melde and not has_pref and not has_save:
+        ok('evaluate_shutdown_return_trigger_() enthaelt defer("shutdown_return", '
+           'LoopBudget::Art::EINZELAKTION und melde_ergebnis, aber weder "pref" noch "save(" (kein '
+           'NVS-Merker, P-08)')
+    else:
+        fail(f"evaluate_shutdown_return_trigger_(): defer={has_defer}, budget={has_budget}, "
+             f"melde_ergebnis={has_melde}, pref={has_pref}, save(={has_save}")
+else:
+    fail("UpsHidComponent::evaluate_shutdown_return_trigger_() nicht gefunden in ups_hid.cpp")
+
+# ---- Pruefung (r): __init__.py CONF_AUTO_TRIGGER default=False, YAML auto_trigger: true ----
+has_conf_auto_trigger = re.search(r'CONF_AUTO_TRIGGER\s*,\s*default\s*=\s*False\s*\)', init_py_raw) is not None
+has_yaml_auto_trigger = re.search(r'shutdown_return:\s*\n\s*auto_trigger:\s*true', eaton_yaml_noc) is not None
+if has_conf_auto_trigger and has_yaml_auto_trigger:
+    ok("__init__.py fuehrt CONF_AUTO_TRIGGER mit default=False, eaton-ellipse-eco.yaml setzt "
+       "shutdown_return: auto_trigger: true")
+else:
+    fail(f"CONF_AUTO_TRIGGER default=False gefunden={has_conf_auto_trigger}, "
+         f"YAML auto_trigger: true gefunden={has_yaml_auto_trigger}")
+
 print()
 if failures:
     print(f"{failures} Verstoss/Verstoesse gefunden.")

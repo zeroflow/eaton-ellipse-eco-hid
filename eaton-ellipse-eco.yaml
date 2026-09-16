@@ -108,6 +108,16 @@ ups_hid:
   # laufen unabhaengig von diesem Schalter und sind immer aktiv.
   stage4_auto_reboot: true
 
+  # shutdown_return-Automatik (R2-R4, 06-CONTEXT.md): bei Netzausfall mit LB
+  # setzt das ESP den USV-internen Countdown (Shutdown Delay, dann bei
+  # vorhandenem Netz Wiedereinschalten nach Start Delay) selbst ab -- genau
+  # einmal je Ereignis, auch wenn das Netz vor Batterieende zurueckkehrt. Das
+  # ESP stirbt am USV-Ausgang mit; es setzt den Countdown nur ab. Der Router
+  # erfaehrt es ueber FSD (NUT, siehe nut_server unten, D-10). Details:
+  # docs/shutdown-return.md (entsteht in 06-04).
+  shutdown_return:
+    auto_trigger: true
+
 nut_server:
   ups_hid_id: ups_monitor
   port: 3493
