@@ -11,7 +11,9 @@ Dokuments ist bereits durchgefuehrt -- alle Beobachtungsfelder sind bewusst leer
 Datum: 2026-09-16
 Firmware-SHA: f0b5c5b6989c
 Produktivwert Low Threshold: 20 %
-Router-Umgang Wandtests: offen
+Router-Umgang Wandtests: flash-b
+NUT am Router dauerhaft deaktiviert (Anwender 2026-09-16, 06-CONTEXT.md D-20)
+Rollout-Freigabe: flash-b, 2026-09-16 (Anwenderentscheidung am Checkpoint dieses Plans)
 E-01-Variante: pause (0x0A = Shutdown Delay + Start Delay, danach 0x09 = Shutdown Delay; Vorgaben
 Shutdown Delay 60 s, Start Delay 30 s -- also 0x0A = 90 s, 0x09 = 60 s bei unveraenderten
 Sollwerten)
