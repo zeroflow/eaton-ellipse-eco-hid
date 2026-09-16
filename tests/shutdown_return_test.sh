@@ -438,6 +438,46 @@ else:
     fail(f"eaton-ellipse-eco.yaml: type: shutdown_return_source gefunden={has_yaml_shutdown_return_source}, "
          f"millis_since_shutdown_return gefunden={has_yaml_millis_since_shutdown_return}")
 
+# ---- Pruefung (w): update_sensors() OUTPUT_ON/output_voltage_valid() und continue fuer SHUTDOWN_RETURN_WARNING (06-04 Aufgabe 2) ----
+body_w = func_body(ups_hid_cpp_text, r'void\s+UpsHidComponent::update_sensors\s*\(\s*\)\s*\{')
+if body_w is not None:
+    has_output_on = 'OUTPUT_ON' in body_w
+    has_output_voltage_valid = 'output_voltage_valid()' in body_w
+    m_warnung_zweig = re.search(
+        r'type == binary_sensor_type::SHUTDOWN_RETURN_WARNING\)\s*\{([^}]*)\}', body_w)
+    has_continue_warnung = m_warnung_zweig is not None and 'continue' in m_warnung_zweig.group(1)
+    if has_output_on and has_output_voltage_valid and has_continue_warnung:
+        ok("UpsHidComponent::update_sensors(): enthaelt OUTPUT_ON und output_voltage_valid(), "
+           "SHUTDOWN_RETURN_WARNING-Zweig enthaelt continue")
+    else:
+        fail(f"Pruefung (w): has_output_on={has_output_on}, "
+             f"has_output_voltage_valid={has_output_voltage_valid}, has_continue_warnung={has_continue_warnung}")
+else:
+    fail("UpsHidComponent::update_sensors() nicht gefunden -- Pruefung (w) nicht auswertbar")
+
+# ---- Pruefung (x): setze_shutdown_return_ergebnis_("ok steht nach shutdown_return_readback_( (06-04 Aufgabe 2) ----
+body_x = func_body(ups_hid_cpp_raw, r'bool\s+UpsHidComponent::shutdown_return\s*\([^)]*\)\s*\{')
+if body_x is not None:
+    pos_readback_x = body_x.find('shutdown_return_readback_(')
+    pos_ok_x = body_x.find('setze_shutdown_return_ergebnis_("ok')
+    if pos_readback_x != -1 and pos_ok_x != -1 and pos_readback_x < pos_ok_x:
+        ok('UpsHidComponent::shutdown_return(): setze_shutdown_return_ergebnis_("ok steht nach '
+           'shutdown_return_readback_(')
+    else:
+        fail(f"Pruefung (x): pos_readback_x={pos_readback_x}, pos_ok_x={pos_ok_x}")
+else:
+    fail("UpsHidComponent::shutdown_return() nicht gefunden -- Pruefung (x) nicht auswertbar")
+
+# ---- Pruefung (y): YAML enthaelt die vier neuen Typen aus 06-04 Aufgabe 2 ----
+required_types_y = ('type: shutdown_return_runtime', 'type: shutdown_return_warning', 'type: output_on',
+                     'type: shutdown_return_result')
+missing_y = [t for t in required_types_y if t not in eaton_yaml_raw]
+if not missing_y:
+    ok("eaton-ellipse-eco.yaml enthaelt type: shutdown_return_runtime, type: shutdown_return_warning, "
+       "type: output_on und type: shutdown_return_result")
+else:
+    fail(f"eaton-ellipse-eco.yaml: fehlende Typen {missing_y}")
+
 print()
 if failures:
     print(f"{failures} Verstoss/Verstoesse gefunden.")

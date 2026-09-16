@@ -392,6 +392,16 @@ sensor:
     name: "Restfenster Neustart-Budget"
     entity_category: diagnostic
 
+  # RunTimeToEmpty im Moment des letzten shutdown_return()-Aufrufs (R7/R8, D-04,
+  # 06-04). Bleibt ohne Wert, bis der erste Vorgang stattgefunden hat --
+  # docs/shutdown-return-geraetetests.md nennt sie ausdruecklich unter den
+  # Entities, die im Entity-Inventar direkt nach dem Flash leer sein duerfen.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: shutdown_return_runtime
+    name: "Shutdown-Return Restlaufzeit beim Ausloesen"
+    entity_category: diagnostic
+
   # Heap- und Schleifenlaufzeit-Kennzahlen aus ESPHomes debug:-Komponente (DIAG-05).
   # "free" allein verdeckt Fragmentierung -- deshalb daneben "block" (groesster
   # zusammenhaengender freier Block, sinkt schon, wenn "free" noch unauffaellig
@@ -452,6 +462,25 @@ binary_sensor:
     type: usb_recovery_given_up
     name: "USB Recovery Given Up"
     entity_category: diagnostic
+
+  # R8/D-04 (06-04): Shutdown Delay war beim letzten shutdown_return()-Aufruf
+  # >= RunTimeToEmpty -- die Batterie reicht womoeglich nicht bis zur
+  # Abschaltung. Der Countdown wird trotzdem gesetzt, diese Entity ist nur die
+  # Warnung dazu.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: shutdown_return_warning
+    name: "Shutdown-Return R8-Warnung"
+    entity_category: diagnostic
+
+  # D-14: der tatsaechliche Ausgangszustand, aus Output Voltage (Report 0x0E,
+  # P-12) -- "UPS Online" (Eingangsspannung) sagt nichts darueber, ob der
+  # Ausgang selbst an ist (F-08). Kein entity_category: diagnostic, das ist
+  # ein Nutzwert, kein Komponentenzustand.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: output_on
+    name: "USV-Ausgang an"
 
 text_sensor:
   - platform: ups_hid
@@ -532,6 +561,14 @@ text_sensor:
     ups_hid_id: ups_monitor
     type: shutdown_return_source
     name: "Shutdown-Return Ausloeser"
+    entity_category: diagnostic
+
+  # Ergebnis des letzten shutdown_return()/shutdown_return_cancel()-Aufrufs
+  # (R7, 06-04): gesendete Werte und Readback, auch bei Ablehnung mit Grund.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: shutdown_return_result
+    name: "Shutdown-Return Ergebnis"
     entity_category: diagnostic
 
   # Reset-Grund aus ESPHomes debug:-Komponente (DIAG-04). esp_reset_reason()

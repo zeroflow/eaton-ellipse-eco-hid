@@ -58,6 +58,7 @@ UPS.PowerConverter.Output.OutputID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennu
 UPS.PowerConverter.Output.PresentStatus.ShortCircuit	0x03	-	-	-	offen	Report 0x03 wird gelesen, parse_voltage_status_report() wertet aber nur die Bytes 1-2 aus und loggt sie
 UPS.PowerConverter.Output.PresentStatus.ShortCircuit	0x03	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
 UPS.PowerConverter.Output.Voltage	0x0E	power.output_voltage	output.voltage	sensor:output_voltage	exportiert	-
+UPS.PowerConverter.Output.Voltage	0x0E	power.output_voltage	-	binary_sensor:output_on	exportiert	Ausgang an bei 50..300 V (P-12, D-14); online sagt nichts ueber den Ausgang (F-08)
 UPS.PowerConverter.PowerConverterID	0x0B	-	-	-	offen	Report 0x0B vorhanden (Kennung des Wandlers), ups_hid kennt keine Flow-/Outlet-Struktur
 UPS.PowerConverter.Rectifier.PresentStatus.DCBusUnbalanced	0x03	-	-	-	offen	Report 0x03 wird gelesen, parse_voltage_status_report() wertet aber nur die Bytes 1-2 aus und loggt sie
 UPS.PowerConverter.Rectifier.PresentStatus.DCBusUnbalanced	0x03	-	-	-	ausgelassen	Doppeldeklaration als Input-Report; read_hid_report() nimmt den Input-Report nur als Rueckfallebene, der Wert ist der der Feature-Zeile
@@ -142,5 +143,8 @@ UPS.PowerSummary.RunTimeToEmpty	0x06	-	-	-	ausgelassen	Doppeldeklaration als Inp
 -	-	-	-	text_sensor:last_recovery	exportiert	Beweissicherung des letzten Erholungsereignisses als Freitext, ueberlebt den Neustart im NVS, kein Report
 -	-	-	-	text_sensor:last_recovery_reason	exportiert	Stabiles Enum-Kuerzel des letzten Erholungsgrunds neben last_recovery, Komponentenzustand ohne Report-Bezug
 -	-	-	-	text_sensor:shutdown_return_source	exportiert	Ausloeser des letzten Schreibzugriffs auf den USV-Countdown, Komponentenzustand ohne Report-Bezug (D-13)
+-	-	-	-	sensor:shutdown_return_runtime	exportiert	RunTimeToEmpty im Moment des letzten shutdown_return()-Aufrufs, Komponentenzustand ohne Report-Bezug (D-13)
+-	-	-	-	binary_sensor:shutdown_return_warning	exportiert	R8-Warnung des letzten shutdown_return()-Aufrufs, Komponentenzustand ohne Report-Bezug (D-13)
+-	-	-	-	text_sensor:shutdown_return_result	exportiert	Ergebnis des letzten shutdown_return()/shutdown_return_cancel()-Aufrufs, Komponentenzustand ohne Report-Bezug (D-13)
 UPS.PowerSummary.RemainingCapacityLimitSetting	0x22	battery.charge_low_setting	-	sensor:battery_charge_low_setting	exportiert	Gegenprobe zu Report 0x08 (D-05 aus 02-CONTEXT.md), additiv neben sensor:battery_charge_low; Geraetedurchgang 2026-08-26 (docs/hid-robustheit/geraetedurchgang-befund.md#hid-01-verdikt-zu-report-0x22) bestaetigt: 0x22 antwortet, raw=20% ueber 75 aufeinanderfolgende Lesezyklen, kein einziges ESP_ERR_*; Delta zu 0x08 (sensor:battery_charge_low_delta) durchgehend 0%
 -	-	-	-	sensor:battery_charge_low_delta	exportiert	Abgeleiteter Wert ohne eigene Usage: Differenz der Register 0x22 und 0x08 in Prozentpunkten (D-05)
