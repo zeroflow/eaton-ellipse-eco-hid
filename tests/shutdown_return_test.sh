@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Statischer Regressionstest fuer shutdown.return / Cancel / die ESP-lokalen
-# Delay-Numbers (Phase 6, Plan 06-02). Prueft Pruefungen (a)-(f) gegen den
+# Delay-Numbers (Phase 6, Plan 06-02). Prueft Pruefungen (a)-(l) gegen den
 # Quelltext -- ohne Docker, ohne Geraet, in unter einer Sekunde. Geruest wie
-# tests/recovery_entkopplung_test.sh. Wird in Aufgabe 2 (g-l) und Aufgabe 3
-# (m-o) desselben Plans erweitert.
+# tests/recovery_entkopplung_test.sh. Wird in Aufgabe 3 (m-o) desselben Plans
+# erweitert.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -100,9 +100,12 @@ shutdown_return_h = src / 'shutdown_return.h'
 ups_hid_cpp = src / 'ups_hid.cpp'
 button_py = src / 'button.py'
 control_button_cpp = src / 'control_button.cpp'
+data_config_h = src / 'data_config.h'
+protocol_eaton_h = src / 'protocol_eaton.h'
 eaton_yaml_path = root / 'eaton-ellipse-eco.yaml'
 
-required_now = [shutdown_return_h, ups_hid_cpp, button_py, control_button_cpp, eaton_yaml_path]
+required_now = [shutdown_return_h, ups_hid_cpp, button_py, control_button_cpp,
+                data_config_h, protocol_eaton_h, eaton_yaml_path]
 for p in required_now:
     if not p.exists():
         fail(f"Datei fehlt: {p}")
@@ -120,11 +123,14 @@ shutdown_return_h_raw = read(shutdown_return_h)
 ups_hid_cpp_raw = read(ups_hid_cpp)
 button_py_raw = read(button_py)
 control_button_cpp_raw = read(control_button_cpp)
+data_config_h_raw = read(data_config_h)
+protocol_eaton_h_raw = read(protocol_eaton_h)
 eaton_yaml_raw = read(eaton_yaml_path)
 
 shutdown_return_h_text = strip_noise(shutdown_return_h_raw)
 ups_hid_cpp_text = strip_noise(ups_hid_cpp_raw)
 control_button_cpp_text = strip_noise(control_button_cpp_raw)
+data_config_h_text = strip_noise(data_config_h_raw)
 eaton_yaml_noc = strip_yaml_comments(eaton_yaml_raw)
 
 LOG_CALL = re.compile(r'\bESP_LOG[A-Z]*\s*\(')
@@ -189,6 +195,85 @@ if body_f is not None and 'set_shutdown_delay' not in body_f and 'set_start_dela
 else:
     fail("UpsHidComponent::setup() ruft set_shutdown_delay und/oder set_start_delay, oder wurde "
          "nicht gefunden")
+
+# ---- Pruefung (g): alte Eaton-Vorgabekonstanten vollstaendig entfernt ----
+alle_texte = ''
+for glob_path in sorted(src.glob('*.h')) + sorted(src.glob('*.cpp')):
+    alle_texte += strip_noise(read(glob_path))
+protocol_eaton_cpp_path = src / 'protocol_eaton.cpp'
+protocol_eaton_cpp_text = strip_noise(read(protocol_eaton_cpp_path)) if protocol_eaton_cpp_path.exists() else ''
+if 'EATON_SHUTDOWN_DELAY_SEC' not in alle_texte and 'EATON_STARTUP_DELAY_SEC' not in alle_texte:
+    beide_setzen_valid = ('delay_shutdown_valid = true' in protocol_eaton_cpp_text and
+                           'delay_start_valid = true' in protocol_eaton_cpp_text)
+    if beide_setzen_valid:
+        ok("EATON_SHUTDOWN_DELAY_SEC/EATON_STARTUP_DELAY_SEC kommen kommentarbereinigt in keiner "
+           ".h/.cpp von components/ups_hid/ mehr vor, beide Parser setzen delay_shutdown_valid/"
+           "delay_start_valid = true")
+    else:
+        fail("protocol_eaton.cpp: parse_delay_shutdown_report()/parse_delay_start_report() setzen "
+             "nicht beide delay_*_valid = true")
+else:
+    fail("EATON_SHUTDOWN_DELAY_SEC oder EATON_STARTUP_DELAY_SEC kommen noch vor")
+
+# ---- Pruefung (h): shutdown_return() enthaelt Sperren vor set_start_delay( ----
+if body_b is not None:
+    idx_start_call = body_b.find('set_start_delay(')
+    required_h = ('ups_data_fresh()', 'delay_shutdown_valid', 'shutdown_return_supported()')
+    if idx_start_call != -1 and all(
+            (body_b.find(name) != -1 and body_b.find(name) < idx_start_call) for name in required_h):
+        ok("UpsHidComponent::shutdown_return() prueft ups_data_fresh(), delay_shutdown_valid und "
+           "shutdown_return_supported() vor set_start_delay(")
+    else:
+        fail("UpsHidComponent::shutdown_return() prueft nicht alle Sperren (ups_data_fresh/"
+             "delay_shutdown_valid/shutdown_return_supported) vor set_start_delay(")
+else:
+    fail("UpsHidComponent::shutdown_return() nicht gefunden -- Pruefung (h) nicht auswertbar")
+
+# ---- Pruefung (i): shutdown_return_cancel() Reihenfolge und Sperre ----
+body_i = func_body(ups_hid_cpp_text,
+                    r'bool\s+UpsHidComponent::shutdown_return_cancel\s*\([^)]*\)\s*\{')
+if body_i is not None:
+    pos_shutdown_cancel = body_i.find('set_shutdown_delay(shutdown_return_vorgaben::KEIN_COUNTDOWN)')
+    pos_start_cancel = body_i.find('set_start_delay(shutdown_return_vorgaben::KEIN_COUNTDOWN)')
+    has_output_check = 'output_voltage_valid()' in body_i
+    if (pos_shutdown_cancel != -1 and pos_start_cancel != -1
+            and pos_shutdown_cancel < pos_start_cancel and has_output_check):
+        ok("UpsHidComponent::shutdown_return_cancel(): 0x09 vor 0x0A auf KEIN_COUNTDOWN, prueft "
+           "output_voltage_valid() (P-07)")
+    else:
+        fail("UpsHidComponent::shutdown_return_cancel(): Reihenfolge/Pruefung nicht wie gefordert")
+else:
+    fail("UpsHidComponent::shutdown_return_cancel() nicht gefunden in ups_hid.cpp")
+
+# ---- Pruefung (j): button.py POWER_ACTIONS fuehrt "cancel" ----
+power_actions_block = re.search(r'POWER_ACTIONS\s*=\s*\{(.*?)\}', button_py_raw, re.S)
+if power_actions_block and '"cancel"' in power_actions_block.group(1):
+    ok('button.py fuehrt "cancel" in POWER_ACTIONS')
+else:
+    fail('button.py fuehrt "cancel" nicht in POWER_ACTIONS')
+
+# ---- Pruefung (k): YAML-Eintrag power_action: cancel mit entity_category: config ----
+has_cancel_entry = re.search(
+    r'power_action:\s*cancel.*?entity_category:\s*config', eaton_yaml_noc, re.S) is not None
+if has_cancel_entry:
+    ok("eaton-ellipse-eco.yaml hat einen Button-Eintrag power_action: cancel mit "
+       "entity_category: config")
+else:
+    fail("eaton-ellipse-eco.yaml: kein Button-Eintrag power_action: cancel mit "
+         "entity_category: config gefunden")
+
+# ---- Pruefung (l): klassifiziere_sensor() ohne UPS_DELAY_SHUTDOWN/START in IDENTITAET ----
+m_klass = re.search(r'klassifiziere_sensor\s*\([^)]*\)\s*\{', ups_hid_cpp_text)
+if m_klass:
+    body_klass = ups_hid_cpp_text[m_klass.end() - 1:block_end(ups_hid_cpp_text, m_klass.end() - 1) + 1]
+    if 'UPS_DELAY_SHUTDOWN' not in body_klass and 'UPS_DELAY_START' not in body_klass:
+        ok("klassifiziere_sensor(): UPS_DELAY_SHUTDOWN/UPS_DELAY_START nicht mehr in Gruppe "
+           "IDENTITAET (kommen im ganzen Funktionsrumpf nicht mehr vor)")
+    else:
+        fail("klassifiziere_sensor(): UPS_DELAY_SHUTDOWN/UPS_DELAY_START noch im Funktionsrumpf "
+             "vorhanden")
+else:
+    fail("klassifiziere_sensor() nicht gefunden in ups_hid.cpp")
 
 print()
 if failures:

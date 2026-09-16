@@ -546,6 +546,17 @@ button:
     icon: mdi:power-cycle
     entity_category: config
 
+  # Cancel (R6/T2): nur waehrend des Abschalt-Countdowns sinnvoll -- lehnt ab,
+  # wenn der Ausgang bereits aus ist und auf das Wiedereinschalten wartet
+  # (P-07), damit -1 auf DelayBeforeStartup den Ausgang nicht dauerhaft aus
+  # laesst.
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    power_action: cancel
+    name: "USV Power-Cycle abbrechen"
+    icon: mdi:cancel
+    entity_category: config
+
 number:
   - platform: ups_hid
     ups_hid_id: ups_monitor
