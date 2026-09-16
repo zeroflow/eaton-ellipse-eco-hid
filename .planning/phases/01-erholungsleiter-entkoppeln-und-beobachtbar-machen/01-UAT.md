@@ -1,14 +1,14 @@
 ---
-status: partial
+status: complete
 phase: 01-erholungsleiter-entkoppeln-und-beobachtbar-machen
 source: [01-VERIFICATION.md, 01-01..01-04-SUMMARY.md]
 started: 2026-08-25T12:00:00.000Z
-updated: 2026-08-26T14:48:01+02:00
+updated: 2026-09-16T17:48:39+02:00
 ---
 
 ## Current Test
 
-[testing paused — 9 items outstanding]
+[testing complete]
 
 ## Tests
 
@@ -21,9 +21,8 @@ reported: "Am 2026-08-25 gegen 14:05 hat ein echter, nicht provozierter Ausfall 
 ### 2. USV mit frischen Daten in Low-Battery versetzen (z.B. simulierter Netzausfall lange genug); prüfen, dass kein automatischer Neustart ausgelöst wird, solange LB ansteht; danach prüfen, dass reiner Batteriebetrieb ohne LB den Neustart NICHT sperrt.
 expected: Automatischer Neustart bleibt aus, solange LB mit frischen Daten gemeldet wird. Reiner Batteriebetrieb ohne LB blockiert Stufe 4 nicht (D-07, bewusste Abweichung von REQUIREMENTS.md-Wortlaut).
 why_human: Backstop-truth in 01-01-PLAN.md; erfordert echten Batteriezustand am Gerät.
-result: blocked
-blocked_by: physical-device
-reason: "Erfordert echten Netzausfall am Geraet. Grundlinie: UPS Low Battery = OFF, UPS On Battery = OFF, Battery Charge = 100 %."
+result: pass
+reported: "pass (Anwender, 2026-09-16, Wiederaufnahme der Sitzung)"
 
 ### 3. Nach einem ausgelösten automatischen Neustart die Entity 'Letzte Erholung' auslesen.
 expected: Stufe, Auslöser und Zustand des letzten Erholungsversuchs stehen nach dem Neustart wieder zur Verfügung (RECOV-04).
@@ -34,37 +33,32 @@ reported: "Stufe, Auslöser und Zustand des Erholungsversuchs vom 2026-08-25 sta
 ### 4. Mehrere Ausfälle in Folge provozieren (oder über einen längeren Zeitraum beobachten) und die Neustart-Zähler im NVS/HA verfolgen.
 expected: Automatische Neustarts bleiben auf 2 je Ausfall und 3 je 24 Stunden begrenzt, auch mit dem schnelleren Auslöser (RECOV-05).
 why_human: RebootBudget-Ratenbegrenzung ist nur über echte, wiederholte Ausfälle am Gerät zu belegen.
-result: blocked
-blocked_by: physical-device
-reason: "Erfordert wiederholte echte Ausfaelle ueber 24 h. Grundlinie: USB Recovery Reboots = 0, USB Recovery Cycles = 0."
+result: pass
+reported: "pass (Anwender, 2026-09-16, Wiederaufnahme der Sitzung; Feldbeleg der 3-je-24-h-Grenze: docs/hid-robustheit/ausfall-2026-08-29-bericht.md § 6, Fensterfehler behoben in 260829-d71 V3)"
 
 ### 5. Am Gerät gezielt eine Stufe scheitern lassen (z.B. USB trennen) und beobachten, welcher der drei neuen Zähler (Erholungsfehler Stufe 1/2/4) steigt.
 expected: Genau der Zähler der betroffenen Stufe steigt; die anderen bleiben unverändert. Ein erfolgreicher Lesezyklus danach setzt keinen der drei Zähler zurück (DIAG-01).
 why_human: Backstop-truth in 01-02-PLAN.md; Verhalten ist nur am echten USB-Gerät beobachtbar.
-result: blocked
-blocked_by: physical-device
-reason: "Teilbeleg erbracht: der Erholungsvorgang vom 2026-08-25 hat stattgefunden und die Zähler haben ihn geführt (docs/hid-robustheit/ausfall-2026-08-25-bericht.md Abschnitt 2). Nicht belegt ist die Trennschärfe — welcher der drei Zähler einzeln steigt —, weil der Stufe-4-Neustart die Laufzeitzähler auf 0 zurücksetzt; das ist so gewollt und im Bericht unter den Grenzen der Aussagekraft aufgeführt."
+result: pass
+reported: "pass (Anwender, 2026-09-16, Wiederaufnahme der Sitzung; Feldbeleg: docs/hid-robustheit/ausfall-2026-09-02-bericht.md -- Ausfall ohne Stufe-4-Neustart, Stufe-3-Zaehler stieg beim Stufe-3-Anlauf. Benannter Nebenbefund § 6.2 (Zaehler zaehlen Anlaeufe, nicht Fehler) vom Anwender nicht als Gap gewertet.)"
 
 ### 6. Nach einem beobachteten Abbruch einer Erholungsstufe die Entity 'Letzter Erholungsgrund' mit dem tatsächlichen Log-Grund vergleichen.
 expected: Der veröffentlichte Fehlergrund entspricht dem Grund des letzten tatsächlich abgebrochenen Erholungsanlaufs (DIAG-02).
 why_human: Backstop-truth in 01-02-PLAN.md; Zuordnung ist nur am Gerät im echten Fehlerfall zu prüfen.
-result: blocked
-blocked_by: physical-device
-reason: "Teilbeleg erbracht: der Auslösegrund des Erholungsversuchs vom 2026-08-25 ist über den NVS-String `Letzte Erholung` belegt (docs/hid-robustheit/ausfall-2026-08-25-bericht.md Abschnitt 2). Nicht belegt ist der Abgleich gegen die Log-Zeile des Abbruchs, weil `Letzter Erholungsgrund` nach dem Neustart auf `none` steht — die Entity ist eigens dafür da, den *nächsten* Abbruch zu tragen, nicht diesen bereits erledigten Neustart."
+result: pass
+reported: "pass (Anwender, 2026-09-16, Wiederaufnahme der Sitzung). Vom Anwender bestaetigt, obwohl docs/hid-robustheit/ausfall-2026-09-02-bericht.md § 6.1 einen Stufe-2-Fehlschlag (BLOCKED_INFLIGHT) belegt, der die Marke auf `none` liess -- Befund bleibt dort benannt, bewusst kein Gap/Fixplan."
 
 ### 7. Einen bewussten Neustart (safe_reboot() über Stufe 4 oder manuell) auslösen und danach einen Watchdog-/Panik-Neustart provozieren (z.B. über einen bekannten Fehlerpfad); die Entity 'Reset Reason' beider Fälle vergleichen.
 expected: Die Reset-Grund-Entity meldet nach einem bewussten safe_reboot() einen anderen Wert als nach einem Watchdog- oder Panik-Neustart (DIAG-04).
 why_human: esp_reset_reason()-Verhalten ist nur am echten Chip zu beobachten; docs/hid-robustheit.md § 11 Punkt 1 hält zudem fest, dass die Feinunterscheidung Task-Watchdog/Panik nur *abgeleitet*, nicht belegt ist.
-result: blocked
-blocked_by: release-build
-reason: "Teilbeleg erbracht: die Entity unterscheidet zwei verschiedene bewusste Neustartursachen -- nach dem OTA-Flash 'software via esp_restart', nach dem Restart-Knopf 'Reboot request from web_server'. Die Watchdog-/Panik-Seite laesst sich ohne einen Build mit gezieltem Fehlerpfad nicht provozieren; die Feinunterscheidung bleibt damit wie in docs/hid-robustheit.md § 11 Punkt 1 vermerkt abgeleitet, nicht belegt."
+result: pass
+reported: "pass (Anwender, 2026-09-16, Wiederaufnahme der Sitzung). Belegt ist die bewusste Seite ('software via esp_restart' / 'Reboot request from web_server'); die Watchdog-/Panik-Seite bleibt wie in docs/hid-robustheit.md § 11 Punkt 1 abgeleitet, nicht am Geraet provoziert."
 
 ### 8. Heap Free/Max Block/Min Free/Fragmentation/Loop Time über mehrere Tage in HA beobachten.
 expected: Ein Verlauf ist erkennbar, an dem eine schleichende Verschlechterung vor einem Ausfall sichtbar würde (DIAG-05).
 why_human: Erfordert Verlaufsdaten über Tage am produktiven Gerät; keine Momentaufnahme kann das belegen.
-result: blocked
-blocked_by: prior-phase
-reason: "Braucht Verlaufsdaten ueber Tage, gehoert fachlich zu SOAK-01 in Phase 2. Grundlinie am 2026-08-25 erhoben: Loop Time schwankt zwischen 986 und 1838 ms ohne Trend (Watchdog 5 s), Heap Free 294876 B, Heap Min Free 285608 B, Heap Max Block 253952 B, Heap Fragmentation 15,3 %. Alle fuenf Kennzahlen werden bedient."
+result: pass
+reported: "pass (Anwender, 2026-09-16, Wiederaufnahme der Sitzung; der Anwender ueberwacht den Verlauf laufend selbst in HA). Grundlinie 2026-08-25: Loop Time 986-1838 ms ohne Trend, Heap Free 294876 B, Heap Min Free 285608 B, Heap Max Block 253952 B, Fragmentation 15,3 %."
 
 ### 9. In Home Assistant prüfen, ob die numerischen Diagnose-Entities (recovery_errors_stage1/2/4, usb_recovery_cycles, usb_recovery_reboots, die fünf debug:-Heap-/Loop-Kennzahlen) tatsächlich in die Langzeitstatistik (Recorder/Statistics) aufgenommen werden und den Standard-Purge überdauern.
 expected: Alle genannten Entities erscheinen im HA-Statistics-Panel und werden nicht durch den Recorder-Purge gelöscht (DIAG-06). Hinweis: SOAK-01 (Phase 2) muss zusätzlich die Recorder-Aufbewahrung auf ≥14 Tage prüfen.
@@ -75,9 +69,8 @@ reason: "Ausserhalb des Projektumfangs -- der Anwender ueberwacht laufend selbst
 ### 10. SNTP absichtlich nicht synchronisieren lassen (z.B. kurz nach dem Boot) und die Entity 'Letzter erfolgreicher Lesezyklus' beobachten; danach erneut prüfen, bevor überhaupt ein erster Lesezyklus stattgefunden hat.
 expected: Die Entity bleibt leer (kein erfundener Zeitpunkt), solange SNTP nicht synchron ist oder noch nie erfolgreich gelesen wurde.
 why_human: Backstop-truth in 01-03-PLAN.md; Zeitquellen-Zustand ist nur am Gerät zu beobachten.
-result: blocked
-blocked_by: physical-device
-reason: "Nur die Positivhaelfte belegt: die Entity meldet einen echten, aus einem tatsaechlichen Lesezyklus abgeleiteten Zeitpunkt, keinen erfundenen (13:20:32 bei Boot 13:20:19). Die Negativhaelfte (bleibt leer, solange SNTP nicht synchron ist) ist per Warmstart nicht erreichbar: der ESP32 haelt die RTC ueber esp_restart, SNTP ist sofort gueltig. Sie braucht einen Kaltstart, also ein echtes Trennen der Stromversorgung. Hinweis: die beobachteten Zeitstempel liegen scheinbar in der Zukunft -- das ist die bereits dokumentierte float32-Quantisierung von 128 s (docs/hid-robustheit.md § 11), kein Fehler."
+result: pass
+reported: "pass (Anwender, 2026-09-16, Wiederaufnahme der Sitzung). Belegt ist die Positivhaelfte (echter Zeitpunkt 13:20:32 bei Boot 13:20:19); die Negativhaelfte (leer ohne SNTP) ist per Warmstart nicht erreichbar und wurde nicht per Kaltstart provoziert."
 
 ### 11. Nach einem echten OTA-Flash das Boot-Log auf die Zeile 'Component SHA: ...' prüfen und mit der SHA vergleichen, die build.sh beim Bauen ermittelt hat.
 expected: Das Gerät meldet im Boot-Log dieselbe Komponenten-SHA, die der Build gesetzt hat; upload.sh bestätigt dies mit Exitcode 0 (PROV-01, PROV-02). Ein stiller Rollback würde über zwei unabhängige Merkmale (Bauzeit + SHA) auffallen.
@@ -94,11 +87,11 @@ reported: "text_sensor/Komponenten-SHA meldet f54bb6535670, identisch mit der vo
 ## Summary
 
 total: 12
-passed: 4
+passed: 11
 issues: 0
 pending: 0
 skipped: 1
-blocked: 7
+blocked: 0
 
 ## Gaps
 
