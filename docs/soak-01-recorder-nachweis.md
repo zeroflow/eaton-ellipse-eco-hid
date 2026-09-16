@@ -11,6 +11,11 @@ Abschnitt „Befund". SOAK-01 gilt damit weiterhin als **nicht erfüllt**; eine 
 ca. 2026-08-30 vorgesehen. Tag 0 ist deshalb zurückgestellt — Einzelheiten siehe
 `02-05-SUMMARY.md`.
 
+**Fortgeschrieben 2026-09-16 (Quick 260916-ov0):** SOAK-01 ist per Anwenderabnahme
+geschlossen. Die Nachprüfung ca. 2026-08-30 hat nicht stattgefunden, die Wirkungshälfte bleibt
+unvermessen — der Befund unten gilt unverändert. Grundlage und Grenzen der Abnahme:
+`docs/dauerbetrieb-abnahme.md`.
+
 ## Warum das nicht bloß Formalie ist
 
 Der Recorder von Home Assistant hält standardmäßig **zehn Tage** vor. Bliebe es dabei, wäre der
@@ -153,6 +158,9 @@ vermessener in diese Tabelle einlaufen; das ist der Zweck dieses Dokuments. **SO
 unerfüllt.**
 
 ### Nachprüfung vorgesehen für ca. 2026-08-30
+
+> **Fortgeschrieben 2026-09-16:** Diese Nachprüfung hat nicht stattgefunden. SOAK-01 ist per
+> Anwenderabnahme geschlossen, siehe `docs/dauerbetrieb-abnahme.md`.
 
 Grundlage dieses Datums ist eine **Arbeitsannahme, kein berechneter Termin**: der vorherige Wert
 von `purge_keep_days` wurde nie bestätigt. War er der Home-Assistant-Standardwert von 10 Tagen,
