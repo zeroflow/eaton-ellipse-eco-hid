@@ -277,7 +277,42 @@ Boot-Cancel ausschließen, HID-Deskriptor der Ellipse ECO gegen die Usages 0x84:
 
 **Nicht-Ziele**: kein Router-Hang-Watchdog, keine Switch-Konfiguration; schaltbare Outlet-Gruppen
 nur dokumentieren, nicht ohne Rücksprache umsetzen. Router-Shutdown-Hook (R5) ist optional.
-**Plans**: TBD (run /gsd-plan-phase 6)
+**Plans:** 7 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 06-01-PLAN.md — Untersuchung vor der Implementierung: Deskriptor-Beleg, Untersuchungsbericht, Entscheidung E-01 (Start-/Shutdown-Delay-Verhaeltnis) (R1, R6, R8)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 06-02-PLAN.md — Manuelle Bedienung: Tasten shutdown_return und Cancel, Readback als Rohwert mit Sperre, Delay-Numbers als ESP-lokale Sollwerte (R1, R6, R7, R8)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 06-03-PLAN.md — Automatik an der LB-Flanke (host-getestet), Boot-Verhalten, R8-Warnung, FSD und ups.timer im NUT-Server (R2-R5, R7, R8, T5)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 06-04-PLAN.md — Diagnose-Entities und "USV-Ausgang an", Betriebsdoku, Testprotokoll-Geruest, Vorflug-Skript (R5, R7, R8)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 06-05-PLAN.md — Rollout: Vorflug und Ist-Aufnahme, Freigabe inkl. Router-Umgang, Flash mit Nachweis ohne Countdown (R4, T6)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
+- [ ] 06-06-PLAN.md — Geraetetests T1, T2, T4 an der Wandsteckdose mit NUT-Status-Mitschnitt, D-17-Verdikt (T1, T2, T4)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+
+- [ ] 06-07-PLAN.md — T3/T5 in echter Topologie im Wartungsfenster, T6 Rueckstellung des Low Threshold (T3, T5, T6)
+
+**Cross-cutting constraints:**
+
+- Kind-Repo und Eltern-Repo getrennt committen; `fix/hid-robustheit` nicht rebasen.
+- Geraetefreie Gates vor jedem Flash: `./tests/shutdown_return_vorflug.sh` endet mit `VORFLUG OK`.
+- Keine Router-/upsmon-Konfiguration (D-12); Geraeteeingriffe nur an ausdruecklichen Checkpoints.
 
 ## Progress
 
@@ -292,7 +327,7 @@ der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
 | 3. Upstream-Rückgabe | 0/TBD | Not started | - |
 | 4. Weg für neue USVs | 0/TBD | Not started | - |
 | 5. Dauerbetriebsnachweis | entfällt | Complete | 2026-09-16 |
-| 6. UPS-gesteuerter Power-Cycle bei Low Battery | 0/TBD | Not started | - |
+| 6. UPS-gesteuerter Power-Cycle bei Low Battery | 0/7 | Planned | - |
 
 ## Abdeckung
 
