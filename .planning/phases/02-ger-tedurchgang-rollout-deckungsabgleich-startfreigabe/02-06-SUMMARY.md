@@ -88,7 +88,7 @@ coverage:
 
 duration: ~35min
 completed: 2026-08-26
-status: blocked
+status: complete  # bis 2026-09-16: blocked (Tag 0 zurueckgestellt) — per Anwenderabnahme geschlossen, siehe Nachtrag am Ende
 ---
 
 # Phase 2 Plan 6: Tag-0-Vorbedingungen erneut geprueft, PROJECT.md/REQUIREMENTS.md nachgezogen — Tag 0 bleibt zurückgestellt Summary
@@ -181,3 +181,10 @@ Unverändert gegenüber `02-05-SUMMARY.md`: Für die Wirkungshälfte von SOAK-01
 `.planning/phases/02-ger-tedurchgang-rollout-deckungsabgleich-startfreigabe/02-06-SUMMARY.md`
 gefunden. Task-Commit-Hash `b2100e5` in der Git-Historie nachweisbar. Dauermitschnitt zum
 Zeitpunkt dieser Prüfung weiterhin `active`.
+
+## Nachtrag 2026-09-16 — Abschluss per Anwenderabnahme (Quick 260916-ov0)
+
+Aufgabe 2 dieses Plans wurde nie ausgeführt und ist gegenstandslos — `docs/dauerbetrieb-tag0.md`
+wird nicht angelegt. Die Aussagen unter „Next Phase Readiness" oben galten bis heute und bleiben
+als historischer Stand stehen. SOAK-01 ist per Anwenderabnahme geschlossen, nicht durch diesen
+Plan erbracht. Grundlage und Grenzen der Abnahme: `docs/dauerbetrieb-abnahme.md`.

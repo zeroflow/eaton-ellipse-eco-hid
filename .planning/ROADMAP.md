@@ -10,6 +10,11 @@ Wanduhrzeit, keine Arbeit. Diese Wartezeit wird nicht abgesessen: In ihr laufen 
 gerätefernen Stränge, die Rückgabe an Upstream (Phase 3) und der begehbare Weg für fremde USVs
 (Phase 4). Phase 5 wertet aus, was die Frist hergegeben hat, und legt den Nachweis ab.
 
+**Nachtrag 2026-09-16:** Tag 0 wurde nie ausgerufen, die 14-Tage-Uhr ist formal nie gestartet.
+Der Anwender hat den Dauerbetrieb nach rund 2,5 Wochen Produktivbetrieb seit dem Flash vom
+2026-08-29 per Entscheidung abgenommen. Phase 2 und Phase 5 sind damit geschlossen, Phase 3 und
+4 laufen ohne Beobachtungsfenster weiter. Grundlage und Grenzen: `docs/dauerbetrieb-abnahme.md`.
+
 ## Ausführungsreihenfolge und Parallelität
 
 ```
@@ -42,10 +47,10 @@ Phase 1  ──►  Phase 2  ──┬──────────────
 - Decimal phases (2.1, 2.2): dringende Einschübe (mit INSERTED markiert)
 
 - [x] **Phase 1: Erholungsleiter entkoppeln und beobachtbar machen** - Stufe 4 wird produktiv erreichbar, jeder Aussetzer wird in HA sichtbar, jeder Stand wird einem Commit zuordenbar (completed 2026-09-16)
-- [ ] **Phase 2: Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe** - ein Termin am produktiven Gerät: flashen, Entities verifizieren, Deckungsabgleich abschließen, Tag 0 ausrufen
+- [x] **Phase 2: Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe** - ein Termin am produktiven Gerät: flashen, Entities verifizieren, Deckungsabgleich abschließen, Tag 0 ausrufen (completed 2026-09-16) — per Anwenderabnahme, siehe docs/dauerbetrieb-abnahme.md
 - [ ] **Phase 3: Upstream-Rückgabe** - Build-Fixes und Eaton-Protokoll als zwei getrennt lesbare PRs bei `bullshit/esphome-components`
 - [ ] **Phase 4: Weg für neue USVs** - vendor-agnostische Werkzeuge und eine Methodendoku, mit der ein fremder Agent eine APC selbst analysiert
-- [ ] **Phase 5: Dauerbetriebsnachweis** - 14 Tage belegte HA-Historie, ausgewertet und im Repo abgelegt
+- [x] **Phase 5: Dauerbetriebsnachweis** - 14 Tage belegte HA-Historie, ausgewertet und im Repo abgelegt (completed 2026-09-16) — per Anwenderabnahme, siehe docs/dauerbetrieb-abnahme.md
 
 ## Phase Details
 
@@ -123,7 +128,13 @@ laufen beginnen.
 
   5. `docs/nut-variablen-abgleich.md` und `docs/offene-punkte.md` geben den Schlussstand wieder, und
      Tag 0 des Dauerbetriebs ist mit Datum und laufender Komponenten-SHA festgehalten.
-**Plans:** 5/6 plans executed
+
+**Nachtrag 2026-09-16 — per Anwenderabnahme geschlossen:** Kriterium 2 ist nur in der
+Konfigurationshälfte belegt, der Wirkungsbeleg wurde nie gemessen; der Tag 0 aus Kriterium 5
+wurde nie ausgerufen und ist gegenstandslos; Kriterien 1, 3 und 4 sind unverändert erfüllt.
+Grundlage und Grenzen: `docs/dauerbetrieb-abnahme.md`.
+
+**Plans:** 6/6 plans complete
 
 Plans:
 **Wave 1** *(drei Pläne parallel, keiner fasst das Gerät an)*
@@ -142,7 +153,7 @@ Plans:
 
 **Wave 4** *(blockiert auf Wave 3 — Einbahnstraße)*
 
-- [ ] 02-06-PLAN.md — Tag 0 der Beobachtungsfrist ausrufen und PROJECT.md/REQUIREMENTS.md nachziehen (SOAK-01, SOAK-02)
+- [x] 02-06-PLAN.md — Tag 0 der Beobachtungsfrist ausrufen und PROJECT.md/REQUIREMENTS.md nachziehen (SOAK-01, SOAK-02) — **abgeschlossen 2026-09-16:** Tag 0 gegenstandslos, Anwenderabnahme (Aufgabe 2 nie ausgeführt, siehe docs/dauerbetrieb-abnahme.md)
 
 ### Phase 3: Upstream-Rückgabe
 
@@ -223,7 +234,14 @@ Phase). Phase 3 und Phase 4 liegen im selben Zeitfenster und blockieren nichts.
 
   4. Die Auswertung benennt ausdrücklich ihre Grenze: Blieb die Frist störungsfrei, belegt sie „kein
      Ausfall aufgetreten", nicht „die Erholungsleiter greift".
-**Plans**: TBD (voraussichtlich 1–2: Zwischenprüfung während der Frist / Auswertung und Ablage)
+
+**Nachtrag 2026-09-16 — ohne formale Frist per Anwenderentscheidung geschlossen:** keine Pläne,
+kein Phasenverzeichnis; Kriterien 1 bis 3 sind nicht im Wortlaut erfüllt (keine HA-Historie
+ausgewertet, keine Recorder-Auswertung mit SHA), sondern durch die Abnahme ersetzt; Kriterium 4
+(Grenze benennen) leistet der Abschnitt „Grenzen" der Abnahmenotiz `docs/dauerbetrieb-abnahme.md`;
+SOAK-03..05 sind erledigt per Abnahme.
+
+**Plans**: TBD (voraussichtlich 1–2: Zwischenprüfung während der Frist / Auswertung und Ablage) — entfallen (Nachtrag 2026-09-16)
 
 ## Progress
 
@@ -234,10 +252,10 @@ der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Erholungsleiter entkoppeln und beobachtbar machen | 4/4 | Complete    | 2026-09-16 |
-| 2. Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe | 5/6 | In Progress|  |
+| 2. Gerätedurchgang — Rollout, Deckungsabgleich, Startfreigabe | 6/6 | Complete | 2026-09-16 |
 | 3. Upstream-Rückgabe | 0/TBD | Not started | - |
 | 4. Weg für neue USVs | 0/TBD | Not started | - |
-| 5. Dauerbetriebsnachweis | 0/TBD | Not started | - |
+| 5. Dauerbetriebsnachweis | entfällt | Complete | 2026-09-16 |
 
 ## Abdeckung
 

@@ -37,11 +37,26 @@
 
 ### Dauerbetriebsnachweis (SOAK)
 
-- [ ] **SOAK-01**: Die HA-Recorder-Aufbewahrung ist nachweislich auf mindestens 14 Tage eingestellt, bevor die Beobachtungsfrist beginnt
+- [x] **SOAK-01**: Die HA-Recorder-Aufbewahrung ist nachweislich auf mindestens 14 Tage eingestellt, bevor die Beobachtungsfrist beginnt
+  — **Abgenommen per Anwenderentscheidung 2026-09-16**, nicht durch den ursprünglich geplanten
+  HA-Recorder-Nachweis; Grundlage und Grenzen: `docs/dauerbetrieb-abnahme.md`. Konfigurationsbeleg
+  `purge_keep_days=31` erbracht, Wirkungsbeleg nie gemessen.
 - [x] **SOAK-02**: Der Robustheits-Stand läuft auf dem produktiven Gerät, und alle Diagnose-Entities liefern Werte, bevor die Frist zu zählen beginnt
-- [ ] **SOAK-03**: 14 Tage Dauerbetrieb ohne manuellen Neustart und ohne Umstecken sind über die HA-Historie belegt
-- [ ] **SOAK-04**: Jeder in dieser Zeit aufgetretene Aussetzer ist in der HA-Historie auffindbar, mit Grund, betroffener Stufe und Dauer — und endete ohne manuelles Zutun
-- [ ] **SOAK-05**: Der Nachweis ist als Auswertung im Repo abgelegt, nicht nur als HA-Screenshot
+- [x] **SOAK-03**: 14 Tage Dauerbetrieb ohne manuellen Neustart und ohne Umstecken sind über die HA-Historie belegt
+  — **Abgenommen per Anwenderentscheidung 2026-09-16**, nicht durch den ursprünglich geplanten
+  HA-Recorder-Nachweis; Grundlage und Grenzen: `docs/dauerbetrieb-abnahme.md`. Betriebsbeobachtung
+  von rund 18 Tagen seit dem Flash vom 2026-08-29 (`0e26297af7ab`), ohne manuellen Neustart und
+  ohne Umstecken laut Anwender, nicht über die HA-Historie ausgewertet.
+- [x] **SOAK-04**: Jeder in dieser Zeit aufgetretene Aussetzer ist in der HA-Historie auffindbar, mit Grund, betroffener Stufe und Dauer — und endete ohne manuelles Zutun
+  — **Abgenommen per Anwenderentscheidung 2026-09-16**, nicht durch den ursprünglich geplanten
+  HA-Recorder-Nachweis; Grundlage und Grenzen: `docs/dauerbetrieb-abnahme.md`. Der einzige
+  aktenkundige Aussetzer im Zeitraum (2026-09-02, Stufe 3, 3 min 39 s, ohne Neustart) endete ohne
+  Zutun. Grund und Dauer stammen aus dem Dauermitschnitt, nicht aus HA (DIAG-02-Marke blieb
+  „none"). Weitere Aussetzer wurden nicht systematisch gesucht.
+- [x] **SOAK-05**: Der Nachweis ist als Auswertung im Repo abgelegt, nicht nur als HA-Screenshot
+  — **Abgenommen per Anwenderentscheidung 2026-09-16**, nicht durch den ursprünglich geplanten
+  HA-Recorder-Nachweis; Grundlage und Grenzen: `docs/dauerbetrieb-abnahme.md`. Im Repo liegen die
+  Abnahmenotiz und die Ausfallakte, keine Auswertung über den ganzen Zeitraum.
 
 ### Provenienz (PROV)
 
@@ -88,6 +103,9 @@ Zurückgestellt, nicht Teil dieses Meilensteins.
 ### Upstream
 
 - **PR-07**: Die Erholungsleiter als eigener PR bei Upstream — Vorbedingung ist ein erfolgreicher 14-Tage-Nachweis (SOAK-03)
+  **Nachtrag 2026-09-16:** Vorbedingung SOAK-03 gilt per Anwenderabnahme als erfüllt; ein
+  14-Tage-Nachweis aus der HA-Historie liegt nicht vor — ein PR stützt sich auf
+  Betriebsbeobachtung und Ausfallakten, siehe `docs/dauerbetrieb-abnahme.md`.
 
 ### Beobachtbarkeit
 
@@ -138,7 +156,7 @@ zugeordnet; Phasendetails in `.planning/ROADMAP.md`.
 | PROV-01 | Phase 1 | Offen |
 | PROV-02 | Phase 1 | Offen |
 | PROV-03 | Phase 1 | Offen |
-| SOAK-01 | Phase 2 | Offen — Konfigurationsbeleg erbracht (`purge_keep_days=31`), Wirkungsbeleg ausstehend, siehe `docs/soak-01-recorder-nachweis.md` |
+| SOAK-01 | Phase 2 | **Erledigt per Anwenderabnahme 2026-09-16** (Wirkungsbeleg nie gemessen, `docs/dauerbetrieb-abnahme.md`) — Stand bis dahin: Offen — Konfigurationsbeleg erbracht (`purge_keep_days=31`), Wirkungsbeleg ausstehend, siehe `docs/soak-01-recorder-nachweis.md` |
 | SOAK-02 | Phase 2 | Erledigt |
 | HID-01 | Phase 2 | Erledigt |
 | HID-02 | Phase 2 | Erledigt |
@@ -160,9 +178,9 @@ zugeordnet; Phasendetails in `.planning/ROADMAP.md`.
 | DOC-04 | Phase 4 | Offen |
 | DOC-05 | Phase 4 | Offen |
 | DOC-06 | Phase 4 | Offen |
-| SOAK-03 | Phase 5 | Offen |
-| SOAK-04 | Phase 5 | Offen |
-| SOAK-05 | Phase 5 | Offen |
+| SOAK-03 | Phase 5 | Erledigt per Anwenderabnahme 2026-09-16 — kein HA-Recorder-Nachweis, siehe `docs/dauerbetrieb-abnahme.md` |
+| SOAK-04 | Phase 5 | Erledigt per Anwenderabnahme 2026-09-16 — kein HA-Recorder-Nachweis, siehe `docs/dauerbetrieb-abnahme.md` |
+| SOAK-05 | Phase 5 | Erledigt per Anwenderabnahme 2026-09-16 — kein HA-Recorder-Nachweis, siehe `docs/dauerbetrieb-abnahme.md` |
 
 **Abdeckung:**
 
@@ -182,3 +200,4 @@ zugeordnet; Phasendetails in `.planning/ROADMAP.md`.
 
 ---
 *Anforderungen definiert: 2026-08-23*
+*Nachgetragen: 2026-09-16 — SOAK-01, SOAK-03..05 per Anwenderabnahme*

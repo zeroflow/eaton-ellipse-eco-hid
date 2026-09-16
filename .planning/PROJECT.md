@@ -43,7 +43,10 @@ ein Hänger bis zum Neustart oder Umstecken nicht.
 - [ ] Der Robustheits-Stand (`fix/hid-robustheit`: Erholungsstufen 0, 1, 2, 4) läuft im Dauerbetrieb auf dem produktiven Gerät
 - [ ] Ein Aussetzer endet ohne mein Zutun: die Erholungsleiter fängt ihn, notfalls über `safe_reboot()`
 - [ ] Die HA-Recorder-Aufbewahrung reicht über die Beobachtungsfrist hinaus, bevor sie zu zählen beginnt (Standard sind 10 Tage, gebraucht werden 14)
-- [ ] 14 Tage Dauerbetrieb ohne manuellen Neustart und ohne Umstecken, mit belegter Historie in HA
+- [x] 14 Tage Dauerbetrieb ohne manuellen Neustart und ohne Umstecken, mit belegter Historie in HA
+  — **Nachtrag 2026-09-16:** per Anwenderentscheidung als durchgeführt abgenommen, nicht durch
+  eine belegte HA-Historie. Grundlage und Grenzen: `docs/dauerbetrieb-abnahme.md` (nicht
+  `docs/dauerbetrieb-tag0.md` — dieses Dokument wurde nie angelegt, Tag 0 wurde nie ausgerufen).
 
 **Deckungsabgleich abschließen**
 
@@ -76,6 +79,9 @@ ein Hänger bis zum Neustart oder Umstecken nicht.
   **Syslog und NVS-Ablage bleiben ausgeschlossen** — beide würden das Gerät selbst betreffen.
   Details: `.planning/phases/02-ger-tedurchgang-rollout-deckungsabgleich-startfreigabe/02-CONTEXT.md`
   D-14, `docs/dauerbetrieb-tag0.md`.
+  **Nachtrag 2026-09-16:** `docs/dauerbetrieb-tag0.md` wurde nie angelegt — Tag 0 wurde nie
+  ausgerufen. Die Abnahme des Dauerbetriebs per Anwenderentscheidung samt Grundlage und Grenzen
+  steht stattdessen in `docs/dauerbetrieb-abnahme.md`.
 - **Task 1: Deskriptor vom ESP32 aus per `GET_DESCRIPTOR(0x22)` abrufen** — drei Anläufe, zwei Geräteabstürze, der zweite unaufgeklärt. Die Erhebung am Linux-Rechner über debugfs ist der belegte Weg und genügt.
 - **Endnutzer-Tutorial für neue USVs** — Zielleser der Methodendoku ist ein Agent mit Werkzeugzugriff, kein Mensch ohne Vorwissen. Kein Klick-Rezept.
 - **Künstlich provozierter Ausfall vor der Beobachtungsfrist** — kein absichtlicher Eingriff am produktiven Gerät. Ausdrücklich in Kauf genommene Folge: bleibt die Frist störungsfrei, belegt sie „kein Ausfall aufgetreten", nicht „die Erholungsleiter greift".
