@@ -1,0 +1,199 @@
+# shutdown.return: Geraetetest-Protokoll (T1-T6)
+
+Testprotokoll-Geruest fuer den Geraetetermin aus Plan 06-05/06-06/06-07. Erwartungswerte folgen
+`06-BRIEF.md` in der Fassung von D-16/D-17/D-18 (`06-CONTEXT.md`) mit den konkreten Werten der
+E-01-Variante `pause` (`06-UNTERSUCHUNGSBERICHT.md` § Entscheidung E-01). Kein Test dieses
+Dokuments ist bereits durchgefuehrt -- alle Beobachtungsfelder sind bewusst leer, alle Verdikte
+`offen`.
+
+## Ausgangslage
+
+Datum: offen
+Firmware-SHA: offen
+Produktivwert Low Threshold: offen
+Router-Umgang Wandtests: offen
+E-01-Variante: pause (0x0A = Shutdown Delay + Start Delay, danach 0x09 = Shutdown Delay; Vorgaben
+Shutdown Delay 60 s, Start Delay 30 s -- also 0x0A = 90 s, 0x09 = 60 s bei unveraenderten
+Sollwerten)
+
+## T1
+
+### Vorbedingungen
+- Lasten (Switch, Router) an der Wandsteckdose, **nicht** am USV-Ausgang (D-16) -- ESP bleibt per
+  PoE an und loggt durchgehend.
+- Netz vorhanden, USV im Normalbetrieb, kein laufender Countdown (`UPS Delay Shutdown` = -1).
+- `Shutdown Delay` = 60 s, `Start Delay` = 30 s (Vorgaben, D-01).
+
+### Ablauf
+1. Button `USV Power-Cycle starten` in HA druecken (manueller Ausloeser, nicht der `Restart`-Knopf,
+   F-01).
+2. `UPS Delay Shutdown`, `UPS Delay Start`, `USV-Ausgang an`, `Shutdown-Return Ergebnis` und
+   `ups.status` (NUT-Client, z. B. `upsc`) im 10-s-Takt beobachten, bis der Ausgang wieder an ist.
+
+### Erwartung
+- `Shutdown-Return Ausloeser` wechselt sofort auf `manuell`, `Shutdown-Return Ergebnis` zeigt
+  `ok (manuell): 0x0A=90 s, 0x09=60 s gesendet; Readback 0x09=60, 0x0A=90; ...`.
+- `UPS Delay Shutdown` zaehlt im 10-s-Poll von 60 herunter; Ausgang geht nach ca. 60 s aus,
+  `USV-Ausgang an` wechselt auf OFF.
+- Der Ausgang kommt nach insgesamt ca. 90 s seit dem Ausloesen wieder an (0x0A=90 s) --
+  **offen, dies ist die Kernfrage von T1:** ob die USV `DelayBeforeStartup` ab dem
+  Schreibbefehl oder erst ab der tatsaechlichen Abschaltung zaehlt (Zeitgeber-Semantik,
+  `06-UNTERSUCHUNGSBERICHT.md` § Risiken), entscheidet, ob das "insgesamt ca. 90 s" oder
+  "60 s + 30 s = 90 s nach dem Abschalten (also 150 s seit dem Ausloesen)" bedeutet.
+- `ups.status` traegt `FSD` waehrend des gesamten Countdowns (solange 0x09 != -1, D-10).
+- `USV-Ausgang an` wechselt beim Wiedereinschalten zurueck auf ON (belegt A2: Output Voltage als
+  Quelle fuer D-14).
+
+### Beobachtung
+
+
+Verdikt: offen
+
+## T2
+
+### Vorbedingungen
+- Wie T1: Lasten an der Wandsteckdose, Netz vorhanden, kein laufender Countdown.
+
+### Ablauf
+1. Button `USV Power-Cycle starten` druecken.
+2. Deutlich vor Ablauf von 60 s (z. B. nach 15-20 s) Button `USV Power-Cycle abbrechen` druecken.
+3. `UPS Delay Shutdown`/`UPS Delay Start`, `USV-Ausgang an` und `Shutdown-Return Ergebnis`
+   beobachten.
+
+### Erwartung
+- `Shutdown-Return Ausloeser` wechselt auf `abbruch`, `Shutdown-Return Ergebnis` zeigt
+  `ok (abbruch): -1 gesendet; Readback 0x09=-1, 0x0A=-1`.
+- `UPS Delay Shutdown`/`UPS Delay Start` springen beide sofort auf -1, der Countdown wird nicht zu
+  Ende gefuehrt.
+- Der Ausgang bleibt durchgehend an, `USV-Ausgang an` bleibt ON.
+- `ups.status` verliert `FSD` unmittelbar nach dem Abbruch.
+
+### Beobachtung
+
+
+Verdikt: offen
+
+## T4
+
+### Vorbedingungen
+- Wie T1: Lasten an der Wandsteckdose, Netz vorhanden, kein laufender Countdown.
+
+### Ablauf
+1. Button `USV Power-Cycle starten` druecken.
+2. Nach ca. 10-15 s (Countdown laeuft, `UPS Delay Shutdown` < 60) das ESP per Neustart-Knopf
+   (`Restart`, F-01) oder OTA-Reflash neu starten.
+3. Nach dem Boot `UPS Delay Shutdown`, `Shutdown-Return Ausloeser` und den weiteren Verlauf des
+   Countdowns beobachten.
+
+### Erwartung
+- `UPS Delay Shutdown` zeigt nach dem Boot den Rohwert-Readback des Countdowns fort -- nicht -1,
+  nicht neu bei 60 gestartet (D-05: die USV ist die Quelle der Wahrheit, kein NVS-Merker im ESP).
+- Kein zweiter Schreibzugriff: `Shutdown-Return Ausloeser` bleibt nach dem Boot auf dem Stand vor
+  dem Neustart (RAM-Zustand geloescht, siehe `docs/shutdown-return.md` § Grenzen der
+  Beobachtbarkeit) -- die Automatik loest wegen des laufenden Countdowns (0x09 != -1) nicht erneut
+  aus, selbst wenn `auto_trigger`/`trigger_on_boot` aktiv sind.
+- Der Countdown laeuft unbeeinflusst vom ESP-Neustart bis zum Ende durch, der Ausgang geht wie in
+  T1 aus und wieder an.
+
+### Beobachtung
+
+
+Verdikt: offen
+
+## D-17-Verdikt
+
+D-17 (`06-CONTEXT.md`): T1 muss zuerst gefahren werden und entscheidet, ob die Ellipse ECO
+`DelayBeforeStartup` ueberhaupt ausfuehrt -- **bevor** T3 in echter Topologie laeuft, sonst bleibt
+die Produktivstrecke (Router) nach einem fehlgeschlagenen T3 dauerhaft aus. Faellt T1 negativ aus
+(Ausgang kommt nicht von selbst zurueck), ist die Wiederherstellung notfalls per Taster direkt an
+der USV moeglich (F-06, bereits am Geraet vorab-getestet).
+
+D-17-Verdikt: offen
+
+## T3
+
+### Vorbedingungen
+- **Nur nach positivem D-17-Verdikt** (T1 belegt, dass die USV zuverlaessig wieder einschaltet).
+- Echte Topologie: Switch, ESP und Router am USV-Ausgang, angekuendigtes Wartungsfenster (D-16).
+- Battery Charge Low Threshold temporaer auf 90 % gesetzt (D-18), damit LB ohne tatsaechlich
+  entladene Batterie erreichbar ist. Produktivwert vorher ablesen und unter T6 festhalten.
+- `auto_trigger: true` (Automatik aktiv, wie in `eaton-ellipse-eco.yaml` konfiguriert).
+
+### Ablauf
+1. Netzstecker der USV ziehen (echter Netzausfall). Battery-Betrieb beginnt, Low Battery wird bei
+   90 % Ladung praktisch sofort erreicht.
+2. `Shutdown-Return Ausloeser` (erwartet `auto`), `ups.status` (Router-seitig, sofern noch als
+   NUT-Client konfiguriert -- Stand 2026-09-16 laut D-20 nicht der Fall, siehe
+   `docs/shutdown-return.md` § Router ueber NUT) und den Router selbst beobachten.
+3. Netz **vor** Ablauf des Shutdown Delay (60 s) wieder einstecken.
+4. Weiterbeobachten, bis der Ausgang wieder an ist.
+
+### Erwartung
+- Der LB-Trigger wird automatisch ausgeloest und geloggt (`Shutdown-Return Ausloeser` = `auto`,
+  `Shutdown-Return Ergebnis` mit RunTimeToEmpty zum Ausloese-Zeitpunkt).
+- Der Router faehrt herunter (heutiger Stand D-20: nicht mehr ueber FSD/NUT, sondern weil er mit
+  am USV-Ausgang haengt und stromlos wird, sobald der Countdown ablaeuft).
+- Obwohl das Netz vor Ablauf des Delays zurueckkehrt, geht der Ausgang **trotzdem** fuer die
+  restliche Countdown-Dauer aus (der Countdown laeuft unabhaengig vom Netzstatus in der USV) und
+  kommt danach gemaess der in T1 geklaerten Zeitgeber-Semantik zurueck.
+
+### Beobachtung
+
+
+Verdikt: offen
+
+## T5
+
+### Vorbedingungen
+- Direkt im Anschluss an T3, Netz wieder vorhanden, Ausgang wieder an, Low Battery-Flag der USV
+  ggf. noch gesetzt (haengt von der tatsaechlichen Nachladung ab).
+
+### Ablauf
+1. Nach der Rueckkehr in T3 mehrere Lesezyklen (mindestens 3-5 Polls, 30-50 s) abwarten.
+2. `Shutdown-Return Ausloeser`/`Shutdown-Return Ergebnis` beobachten: bleibt der Ausloeser auf dem
+   Stand aus T3 oder wechselt er erneut?
+
+### Erwartung
+- Kein erneuter Trigger, solange keine neue steigende Flanke (auf Batterie UND LB) auftritt --
+  auch wenn das LB-Flag der USV nach der Rueckkehr im Netzbetrieb noch ansteht (H7/D-08, siehe
+  `docs/shutdown-return.md` § Regeln der Automatik). `Shutdown-Return Ausloeser` bleibt auf `auto`
+  aus T3 stehen, es entsteht keine Neustart-/Trigger-Schleife.
+
+### Beobachtung
+
+
+Verdikt: offen
+
+## T6
+
+### Vorbedingungen
+- T3/T5 abgeschlossen, Produktivwert des Low Threshold aus § Ausgangslage bekannt.
+
+### Ablauf
+1. Battery Charge Low Threshold in HA (Number `Battery Charge Low Threshold`) zurueck auf den
+   unter § Ausgangslage notierten Produktivwert setzen.
+2. `Battery Charge Low` (Readback-Sensor) pruefen: zeigt der geschriebene Wert den erwarteten
+   Produktivwert?
+
+### Erwartung
+- Der Produktivwert ist wiederhergestellt, kein testbedingter Zustand (90 % Low Threshold) bleibt
+  ueber den Testtermin hinaus aktiv.
+
+### Beobachtung
+
+
+Verdikt: offen
+
+## Entities erst nach dem ersten Vorgang belegt
+
+Folgende Entities sind im Entity-Inventar **direkt nach dem Flash** (vor T1) ohne Wert -- das ist
+erwartetes Verhalten, kein Befund:
+
+- `sensor/Shutdown-Return Restlaufzeit beim Ausloesen` (kein Wert vor dem ersten
+  `shutdown_return`-Aufruf, `NAN` wird nicht veroeffentlicht)
+- `sensor/Letzter Shutdown-Return` (Template-Zeitstempel, leer solange
+  `millis_since_shutdown_return()` `UINT32_MAX` liefert)
+
+---
+*Phase: 06-ups-gesteuerter-power-cycle-bei-low-battery-shutdown-return*
+*Testprotokoll angelegt: 2026-09-16, Geraetetermin: offen*
