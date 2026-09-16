@@ -79,6 +79,8 @@ Progress: [██████░░░░] 60%
   rechtfertigen keinen dritten Upstream-Strang. Befunde, Belege und der YAML-seitige Weg ohne
   Upstream-Beruehrung sind erhalten in .planning/notes/2026-09-05-ha-entity-klassen-befunde.md
   und als ENT-01 unter den v2-Anforderungen.
+- Phase 6 added: UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return) (2026-09-16) —
+  Originalauftrag mit R1–R8 und T1–T6 in phases/06-.../06-BRIEF.md
 
 ### Decisions
 

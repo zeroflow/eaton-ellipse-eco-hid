@@ -51,6 +51,7 @@ Phase 1  ──►  Phase 2  ──┬──────────────
 - [ ] **Phase 3: Upstream-Rückgabe** - Build-Fixes und Eaton-Protokoll als zwei getrennt lesbare PRs bei `bullshit/esphome-components`
 - [ ] **Phase 4: Weg für neue USVs** - vendor-agnostische Werkzeuge und eine Methodendoku, mit der ein fremder Agent eine APC selbst analysiert
 - [x] **Phase 5: Dauerbetriebsnachweis** - 14 Tage belegte HA-Historie, ausgewertet und im Repo abgelegt (completed 2026-09-16) — per Anwenderabnahme, siehe docs/dauerbetrieb-abnahme.md
+- [ ] **Phase 6: UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)** - bei LB im Batteriebetrieb setzt das ESP einen USV-internen Shutdown-Return-Countdown ab, der auch bei Netzrückkehr den Ausgang einmal aus- und wieder einschaltet
 
 ## Phase Details
 
@@ -243,6 +244,41 @@ SOAK-03..05 sind erledigt per Abnahme.
 
 **Plans**: TBD (voraussichtlich 1–2: Zwischenprüfung während der Frist / Auswertung und Ablage) — entfallen (Nachtrag 2026-09-16)
 
+### Phase 6: UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)
+
+**Goal**: Bei Netzausfall mit Low Battery schaltet die USV ihren Ausgang selbst ab und bei
+vorhandenem Netz wieder ein — auch wenn das Netz zwischen LB und Batterieende zurückkehrt. Das ESP
+setzt den Countdown nur ab (es stirbt am USV-Ausgang mit); der Countdown läuft vollständig in der
+USV. Heute fährt der Router in diesem Fall herunter und bleibt aus.
+**Depends on**: Phase 1 (Komponentenstand mit Diagnose-Entities); berührt das produktive Gerät
+(Tests T1–T6 am Gerät, Änderungen per OTA).
+**Requirements**: TBD — Entwurf R1–R8 und T1–T6 im Phasenauftrag
+`.planning/phases/06-ups-gesteuerter-power-cycle-bei-low-battery-shutdown-return/06-BRIEF.md`
+**Reihenfolge innerhalb der Phase**: Untersuchung (Ist-Verhalten des Restart-Buttons, Delay-Pfad,
+Boot-Cancel ausschließen, HID-Deskriptor der Ellipse ECO gegen die Usages 0x84:0x55/56/57,
+0x85:0xD0/44/45/42/29/68 und Outlet-Collections, NUT `mge-hid.c`) **vor** jeder Implementierung.
+**Success Criteria** (what must be TRUE):
+
+  1. Ein kurzer Untersuchungsbericht im Phasenverzeichnis benennt Ist-Verhalten, Lücken und den
+     gewählten Implementierungsweg; Report-IDs, Einheiten und Skalierung der Delay-Reports sind aus
+     dem Deskriptor belegt, nicht hartcodiert.
+
+  2. `shutdown_return` schreibt DelayBeforeStartup vor DelayBeforeShutdown; ein Cancel-Button
+     schreibt -1 auf beide (T1, T2).
+
+  3. Der automatische Trigger feuert genau einmal an der steigenden Flanke von
+     (on_battery AND low_battery) — nicht bei LB allein, nicht erneut solange die Bedingung anhält,
+     und ein ESP-Reboot im Countdown bricht weder ab noch triggert er neu (T3, T4, T5).
+
+  4. Trigger-Zeitpunkt, gesendete Werte, Readback der Delay-Reports und RunTimeToEmpty werden
+     geloggt; Default Shutdown Delay ist 60 s, Shutdown Delay ≥ RunTimeToEmpty erzeugt eine Warnung.
+
+  5. Der Low Threshold steht nach den Tests wieder auf dem Produktivwert (T6).
+
+**Nicht-Ziele**: kein Router-Hang-Watchdog, keine Switch-Konfiguration; schaltbare Outlet-Gruppen
+nur dokumentieren, nicht ohne Rücksprache umsetzen. Router-Shutdown-Hook (R5) ist optional.
+**Plans**: TBD (run /gsd-plan-phase 6)
+
 ## Progress
 
 **Execution Order:**
@@ -256,6 +292,7 @@ der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
 | 3. Upstream-Rückgabe | 0/TBD | Not started | - |
 | 4. Weg für neue USVs | 0/TBD | Not started | - |
 | 5. Dauerbetriebsnachweis | entfällt | Complete | 2026-09-16 |
+| 6. UPS-gesteuerter Power-Cycle bei Low Battery | 0/TBD | Not started | - |
 
 ## Abdeckung
 
