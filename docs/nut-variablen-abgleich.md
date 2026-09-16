@@ -31,6 +31,17 @@ Erhebung: `LIST VAR eaton` gegen `192.168.4.187:3493`, Firmware `build_time_str
 `output.voltage` · `ups.delay.shutdown` · `ups.delay.start` · `ups.firmware` · `ups.mfr` ·
 `ups.model` · `ups.productid` · `ups.serial` · `ups.status` · `ups.vendorid`
 
+> **Nachtrag Phase 6 (2026-09-16, Plan 06-03, P-11/D-10):** `ups.delay.shutdown`/
+> `ups.delay.start` tragen seither eine andere Semantik als hier erhoben (2026-08-21)
+> beschrieben. Statt eines von der USV zurückgelesenen (und damals per NUT-Vorgabe
+> ersetzten) Werts sind es jetzt die ESP-lokalen Sollwerte, die `shutdown_return`
+> schreiben würde (`ups.delay.shutdown "60"` mit dem D-01-Default) — deckt sich mit der
+> NUT-Treibersemantik in `mge-hid.c` (`HU_FLAG_ABSENT`). Der tatsächliche Countdown-
+> Readback steht jetzt unter `ups.timer.shutdown`/`ups.timer.start` (`"-1"` = kein
+> Countdown), siehe die beiden Nachträge weiter unten. Zusätzlich trägt `ups.status` das
+> Präfix `FSD`, solange der Countdown läuft (D-10) — in dieser Rohausgabe vom 2026-08-21
+> noch nicht der Fall, weil `shutdown.return` damals gar nicht existierte.
+
 ## Abgedeckt, Wert weicht ab
 
 > **Korrektur (D-08, Plan 02-05):** Der Eintrag zur Battery-Ladeschwelle stand bis 2026-08-26 oben
@@ -99,6 +110,14 @@ aus Byte 3 desselben Reports `0x0D`.
 | `driver.name` | Beschreibt den NUT-Treiber, nicht die USV. `usbhid-ups` hier zu melden wäre falsch, und ein eigener Name hilft keinem Client |
 | `ups.timer.shutdown` | `ups_hid` hält das Feld, füllt es aber nicht aus einem Report: `protocol_eaton.cpp` leitet es als `-delay_shutdown` ab, liefert also −20 statt der NUT-Konvention −1 für „kein Countdown aktiv". Ein abgeleiteter Wert, der der Referenz widerspricht, ist schlechter als keiner |
 | `ups.timer.start` | dito, −30 statt −1 |
+
+> **Nachtrag Phase 6 (2026-09-16, Plan 06-03, D-03/P-11):** Der Ausschluss oben beschreibt
+> den Stand vor Phase 6. `protocol_eaton.cpp` liefert seit Plan 06-02 den echten
+> Rohwert-Readback von Report `0x09`/`0x0A` statt der abgeleiteten `-delay_shutdown`-Attrappe
+> (`-1` = kein Countdown, sonst Restsekunden — dieselbe NUT-Konvention, die hier als Referenz
+> galt). `ups.timer.shutdown`/`ups.timer.start` sind seit Plan 06-03 exportiert, Beispiel
+> `ups.timer.shutdown "-1"` (kein Countdown) bzw. `"45"` (45 s verbleibend, siehe D-03 in
+> `06-CONTEXT.md`).
 
 ---
 
@@ -271,6 +290,12 @@ Ableitung bei den hier konfigurierten Verzögerungen -20 bzw. -30 statt der
 NUT-Konvention -1 für „kein Countdown aktiv" (siehe oben). Dasselbe gilt für
 `read_timer_data()`, das vollständig auskommentiert ist.
 
+> **Nachtrag Phase 6 (2026-09-16, Plan 06-03, D-03):** `ups.timer.shutdown`/`ups.timer.start`
+> zählen seither nicht mehr zu den 33 `ausgelassen`-Zeilen oben — die Deckungstabelle
+> (`tests/fixtures/hid-coverage-eaton-ellipse-eco.tsv`) führt sie als `exportiert`. Grund
+> war der falsche abgeleitete Wert (−20/−30 statt −1), nicht die Usage selbst; mit dem
+> echten Rohwert-Readback aus Plan 06-02 ist der Ausschlussgrund entfallen.
+
 Nicht in der Tabelle, aber beim Lesen der Quellen aufgefallen: `binary_sensor` `on_battery`
 kann nie `true` werden. Der Zweig in `update_sensors()` greift nur bei gültiger
 Eingangsspannung und setzt dort `false`; fehlt die Spannung, greift kein Zweig und der
@@ -310,3 +335,9 @@ VAR eaton ups.delay.shutdown "20"
 VAR eaton ups.delay.start "30"
 END LIST VAR eaton
 ```
+
+> **Nachtrag Phase 6 (2026-09-16, Plan 06-03):** diese Rohausgabe ist die datierte Aufnahme
+> vom 2026-08-21, unverändert stehen gelassen. Seit Plan 06-02/06-03 wären `ups.delay.shutdown`/
+> `ups.delay.start` die ESP-lokalen Sollwerte (`"60"`/`"30"` mit den D-01-Defaults, nicht mehr
+> der damalige USV-Readback), und zusätzlich erschienen `ups.timer.shutdown "-1"` sowie
+> `ups.timer.start "-1"` (kein Countdown) in derselben Liste.
