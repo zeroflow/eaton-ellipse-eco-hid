@@ -77,7 +77,10 @@ Aufgabe-3-Kriterium.
 - NUT: `ups.delay.shutdown 60`, `ups.delay.start 90` (E-01 "pause": 60 + 30), `ups.timer.shutdown
   -1`, `ups.timer.start -1`, `ups.status OL CHRG` (kein FSD)
 
-**ABWEICHUNG (nicht auto-behoben, siehe SUMMARY):** Die HA-Number-Entities `Shutdown Delay` und
+**ABWEICHUNG -- STATUS: BEHOBEN (siehe "Nach dem Korrektur-Flash" unten).** Urspruenglicher
+Befund unveraendert stehen gelassen:
+
+Die HA-Number-Entities `Shutdown Delay` und
 `Start Delay` zeigen `0 s` statt der erwarteten 60/30 s (Rohdaten aus dem `/events`-Strom:
 `{"id":"number/Shutdown Delay",...,"value":"0","state":"0 s"}`,
 `{"id":"number/Start Delay",...,"value":"0","state":"0 s"}`). Das steht im Widerspruch zum
@@ -94,6 +97,72 @@ fuer R4 (der tatsaechlich fuer `shutdown_return()`/NUT verwendete Sollwert ist k
 aber die HA-Anzeige ist irrefuehrend fuer einen Bediener und muss vor T1 (Plan 06-06) geklaert
 sein -- kein zweiter Flashversuch und keine Number-Bedienung in diesem Plan (Auflage dieses
 Plans).
+
+### Nach dem Korrektur-Flash (Number-Registrierung)
+
+**Root Cause (Nachtrag, angehaengt an Plan 06-05, Anwenderfreigabe 2026-09-16):**
+`esphome-components/components/ups_hid/number.py`s `to_code()` rief nie
+`cg.register_component(var, config)`, obwohl `UpsControlNumber` von `Component` erbt
+(`control_number.h:24`). ESPHome hat `setup()`/`dump_config()` deshalb nie fuer die drei
+`UpsControlNumber`-Instanzen aufgerufen -- kein NVS-Restore (`pref_.load()`), kein
+`publish_state()`, der interne atomare Sollwert blieb beim Konstruktions-Default (60/30) stehen,
+waehrend die HA-Number-Entities den nie gesetzten Ausgangszustand 0 s zeigten. Alle anderen
+ups_hid-Plattformen (`sensor.py:314`, `button.py:71`, `binary_sensor.py:116`, `text_sensor.py:65`)
+registrieren bereits ordnungsgemaess.
+
+**Fix-Commits:**
+- Kind-Repo `esphome-components/` (Zweig `fix/hid-robustheit`), Commit `60d504e`:
+  `fix(06-05): delay-numbers als komponente registrieren` -- `number.py` ruft jetzt
+  `await cg.register_component(var, config)` und erweitert `CONFIG_SCHEMA` um
+  `cv.COMPONENT_SCHEMA` (wie `button.py`).
+- Eltern-Repo, Commit `42e476a`: `test(06-05): registrierung der delay-numbers pruefen` --
+  neue Pruefung (z) in `tests/shutdown_return_test.sh`, Sensitivitaet gegen eine Vorfix-Kopie
+  in der Scratchpad-Umgebung belegt (schlaegt ohne die beiden Zeilen fehl, besteht mit ihnen).
+- Generierter Beleg: `.esphome/build/eaton-ellipse-eco/src/main.cpp` enthaelt nach dem Compile
+  drei `App.register_component_(ups_hid_upscontrolnumber_id[...], 25);`-Aufrufe (vorher keinen).
+
+**Vorflug:** `./tests/shutdown_return_vorflug.sh` -- `VORFLUG OK` (alle Schritte gruen, inkl.
+`./build.sh compile eaton-ellipse-eco.yaml` und sauberem Kind-Repo-Checkout).
+
+**Vorbedingung vor dem Flash (2026-09-16, unmittelbar vor dem Upload):** `python3
+tools/nut-vars.py` meldete `ups.status OL CHRG` (kein `OB`, kein `LB`) und `ups.timer.shutdown
+-1` -- Vorbedingung erfuellt, Flash freigegeben.
+
+**Flash:** `./upload.sh eaton-ellipse-eco.yaml` -- `upload_rc=0`. Bauzeit `2026-09-16 20:40:06
++0000`, Komponenten-SHA `60d504ec82fc`. Boot-Banner bestaetigt "Boot seems successful".
+
+**Sicherheitsnetz (24 Lesungen, 5 s Abstand, 20:42:51Z-20:46:22Z):** 23 von 24 Lesungen zeigen
+durchgehend `ups.timer.shutdown -1`, `ups.timer.start -1`, `ups.status OL CHRG` (kein `FSD`).
+Lesung 4 (20:43:06Z) lieferte kein Ergebnis -- eine einmalige Verbindungsluecke von rund 69 s bis
+zur naechsten erfolgreichen Lesung (20:44:15Z), kein Wert `>= 0` wurde dabei beobachtet oder
+uebersehen (die Luecke ist eine fehlende Messung, kein gemeldeter Countdown). Die Notfall-Taste
+"USV Power-Cycle abbrechen" war zu keinem Zeitpunkt noetig. R4 bleibt damit erneut belegt.
+
+**Dauermitschnitt:** `tools/ausfall-dauerlauf.sh status` meldet nach dem Flash weiterhin
+`Aktivzustand: active` (3776.1 MiB, 91429165 Zeilen).
+
+**Entity-Inventar** (`tools/entity-inventar.sh --sekunden 60`, ~20:47:37Z-20:48:37Z):
+`inventar_rc=1`, `ok=55 SKIP=1 FAIL=2`. Die beiden FAIL-Zeilen sind ausschliesslich
+`sensor/Letzter Shutdown-Return` und `sensor:shutdown_return_runtime` -- dieselben beiden in §
+"Entities erst nach dem ersten Vorgang belegt" vorab benannten Ausnahmen. `inventar_rc=1` gilt
+damit nach Aufgabe-3-Kriterium.
+
+**Beweis der Korrektur (aus dem Entity-Inventar):**
+- `number:shutdown = 60 s` (vorher: `0 s`)
+- `number:start = 30 s` (vorher: `0 s`)
+- `sensor:ups_delay_shutdown = -1 s`, `sensor:ups_delay_start = -1 s`
+- `binary_sensor:shutdown_return_warning = OFF`, `binary_sensor:output_on = ON`
+- `text_sensor:shutdown_return_source = keiner`
+- `text_sensor/Komponenten-SHA = 60d504ec82fc`
+
+**NUT** (`python3 tools/nut-vars.py`, unmittelbar nach dem Entity-Inventar): `ups.delay.shutdown
+60`, `ups.delay.start 90` (E-01 "pause": 60 + 30), `ups.timer.shutdown -1`, `ups.timer.start -1`,
+`ups.status OL CHRG` (kein `FSD`).
+
+**Ergebnis:** Die HA-Number-Entities `Shutdown Delay`/`Start Delay` zeigen jetzt den korrekten
+Sollwert (60/30 s), deckungsgleich mit dem intern verwendeten und bereits vorher korrekten
+Sollwert (60/90 in `ups.delay.*`). Die ABWEICHUNG ist behoben; kein zweiter Flashversuch war
+noetig (`upload_rc=0` im ersten und einzigen Anlauf dieses Nachtrags).
 
 ## T1
 

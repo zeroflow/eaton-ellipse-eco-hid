@@ -155,3 +155,46 @@ None - keine externe Diensteinrichtung noetig.
 - `.planning/phases/06-ups-gesteuerter-power-cycle-bei-low-battery-shutdown-return/06-05-SUMMARY.md` -- FOUND
 - Commits `27d1aa8`, `13f78c7`, `ce33afa`, `c992be9` -- FOUND in `git log --oneline --all`
 - `git rev-list --count 8f58bf2..HEAD` = 4 (3 Aufgaben-Commits + SUMMARY-Commit)
+
+## Nachtrag: Number-Registrierung
+
+**Anwenderfreigabe:** 2026-09-16, Gap-Closure-Auftrag angehaengt an diesen Plan (vor Plan 06-06).
+
+**Ursache:** `esphome-components/components/ups_hid/number.py`s `to_code()` rief nie
+`cg.register_component(var, config)`, obwohl `UpsControlNumber` von `Component` erbt
+(`control_number.h:24`). ESPHome hat `setup()`/`dump_config()` deshalb nie fuer die drei
+`UpsControlNumber`-Instanzen (Shutdown/Start/Reboot Delay) aufgerufen -- kein NVS-Restore
+(`pref_.load()`), kein `publish_state()`; der interne atomare Sollwert blieb beim
+Konstruktions-Default (60/30) stehen, waehrend die HA-Number-Entities den nie gesetzten
+Ausgangszustand `0 s` zeigten. Alle anderen ups_hid-Plattformen (`sensor.py`, `button.py`,
+`binary_sensor.py`, `text_sensor.py`) registrieren bereits ordnungsgemaess -- `number.py` war die
+einzige Plattform ohne diesen Aufruf.
+
+**Fix-Commits:**
+- Kind-Repo `esphome-components/` (Zweig `fix/hid-robustheit`), `60d504e`:
+  `fix(06-05): delay-numbers als komponente registrieren`
+- Eltern-Repo, `42e476a`: `test(06-05): registrierung der delay-numbers pruefen`
+  (Regressionspruefung (z) in `tests/shutdown_return_test.sh`, Sensitivitaet gegen eine
+  Vorfix-Kopie in der Scratchpad-Umgebung belegt)
+- Eltern-Repo, `docs(06-05): korrektur-flash der delay-numbers belegen` (dieser Commit):
+  Testprotokoll-Nachtrag und dieser SUMMARY-Abschnitt
+
+**Vorflug vor dem Korrektur-Flash:** `VORFLUG OK` (alle Schritte gruen, inkl. Compile).
+
+**Flash:** `./upload.sh eaton-ellipse-eco.yaml` -- `upload_rc=0` im ersten und einzigen Anlauf.
+Bauzeit `2026-09-16 20:40:06 +0000`, Komponenten-SHA `60d504ec82fc`.
+
+**Sicherheitsnetz (24 Lesungen, 5 s Abstand, 20:42:51Z-20:46:22Z):** 23 von 24 Lesungen zeigen
+durchgehend `ups.timer.shutdown -1`, kein `FSD`. Eine einmalige Verbindungsluecke bei Lesung 4
+(kein Wert erfasst, kein Countdown gemeldet) -- kein Wert `>= 0` an irgendeinem Zeitpunkt. R4
+bleibt belegt. Details: `docs/shutdown-return-geraetetests.md` § "Nach dem Korrektur-Flash
+(Number-Registrierung)".
+
+**Beweis der Korrektur:** Entity-Inventar (`inventar_rc=1`, FAIL ausschliesslich fuer die beiden
+vorab dokumentierten Ausnahmen) zeigt `number:shutdown = 60 s` und `number:start = 30 s` (vorher
+`0 s`) -- deckungsgleich mit dem bereits vorher korrekten internen Sollwert
+(`ups.delay.shutdown 60`, `ups.delay.start 90`).
+
+**Ergebnis:** Die urspruengliche ABWEICHUNG dieses Plans (HA-Number-Entities zeigten 0 s statt
+60/30 s) ist behoben. Der zugehoerige STATE.md-Blocker ist aufgeloest. Der 06-05-Blocker fuer
+06-06 ("Number-Entity-Diskrepanz sollte vor T1 geklaert sein") ist damit erledigt.
