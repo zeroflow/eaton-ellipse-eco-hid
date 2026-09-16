@@ -171,6 +171,16 @@ noetig (`upload_rc=0` im ersten und einzigen Anlauf dieses Nachtrags).
   PoE an und loggt durchgehend.
 - Netz vorhanden, USV im Normalbetrieb, kein laufender Countdown (`UPS Delay Shutdown` = -1).
 - `Shutdown Delay` = 60 s, `Start Delay` = 30 s (Vorgaben, D-01).
+- **NUT-Status-Mitschnitt (Aufgabe 1, Plan 06-06):** Vor dem ersten Schaltvorgang scharfgestellt --
+  `python3 tools/nut-status-mitschnitt.py --sekunden 20 --intervall 2` gegen das Geraet zeigte
+  durchgehend `ups.timer.shutdown="-1"` und `ups.status="OL CHRG"` (kein FSD, 22:56:32Z-22:56:50Z).
+  Danach im Hintergrund gestartet (`setsid nohup ... &`, ueberlebt die Sitzung):
+  `python3 tools/nut-status-mitschnitt.py --sekunden 10800 --intervall 2 --ausgabe
+  /home/claude/.local/state/eaton-ausfall/nut-status-2026-09-16.log` -- PID `391859` (Elternprozess
+  der neuen Sitzung: `391858`). Datei liegt neben dem Dauermitschnitt-Protokoll
+  (`tools/ausfall-dauerlauf.sh status` meldete zu diesem Zeitpunkt `Aktivzustand: active`,
+  `/home/claude/.local/state/eaton-ausfall/ausfall-dauerlauf.log`, 3777.3 MiB, 91458193 Zeilen).
+  Beide Kanaele laufen parallel fuer die gesamte Testsitzung (T1/T2/T4).
 
 ### Ablauf
 1. Button `USV Power-Cycle starten` in HA druecken (manueller Ausloeser, nicht der `Restart`-Knopf,
