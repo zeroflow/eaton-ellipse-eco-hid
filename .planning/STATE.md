@@ -4,15 +4,15 @@ milestone: v1.0
 current_phase: 06
 current_phase_name: UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)
 status: executing
-stopped_at: Completed 06-01-PLAN.md
-last_updated: "2026-09-16T18:57:34.144Z"
+stopped_at: Completed 06-02-PLAN.md
+last_updated: "2026-09-16T19:20:13.854Z"
 last_activity: 2026-09-16
 last_activity_desc: Phase 06 execution started
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 17
-  completed_plans: 11
+  completed_plans: 12
 milestone_name: milestone
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 ## Current Position
 
 Phase: 06 (UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)) — EXECUTING
-Plan: 2 of 7
+Plan: 3 of 7
 Status: Ready to execute
 Last activity: 2026-09-16 — Phase 06 execution started
 
@@ -68,6 +68,7 @@ Progress: [██████░░░░] 60%
 | Phase 02 P04 | 35min | 3 tasks | 1 files |
 | Phase 02 P05 | ~20min | 3 tasks | 3 files |
 | Phase 06 P01 | ~11min | 3 tasks | 2 files |
+| Phase 06 P02 | ~20min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -124,6 +125,8 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Quick 260902-tx9]: Der Ausfall vom 2026-09-02 (19:19:20-19:22:59) ist als eigene Ausfallakte abgelegt (docs/hid-robustheit/ausfall-2026-09-02-bericht.md), Rohdaten eingefroren. Erholungsstufe 3 ist erstmals ueberhaupt gelaufen und hat gewirkt -- kein Neustart, Neustart-Budget unberuehrt. Zwei Beobachtungsluecken benannt statt behoben: DIAG-02-Marke blieb auf "none" (BLOCKED_INFLIGHT geht durch recovery_stage_end(), nicht durch abandon_recovery_stage()), und die Entities "Erholungsfehler Stufe N" zaehlen Anlaeufe statt Fehler -- die erfolgreiche Stufe 3 steht dort als "1 Fehler"
 - [Quick 260916-ov0]: Anwenderentscheidung 2026-09-16, Dauerbetriebsnachweis als durchgefuehrt abgenommen; SOAK-01/03/04/05 erledigt; Phase 2 (02-06 Aufgabe 2 gegenstandslos) und Phase 5 geschlossen; Grundlage rund 18 Tage Betrieb seit Flash 2026-08-29 (`0e26297af7ab`) und die Ausfallakte 2026-09-02; ausdruecklich kein HA-Recorder-Nachweis, die SOAK-01-Wirkungshaelfte nie gemessen, keine lueckenlose Auswertung; A1/A2 unberuehrt offen; Verweis auf `docs/dauerbetrieb-abnahme.md`
 - [Phase 06]: E-01 = pause: shutdown_return schreibt 0x0A = Shutdown Delay + Start Delay, danach 0x09 = Shutdown Delay; Vorgaben aus D-01 (60/30 s) bleiben unveraendert. — Bereits am 2026-09-16 vom Anwender entschieden (06-CONTEXT.md D-19); Plan 06-01 Aufgabe 3 traegt die Variante nur ein.
+- [Phase 06]: E-01-Variante "pause" (aus 06-01) in shutdown_return_vorgaben::VARIANTE eingetragen, START_DELAY_SEC = 30 unveraendert aus D-01
+- [Phase 06]: restore_value-Vorgabe (true) wird in number.py's Validator gesetzt statt als Schema-Default, damit battery_charge_low den Schluessel nicht sieht
 
 ### Pending Todos
 
@@ -164,6 +167,6 @@ Keine.
 
 ## Session Continuity
 
-Last session: 2026-09-16T18:57:34.090Z
-Stopped at: Completed 06-01-PLAN.md
+Last session: 2026-09-16T19:20:13.795Z
+Stopped at: Completed 06-02-PLAN.md
 Resume file: None
