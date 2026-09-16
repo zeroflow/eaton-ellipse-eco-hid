@@ -534,6 +534,18 @@ button:
     test_action: battery_quick
     name: "Battery Test Quick"
 
+  # shutdown.return (R1, E-01 Variante "pause"): schaltet den USV-Ausgang nach
+  # Shutdown Delay ab und bei vorhandenem Netz nach der Startverzoegerung
+  # wieder ein. Switch, ESP und Router verlieren dabei Strom -- nicht zu
+  # verwechseln mit "Restart" oben (das ist ein ESP-Neustart, kein
+  # USV-Befehl, F-01).
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    power_action: shutdown_return
+    name: "USV Power-Cycle starten"
+    icon: mdi:power-cycle
+    entity_category: config
+
 number:
   - platform: ups_hid
     ups_hid_id: ups_monitor
