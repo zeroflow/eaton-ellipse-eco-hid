@@ -148,3 +148,10 @@ None - keine externe Diensteinrichtung noetig.
 ---
 *Phase: 06-ups-gesteuerter-power-cycle-bei-low-battery-shutdown-return*
 *Completed: 2026-09-16*
+
+## Self-Check: PASSED
+
+- `docs/shutdown-return-geraetetests.md` -- FOUND
+- `.planning/phases/06-ups-gesteuerter-power-cycle-bei-low-battery-shutdown-return/06-05-SUMMARY.md` -- FOUND
+- Commits `27d1aa8`, `13f78c7`, `ce33afa`, `c992be9` -- FOUND in `git log --oneline --all`
+- `git rev-list --count 8f58bf2..HEAD` = 4 (3 Aufgaben-Commits + SUMMARY-Commit)
