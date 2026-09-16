@@ -407,6 +407,37 @@ else:
     fail(f"CONF_TRIGGER_ON_BOOT default=True gefunden={has_conf_trigger_on_boot}, "
          f"YAML trigger_on_boot: true gefunden={has_yaml_trigger_on_boot}")
 
+# ---- Pruefung (v): publish_shutdown_return_state_() vor dem ersten SET_REPORT, aus update() (06-04 Aufgabe 1) ----
+body_v_return = func_body(ups_hid_cpp_raw, r'bool\s+UpsHidComponent::shutdown_return\s*\([^)]*\)\s*\{')
+body_v_cancel = func_body(ups_hid_cpp_raw, r'bool\s+UpsHidComponent::shutdown_return_cancel\s*\([^)]*\)\s*\{')
+body_v_update = func_body(ups_hid_cpp_text, r'void\s+UpsHidComponent::update\s*\(\s*\)\s*\{')
+if body_v_return is not None and body_v_cancel is not None and body_v_update is not None:
+    pos_publish_return = body_v_return.find('publish_shutdown_return_state_()')
+    pos_start_delay = body_v_return.find('set_start_delay(werte.wert_0x0a)')
+    pos_publish_cancel = body_v_cancel.find('publish_shutdown_return_state_()')
+    pos_shutdown_delay_cancel = body_v_cancel.find('set_shutdown_delay(shutdown_return_vorgaben::KEIN_COUNTDOWN)')
+    has_update_call = 'publish_shutdown_return_state_()' in body_v_update
+    if (pos_publish_return != -1 and pos_start_delay != -1 and pos_publish_return < pos_start_delay
+            and pos_publish_cancel != -1 and pos_shutdown_delay_cancel != -1
+            and pos_publish_cancel < pos_shutdown_delay_cancel and has_update_call):
+        ok("publish_shutdown_return_state_() steht in shutdown_return() vor set_start_delay(werte.wert_0x0a), "
+           "in shutdown_return_cancel() vor set_shutdown_delay(, und update() ruft "
+           "publish_shutdown_return_state_()")
+    else:
+        fail(f"Pruefung (v): pos_publish_return={pos_publish_return}, pos_start_delay={pos_start_delay}, "
+             f"pos_publish_cancel={pos_publish_cancel}, pos_shutdown_delay_cancel={pos_shutdown_delay_cancel}, "
+             f"has_update_call={has_update_call}")
+else:
+    fail("Pruefung (v) nicht auswertbar: shutdown_return()/shutdown_return_cancel()/update() nicht gefunden")
+
+has_yaml_shutdown_return_source = 'type: shutdown_return_source' in eaton_yaml_raw
+has_yaml_millis_since_shutdown_return = 'millis_since_shutdown_return' in eaton_yaml_raw
+if has_yaml_shutdown_return_source and has_yaml_millis_since_shutdown_return:
+    ok("eaton-ellipse-eco.yaml enthaelt type: shutdown_return_source und millis_since_shutdown_return")
+else:
+    fail(f"eaton-ellipse-eco.yaml: type: shutdown_return_source gefunden={has_yaml_shutdown_return_source}, "
+         f"millis_since_shutdown_return gefunden={has_yaml_millis_since_shutdown_return}")
+
 print()
 if failures:
     print(f"{failures} Verstoss/Verstoesse gefunden.")

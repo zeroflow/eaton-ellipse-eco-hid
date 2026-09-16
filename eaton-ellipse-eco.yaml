@@ -288,6 +288,27 @@ sensor:
       }
       return (float) (id(sntp_time).now().timestamp - age_ms / 1000);
 
+  # Zeitpunkt des letzten Schreibzugriffs auf den USV-Countdown (D-13, 06-04).
+  # 5 s statt 10 s update_interval: der Zeitpunkt muss sicher in HA stehen,
+  # bevor die USV am Ende des Countdowns den Ausgang und damit das ESP
+  # abschaltet (P-15). Leer, solange SNTP nicht synchron ist oder seit dem
+  # Start noch kein Schreibzugriff stattfand. Gleiche float-Genauigkeitsgrenze
+  # wie "Letzter erfolgreicher Lesezyklus" oben (docs/hid-robustheit.md § 11).
+  - platform: template
+    name: "Letzter Shutdown-Return"
+    device_class: timestamp
+    entity_category: diagnostic
+    update_interval: 5s
+    lambda: |-
+      if (!id(sntp_time).now().is_valid()) {
+        return {};
+      }
+      uint32_t age_ms = id(ups_monitor)->millis_since_shutdown_return();
+      if (age_ms == UINT32_MAX) {
+        return {};
+      }
+      return (float) (id(sntp_time).now().timestamp - age_ms / 1000);
+
   # Messung M8: fuehrt der USB-Host-Stack das Geraet ueberhaupt noch? 1 bei getrennter
   # Verbindung heisst, die billige Erholungsstufe 2 genuegt; 0 heisst, es hilft nur der
   # Port-Zyklus oder mehr. Genau diese Unterscheidung fehlte im letzten Ausfall.
@@ -501,6 +522,16 @@ text_sensor:
     ups_hid_id: ups_monitor
     type: last_recovery_reason
     name: "Letzter Erholungsgrund"
+    entity_category: diagnostic
+
+  # Ausloeser des letzten Schreibzugriffs auf den USV-Countdown (D-13, 06-04):
+  # auto/boot/manuell/abbruch, "keiner" seit dem Start. Wird VOR dem ersten
+  # SET_REPORT veroeffentlicht -- das ESP stirbt mit dem Power-Cycle mit, die
+  # Entity ist der einzige Beobachtungskanal dafuer (P-15, .claude/CLAUDE.md).
+  - platform: ups_hid
+    ups_hid_id: ups_monitor
+    type: shutdown_return_source
+    name: "Shutdown-Return Ausloeser"
     entity_category: diagnostic
 
   # Reset-Grund aus ESPHomes debug:-Komponente (DIAG-04). esp_reset_reason()
