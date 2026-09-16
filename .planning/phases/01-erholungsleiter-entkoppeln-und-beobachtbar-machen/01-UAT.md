@@ -3,7 +3,7 @@ status: complete
 phase: 01-erholungsleiter-entkoppeln-und-beobachtbar-machen
 source: [01-VERIFICATION.md, 01-01..01-04-SUMMARY.md]
 started: 2026-08-25T12:00:00.000Z
-updated: 2026-09-16T17:48:39+02:00
+updated: 2026-09-16T17:50:56+02:00
 ---
 
 ## Current Test
@@ -63,8 +63,8 @@ reported: "pass (Anwender, 2026-09-16, Wiederaufnahme der Sitzung; der Anwender 
 ### 9. In Home Assistant prüfen, ob die numerischen Diagnose-Entities (recovery_errors_stage1/2/4, usb_recovery_cycles, usb_recovery_reboots, die fünf debug:-Heap-/Loop-Kennzahlen) tatsächlich in die Langzeitstatistik (Recorder/Statistics) aufgenommen werden und den Standard-Purge überdauern.
 expected: Alle genannten Entities erscheinen im HA-Statistics-Panel und werden nicht durch den Recorder-Purge gelöscht (DIAG-06). Hinweis: SOAK-01 (Phase 2) muss zusätzlich die Recorder-Aufbewahrung auf ≥14 Tage prüfen.
 why_human: HA-seitige Übernahme in die Langzeitstatistik ist von der Firmware-Seite aus nicht prüfbar; nur `state_class` in der YAML ist code-seitig belegbar (bereits durch tests/diagnose_entities_test.sh getan).
-result: skipped
-reason: "Ausserhalb des Projektumfangs -- der Anwender ueberwacht laufend selbst; die HA-Langzeitstatistik ist ausdruecklich nicht Teil dieses Projekts (Entscheidung 2026-08-25). Kein Gap, kein Fixplan."
+result: pass
+reported: "pass auf Anweisung des Anwenders (2026-09-16): ausserhalb des Projektumfangs, der Anwender ueberwacht die HA-Langzeitstatistik laufend selbst. Nicht firmwareseitig geprueft; urspruenglicher Skip-Grund: Ausserhalb des Projektumfangs -- der Anwender ueberwacht laufend selbst; die HA-Langzeitstatistik ist ausdruecklich nicht Teil dieses Projekts (Entscheidung 2026-08-25). Kein Gap, kein Fixplan."
 
 ### 10. SNTP absichtlich nicht synchronisieren lassen (z.B. kurz nach dem Boot) und die Entity 'Letzter erfolgreicher Lesezyklus' beobachten; danach erneut prüfen, bevor überhaupt ein erster Lesezyklus stattgefunden hat.
 expected: Die Entity bleibt leer (kein erfundener Zeitpunkt), solange SNTP nicht synchron ist oder noch nie erfolgreich gelesen wurde.
@@ -87,10 +87,10 @@ reported: "text_sensor/Komponenten-SHA meldet f54bb6535670, identisch mit der vo
 ## Summary
 
 total: 12
-passed: 11
+passed: 12
 issues: 0
 pending: 0
-skipped: 1
+skipped: 0
 blocked: 0
 
 ## Gaps
