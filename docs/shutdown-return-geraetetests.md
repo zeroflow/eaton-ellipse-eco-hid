@@ -8,13 +8,41 @@ Dokuments ist bereits durchgefuehrt -- alle Beobachtungsfelder sind bewusst leer
 
 ## Ausgangslage
 
-Datum: offen
-Firmware-SHA: offen
-Produktivwert Low Threshold: offen
+Datum: 2026-09-16
+Firmware-SHA: f0b5c5b6989c
+Produktivwert Low Threshold: 20 %
 Router-Umgang Wandtests: offen
 E-01-Variante: pause (0x0A = Shutdown Delay + Start Delay, danach 0x09 = Shutdown Delay; Vorgaben
 Shutdown Delay 60 s, Start Delay 30 s -- also 0x0A = 90 s, 0x09 = 60 s bei unveraenderten
 Sollwerten)
+
+### Vor dem Flash (alte Firmware)
+
+Vorflug: `./tests/shutdown_return_vorflug.sh` endet mit `VORFLUG OK` (alle zehn Schritte gruen,
+inkl. `./build.sh compile eaton-ellipse-eco.yaml` und sauberem Kind-Repo-Checkout).
+
+Dauermitschnitt: `tools/ausfall-dauerlauf.sh status` meldet `Aktivzustand: active` (Protokoll
+`~/.local/state/eaton-ausfall/ausfall-dauerlauf.log`, zum Zeitpunkt dieser Ablesung 3771.5 MiB,
+91317282 Zeilen).
+
+`python3 tools/nut-vars.py` (Host per `device_name` aus `eaton-ellipse-eco.yaml` aufgeloest --
+`192.168.4.32`; der zuvor im Werkzeug hartcodierte Default `192.168.4.187` war veraltet, siehe
+SUMMARY dieses Plans, Abschnitt Deviations):
+
+```
+battery.charge 100
+battery.charge.low 20
+battery.runtime 3000
+ups.delay.shutdown 20
+ups.delay.start 30
+ups.status OL CHRG
+```
+
+Einordnung: `ups.delay.shutdown 20`/`ups.delay.start 30` sind auf der alten Firmware die
+Attrappenwerte aus F-02 (`parse_delay_shutdown_report()`/`parse_delay_start_report()` ersetzen
+den Rohwert `-1` durch die hartcodierten NUT-Defaults 20/30 s), nicht der tatsaechliche
+Countdown-Zustand -- kein Countdown lief, `ups.status` traegt kein `FSD`. Ab dem Flash in
+Aufgabe 3 zeigen dieselben Felder den echten Rohwert (D-03).
 
 ## T1
 

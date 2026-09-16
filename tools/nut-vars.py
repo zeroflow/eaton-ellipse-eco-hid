@@ -19,10 +19,31 @@ import sys
 import time
 from pathlib import Path
 
-DEFAULT_HOST = os.environ.get("NUT_HOST", "192.168.4.187")
+SECRETS_PATH = Path(__file__).resolve().parent.parent / "secrets.yaml"
+YAML_PATH = Path(__file__).resolve().parent.parent / "eaton-ellipse-eco.yaml"
+
+
+def _default_host():
+    """Leitet den Standard-Host aus device_name in eaton-ellipse-eco.yaml ab, wie
+    tools/ausfall-mitschnitt.sh es bereits tut -- die zuvor hartcodierte IP war
+    veraltet (Befund Plan 06-05: 192.168.4.187 ARP FAILED, tatsaechliche Adresse
+    per DNS/Suchdomaene 192.168.4.32, DHCP-Wechsel). Ein Hostname statt einer IP
+    uebersteht kuenftige DHCP-Wechsel; bei fehlender YAML/fehlendem Schluessel
+    faellt die Funktion auf die alte IP zurueck, statt den Aufruf hart zu brechen.
+    """
+    try:
+        text = YAML_PATH.read_text()
+        match = re.search(r'^\s*device_name:\s*"?([^"\n]+?)"?\s*$', text, re.MULTILINE)
+        if match:
+            return match.group(1)
+    except OSError:
+        pass
+    return "192.168.4.187"
+
+
+DEFAULT_HOST = os.environ.get("NUT_HOST", _default_host())
 DEFAULT_PORT = 3493
 DEFAULT_UPS = "eaton"
-SECRETS_PATH = Path(__file__).resolve().parent.parent / "secrets.yaml"
 
 # Anmeldeversuche fuer connect_and_login(). Gemessen: 4 von 6 aufeinanderfolgenden
 # Laeufen starben mit ConnectionResetError waehrend des Logins, obwohl das Geraet
