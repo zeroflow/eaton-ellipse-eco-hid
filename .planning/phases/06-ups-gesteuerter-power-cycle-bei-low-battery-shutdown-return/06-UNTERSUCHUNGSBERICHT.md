@@ -188,7 +188,8 @@ Drei Varianten fuer das Verhaeltnis von Start Delay (0x0A) zu Shutdown Delay (0x
   der NUT-Semantik bleibt der Ausgang nach dem Power-Cycle aus (nur eine Warnung im Log); zeigt
   T1 den Fehler, ist eine Neuplanung noetig.
 
-E-01-Variante: offen
+E-01-Variante: pause
+Entschieden 2026-09-16 vom Anwender: Empfehlung pause uebernommen (06-CONTEXT.md D-19).
 
 ## Risiken und offene Punkte
 
