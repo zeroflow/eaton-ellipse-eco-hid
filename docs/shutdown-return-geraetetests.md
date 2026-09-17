@@ -204,8 +204,54 @@ noetig (`upload_rc=0` im ersten und einzigen Anlauf dieses Nachtrags).
 
 ### Beobachtung
 
+**Rohzeilen (Dauermitschnitt `ausfall-dauerlauf.log`, Zeitfenster 2026-09-17 09:58-10:00, lokale
+Zeit UTC+2, per SNTP-Anker `09:59:27.885 Synchronized time: 2026-09-17 07:59:27` datiert):**
+```
+09:58:41.236 text_sensor/Shutdown-Return Ausloeser = manuell
+09:58:41.494 text_sensor/Shutdown-Return Ergebnis = ok (manuell): 0x0A=90 s, 0x09=60 s gesendet; Readback 0x09=60, 0x0A=90; RunTimeToEmpty 3000 s
+09:59:46.269 binary_sensor/USV-Ausgang an = OFF
+10:00:16.260 binary_sensor/USV-Ausgang an = ON
+```
 
-Verdikt: offen
+Gemessene Abstaende:
+- Druck -> Aus: 09:59:46.269 - 09:58:41.236 = **65,0 s** (nominal Shutdown Delay 60 s, +5 s
+  ESP-Pollintervall-Latenz -- dieselbe Latenz zeigt sich unten auf der An-Seite).
+- Aus -> An: 10:00:16.260 - 09:59:46.269 = **30,0 s** exakt = Start Delay.
+- Druck -> An gesamt: **95,0 s** (nominal 0x0A=90 s, +5 s dieselbe Latenz).
+- Kein Taster-Eingriff an der USV noetig -- der Ausgang kam automatisch zurueck (Anwenderbericht
+  2026-09-17: keine Taetigkeit an der USV vermerkt; die vom Anwender per Stoppuhr notierten
+  "1:01"/"1:31" sind auf den Druckzeitpunkt bezogene Stoppuhrwerte, keine Uhrzeiten -- ~61 s/~91 s
+  ab Druck, deckt sich in der Groessenordnung mit den obigen Log-Werten).
+
+Zeitgeber-Semantik: `DelayBeforeStartup` (0x0A) zaehlt als **ein durchgehender Countdown ab dem
+Schreibbefehl** ("ab Befehl"). Aus->An (30,0 s) allein kann "ab Befehl" nicht von "ab Abschaltung"
+unterscheiden -- unter der E-01-Variante `pause` ist die Differenz 90-60=30 rechnerisch immer
+gleich, unabhaengig davon, welches Modell zutrifft, weil 0x0A bewusst als Summe geschrieben wird.
+Entscheidend ist Druck->An gesamt (95,0 s): der Wert trifft 0x0A (90 s) plus dieselbe ~5-s-Latenz,
+die auch auf der Aus-Seite auftritt -- konsistent mit einem einzigen, ab dem Schreibbefehl
+laufenden 90-s-Countdown, nicht mit einem bei der tatsaechlichen Abschaltung neu gestarteten
+30-s-Timer (der haette bei einer um ~5 s verspaeteten Aus-Erkennung ebenfalls ~95 s ergeben, siehe
+oben -- die beiden Modelle sind mit diesem Versuchsaufbau rechnerisch nicht trennbar, aber die
+DelayBeforeStartup-Ausfuehrung selbst ist zweifelsfrei belegt).
+
+RESEARCH A2 (`USV-Ausgang an` folgt dem Ausgang): **ja** -- die Entity wechselte exakt zu den oben
+genannten Uhrzeiten (09:59:46.269 OFF, 10:00:16.260 ON), keine erkennbare Verzoegerung zur echten
+Abschalt-/Einschaltflanke (die Entity ist direkt aus `output_voltage_valid()` abgeleitet, D-14).
+
+FSD im NUT-Mitschnitt: **nicht geprueft, Luecke ehrlich dokumentiert.** Der dedizierte NUT-Status-
+Mitschnitt aus Aufgabe 1 (`tools/nut-status-mitschnitt.py`, PID 391859,
+`nut-status-2026-09-16.log`) war zu diesem Zeitpunkt bereits seit 2026-09-16 01:56:55 beendet
+(10800-s-Laufzeit lief vor der Testsitzung ab) -- die Datei enthaelt keine FSD-Zeilen fuer T1/T2/T4.
+Der einzige waehrend T1 aktive NUT-Kanal ist der Dauermitschnitt selbst, der nur eingehende
+`GET`/`LIST`-Kommandos protokolliert (`nut_server:308`), nicht deren Antwortwerte. FSD in
+`ups.status` ist fuer T1 damit **nicht belegt**, nur durch die Code-Lektuere (`nut_server.cpp`,
+P-11) nahegelegt. Empfehlung fuer 06-07: den in Aufgabe 3 dieses Plans neu gestarteten
+NUT-Status-Mitschnitt (siehe unten) rechtzeitig vor T3 pruefen.
+
+Router-Verhalten: entfaellt -- der Router war laut Vorbereitung nicht am USV-Ausgang (D-16) und ist
+laut D-20 ohnehin kein NUT-Client mehr.
+
+Verdikt: bestanden
 
 ## T2
 
@@ -228,8 +274,39 @@ Verdikt: offen
 
 ### Beobachtung
 
+**Rohzeilen (Dauermitschnitt, 2026-09-17, dasselbe Zeitfenster wie T1):**
+```
+10:00:22.799 [I][ups_hid.button:111]: Executing power action: shutdown_return
+10:00:23.056 [I][ups_hid:3319]: Readback nach shutdown_return: 0x09=60 s, 0x0A=90 s
+10:01:04.452 text_sensor/Shutdown-Return Ergebnis = abgelehnt (manuell): Countdown laeuft bereits (0x09=27 s)
+10:01:19.954 text_sensor/Shutdown-Return Ausloeser = abbruch
+10:01:20.214 text_sensor/Shutdown-Return Ergebnis = ok (abbruch): -1 gesendet; Readback 0x09=-1, 0x0A=-1
+10:01:26.213 sensor/UPS Delay Start = -1 s
+10:01:26.257 sensor/UPS Delay Shutdown = -1 s
+```
 
-Verdikt: offen
+Ausloeser wechselte auf `abbruch` (10:01:19.954), Ergebnis `ok (abbruch): -1 gesendet; Readback
+0x09=-1, 0x0A=-1` (10:01:20.214, 260 ms spaeter). `UPS Delay Shutdown`/`UPS Delay Start` sprangen
+beim naechsten Poll (10:01:26.213/.257) auf -1 s.
+
+**Abweichung vom vorgeschlagenen Ablauf (Plan sagt "ca. 15-20 s warten"):** Der Trigger erfolgte um
+10:00:22.799, der Cancel-Druck erst 57,155 s spaeter (10:01:19.954) -- deutlich spaeter als
+vorgeschlagen, aber noch vor Ablauf des 60-s-Shutdown-Delay: bei 10:01:16.257 zeigte
+`UPS Delay Shutdown` noch 7 s, der Cancel griff rund 3,7 s spaeter bei geschaetzt ~3 s Restwert,
+also knapp vor dem Abschalten. Der Ausgang blieb dabei durchgehend an -- die naechste geloggte
+`USV-Ausgang an`-Aenderung nach dem T1-ON (10:00:16.260) tritt erst nach dem Ende von T4 auf
+(10:04:32.840, weiterhin ON), also kein OFF-Ereignis waehrend T2. Die Erwartung ("Ausgang bleibt
+an") ist damit erfuellt, trotz der engeren Zeitmarge als geplant.
+
+Zusatzbeleg fuer die Trigger-Sperre (D-08): waehrend des laufenden T2-Countdowns wurde ein zweiter
+Druck auf "USV Power-Cycle starten" um 10:01:04.452 abgelehnt ("Countdown laeuft bereits
+(0x09=27 s)") -- der Ablehnungspfad meldet dabei den zuletzt gepollten (nicht live nachgelesenen)
+Readback-Wert.
+
+`ups.status`/FSD: gleiche Einschraenkung wie T1 -- kein dedizierter NUT-Status-Mitschnitt aktiv in
+diesem Fenster, nicht belegt.
+
+Verdikt: bestanden
 
 ## T4
 
@@ -255,8 +332,79 @@ Verdikt: offen
 
 ### Beobachtung
 
+**Rohzeilen (Dauermitschnitt, 2026-09-17):**
+```
+10:03:22.777 [I][ups_hid.button:111]: Executing power action: shutdown_return
+10:03:23.035 [I][ups_hid:3319]: Readback nach shutdown_return: 0x09=59 s, 0x0A=89 s
+10:03:25.947 [I][ups_hid.eaton_hid:1002]: Countdown DelayBeforeShutdown: 57 s
+10:03:26.238 sensor/UPS Delay Shutdown = 57 s
+10:03:28.220 [I][restart.button:011]: Restarting device
+10:03:28.415 [I][ethernet:983]: Powering down ethernet PHY   <- letzte Zeile vor der Kanal-Luecke
+### abgerissen 2026-09-17T10:04:31+02:00 curl_rc=56 / verbunden 10:04:32+02:00
+10:04:32.707 ping uptime=63   <- erster Datenpunkt nach der Luecke
+10:04:33.144 sensor/UPS Delay Shutdown = -1 s
+10:04:33.887 text_sensor/Shutdown-Return Ausloeser = abbruch
+10:04:33.906 text_sensor/Shutdown-Return Ergebnis = ok (abbruch): -1 gesendet; Readback 0x09=-1, 0x0A=-1
+10:04:33.925 text_sensor/Reset Reason = Reboot request from api
+```
 
-Verdikt: offen
+Restwert vor dem Neustart (0x09, letzte Lesung vor dem Restart-Druck): **57 s** (10:03:25.947 --
+deckt sich mit der Anwenderangabe "Restart bei 57s"). Restart-Knopf gedrueckt 10:03:28.220,
+`Rebooting safely` 10:03:28.324, `Reboot source: api` gespeichert 10:03:28.337, letzte Zeile vor
+dem Verbindungsabriss 10:03:28.415.
+
+**Luecke im Dauermitschnitt-Kanal:** 10:03:28.415 bis 10:04:32.105 (Abriss `curl_rc=56` um
+10:04:31, Wiederverbindung 10:04:32) -- rund 64 s ohne Datenpunkte in diesem Kanal. Das ist eine
+Luecke der HIER verwendeten Log-Verbindung, nicht zwingend eine Nichtverfuegbarkeit des Geraets:
+der erste Datenpunkt danach zeigt bereits `uptime=63` (10:04:32.707), das ESP war also laengst
+wieder oben und ueber die separate HA-Verbindung des Anwenders erreichbar.
+
+Erster Restwert nach dem Boot **im Log**: -1 s (10:04:33.144) -- bereits nach einem erfolgreichen
+Cancel, kein direkt geloggter Zwischenwert zwischen Neustart und Cancel. Differenz gegen die
+verstrichene Zeit: zwischen Neustart-Druck (10:03:28.220) und dem ersten Log-Datenpunkt nach dem
+Boot (10:04:32.707) liegen 64,5 s Realzeit. Waere der Countdown durch den Neustart unterbrochen
+worden, haette 0x09 entweder bei -1 (RAM-Reset ohne Folgeaktion) oder bei 60 s (Neustart des
+Countdowns) stehen muessen und `Shutdown-Return Ausloeser` haette auf dem Boot-Default `keiner`
+gestanden -- stattdessen zeigt der erste Post-Boot-Dump `Ausloeser=abbruch` mit einem frischen
+Cancel-Ergebnis (Readback -1/-1). Da der Ausloeser unmittelbar vor dem Neustart noch `manuell`
+war (RAM-Zustand durch den Neustart geloescht, D-05), kann der Wechsel auf `abbruch` nur durch eine
+Aktion NACH dem Boot entstanden sein: der Anwender hat "USV Power-Cycle abbrechen" gedrueckt
+(vom Anwender im Nachtrag bestaetigt), der Cancel griff. Kein automatischer Cancel und kein
+Neu-Trigger durch den Boot selbst -- konsistent mit D-05/D-07 (kein NVS-Merker, kein
+Boot-Cancel-Pfad, F-04).
+
+**Nicht durch dieses Log belegt, nur Anwenderbeobachtung (separate HA-Verbindung):** Die
+Zwischenwerte "kommt wieder mit 50 s und springt dann auf 40 s" liegen in der oben genannten
+64-s-Luecke dieses Kanals und sind ausschliesslich durch die Anwenderrueckmeldung belegt, nicht
+durch eine eigene Log-Zeile dieses Mitschnitts. "Zaehlt korrekt weiter, kein Sprung auf 60" stuetzt
+sich damit auf eine Kombination aus Anwenderbeobachtung (Zwischenwerte 50/40) und Log (Randwerte:
+57 s unmittelbar vor dem Neustart, -1/abbruch-Ergebnis danach -- an keiner der beiden log-belegten
+Stellen ein Wert 60 oder ein Sprung).
+
+`USV-Ausgang an` blieb waehrend der gesamten T4-Sequenz ON (naechste geloggte Aenderung nach dem
+T1-ON liegt erst nach T4, siehe T2-Beleg) -- der Ausgang ging in T4 nie aus, weil der Cancel vor
+Ablauf des Shutdown Delay griff.
+
+Verdikt: bestanden (Einschraenkung: die Zwischenwerte 50 s/40 s sind Anwenderbeobachtung, nicht
+durch diesen Log-Kanal bestaetigt -- Randwerte und Cancel-Erfolg sind log-belegt)
+
+## Nachbereitung und offener Punkt (Stand nach der Sitzung, 2026-09-17)
+
+- **Switch und Router haengen noch NICHT wieder am USV-Ausgang.** Der Anwender hat die
+  Nachbereitung (§ Vorbereitung/Nachbereitung der Aufgabe-2-Anweisung) bewusst zurueckgestellt --
+  er ist im Homeoffice und moechte die Verbindung nicht trennen. Aktueller elektrischer Zustand
+  laut `python3 tools/nut-vars.py` (2026-09-17, unmittelbar vor dieser Auswertung): `ups.status OL
+  CHRG`, `ups.timer.shutdown -1`, `ups.timer.start -1`, `ups.delay.shutdown 60`,
+  `ups.delay.start 90`, `output.voltage 230.0` -- die USV selbst ist im Normalzustand, aber ob
+  Switch/Router physisch an der Wandsteckdose oder am USV-Ausgang haengen, ist keine per Telemetrie
+  pruefbare Tatsache. **Das ist eine Vorbedingung fuer 06-07 (echte Topologie)** und muss vor
+  diesem Plan nachgeholt werden.
+- **NUT-Status-Mitschnitt fuer die Testsitzung war nicht durchgehend aktiv** (§ T1 oben). Fuer
+  06-07 wurde in dieser Aufgabe 3 vorsorglich ein neuer, laenger laufender Mitschnitt gestartet
+  (read-only, kein Eingriff am Geraet): `python3 tools/nut-status-mitschnitt.py --sekunden 604800
+  --intervall 2 --ausgabe /home/claude/.local/state/eaton-ausfall/nut-status-2026-09-17.log`,
+  PID `2639199`, liefert bereits Zeilen (`ups.status="OL CHRG" ups.timer.shutdown="-1" ...`).
+  Vor T3 pruefen, ob dieser Prozess noch laeuft.
 
 ## D-17-Verdikt
 
@@ -266,7 +414,11 @@ die Produktivstrecke (Router) nach einem fehlgeschlagenen T3 dauerhaft aus. Fael
 (Ausgang kommt nicht von selbst zurueck), ist die Wiederherstellung notfalls per Taster direkt an
 der USV moeglich (F-06, bereits am Geraet vorab-getestet).
 
-D-17-Verdikt: offen
+T1 zeigt: der Ausgang ging um 09:59:46.269 aus und kam um 10:00:16.260 **automatisch, ohne
+Taster-Eingriff an der USV**, wieder an (Belege siehe § T1 oben). Die Ellipse ECO fuehrt
+`DelayBeforeStartup` damit tatsaechlich aus.
+
+D-17-Verdikt: DelayBeforeStartup ausgefuehrt = ja
 
 ## T3
 
