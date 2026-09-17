@@ -429,6 +429,51 @@ D-17-Verdikt: DelayBeforeStartup ausgefuehrt = ja
   entladene Batterie erreichbar ist. Produktivwert vorher ablesen und unter T6 festhalten.
 - `auto_trigger: true` (Automatik aktiv, wie in `eaton-ellipse-eco.yaml` konfiguriert).
 
+**Freigabe-Gate (Aufgabe 1, Plan 06-07, geprueft 2026-09-17 20:23:52 CEST / 18:23:52Z):**
+- Gate erfuellt: Testprotokoll traegt `D-17-Verdikt: DelayBeforeStartup ausgefuehrt = ja` (siehe
+  oben) und § T1, § T2, § T4 tragen je `Verdikt: bestanden` -- Netzeingriff freigegeben.
+- NUT-Status-Mitschnitt fuer das Wartungsfenster: **kein neuer Prozess gestartet** (Abweichung,
+  siehe SUMMARY) -- der in Plan 06-06 Aufgabe 3 vorsorglich fuer 06-07 gestartete Mitschnitt laeuft
+  weiter und deckt das Fenster bereits ab: PID `2639199`, gestartet `2026-09-17 10:13:36`,
+  Datei `/home/claude/.local/state/eaton-ausfall/nut-status-2026-09-17.log` (18310 Zeilen zum
+  Pruefzeitpunkt, letzte Zeile `20:23:55.808 ups.status="OL CHRG" ups.timer.shutdown="-1"
+  ups.timer.start="-1" ups.delay.shutdown="60" ups.delay.start="90" battery.charge="100"
+  battery.charge.low="90" output.voltage="230.0"`, `--sekunden 604800` = 7 Tage Laufzeit, deckt
+  die 10800 s des Wartungsfensters vollstaendig ab, Prozess laeuft laut `ps -p 2639199`).
+- Dauermitschnitt (`tools/ausfall-dauerlauf.sh status`): `Aktivzustand: active`, 3970.1 MiB,
+  96015809 Zeilen, letzte Zeile `20:23:52.914`.
+
+**Ausgangswerte (`python3 tools/nut-vars.py`, 2026-09-17 20:23:52 CEST / 18:23:52Z):**
+```
+battery.charge 100
+battery.charge.low 90
+ups.status OL CHRG
+ups.timer.shutdown -1
+ups.timer.start -1
+ups.delay.shutdown 60
+ups.delay.start 90
+output.voltage 230.0
+```
+`battery.charge` = 100 (>= 95, erfuellt). `ups.status` = `OL CHRG`, kein `OB`/`LB`/`FSD` -- das Netz
+liegt zum Pruefzeitpunkt noch an, der Netzstecker ist noch nicht gezogen. `ups.timer.shutdown` =
+`-1` -- kein laufender Countdown.
+
+**Befund -- `battery.charge.low` ist zum Lesezeitpunkt bereits 90 %, nicht mehr der Produktivwert
+20 %:** Aus dem Dauermitschnitt (`ausfall-dauerlauf.log`, Lokalzeit): `20:21:02.427 [I]
+[ups_hid.number:074]: Setting battery charge low threshold to 90`, `20:21:02.485
+number/Battery Charge Low Threshold = 90`, `20:21:10.739 [I][ups_hid.eaton_hid:1159]: Eaton
+Battery charge low threshold: 90% (raw: 90)`. Das deckt sich exakt mit Aufgabe-2-Vorbereitung/
+T3-Schritt 1 ("Battery Charge Low Threshold auf 90 setzen") aus der Anweisung dieses Plans und ist
+damit erwuenscht fuer den bevorstehenden Test -- aber es ist **vor** dieser Aufgabe-1-Pruefung
+geschehen, nicht danach, sodass die in der Aufgabenbeschreibung erwartete "saubere"
+Ausgangsablesung mit `battery.charge.low` = Produktivwert (20 %) nicht mehr moeglich war. Der
+Produktivwert 20 % ist unveraendert aus § Ausgangslage belegt (`Produktivwert Low Threshold: 20
+%`, seit dem Korrektur-Flash in Plan 06-05 durchgehend unveraendert bis 20:21:02 heute, siehe
+Dauermitschnitt-Auszug oben). Als ehrlicher Befund dokumentiert statt als erfuellt behauptet --
+Details und Bewertung in der SUMMARY dieses Plans, Abschnitt Deviations. Netz war zu diesem
+Zeitpunkt durchgehend vorhanden (`ups.status` ohne `OB`); kein Sicherheitsrisiko fuer die
+Produktivstrecke ist daraus entstanden.
+
 ### Ablauf
 1. Netzstecker der USV ziehen (echter Netzausfall). Battery-Betrieb beginnt, Low Battery wird bei
    90 % Ladung praktisch sofort erreicht.
