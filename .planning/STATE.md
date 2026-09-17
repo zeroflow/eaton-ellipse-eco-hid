@@ -4,15 +4,15 @@ milestone: v1.0
 current_phase: 06
 current_phase_name: UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)
 status: executing
-stopped_at: Completed 06-05-PLAN.md
-last_updated: "2026-09-16T20:31:48.011Z"
+stopped_at: Completed 06-06-PLAN.md
+last_updated: "2026-09-17T08:18:13.236Z"
 last_activity: 2026-09-16
 last_activity_desc: Phase 06 execution started
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 17
-  completed_plans: 15
+  completed_plans: 16
 milestone_name: milestone
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 ## Current Position
 
 Phase: 06 (UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)) — EXECUTING
-Plan: 6 of 7
+Plan: 7 of 7
 Status: Ready to execute
 Last activity: 2026-09-16 — Phase 06 execution started
 
@@ -72,6 +72,7 @@ Progress: [██████░░░░] 60%
 | Phase 06 P03 | ~20min | 3 tasks | 11 files |
 | Phase 06 P04 | ~35min | 3 tasks | 13 files |
 | Phase 06 P05 | ~35min | 3 tasks | 1 files |
+| Phase 06 P06 | ~15min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -134,6 +135,8 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Phase 06]: [Phase 06]: 06-03: nut_server meldet FSD in ups.status ausschliesslich aus dem USV-Readback des Countdowns (D-10), ueberlebt einen ESP-Neustart; ups.delay.*/ups.timer.* folgen der NUT-Treibersemantik (Soll vs. Readback, P-11), nur fuer Protokolle mit shutdown_return_supported() -- Fremdprotokolle behalten den alten Vorgabe-Ersatz-Zweig (P-03); kein NUT-Client kann ueber INSTCMD/SET/FSD einen Schreibzugriff auf 0x09/0x0A ausloesen (T-06-31)
 - [Phase 06]: 06-04: shutdown_return_seit_start_ (bool) statt "0 heisst nie" fuer millis_since_shutdown_return() -- millis() kann frueh im Boot 0 sein, ein Schreibzugriff in genau dieser Millisekunde wuerde sonst als "nie" missgedeutet
 - [Phase 06]: 06-05: Rollout-Freigabe flash-b (Anwender 2026-09-16) -- Router bleibt kein NUT-Client (D-20), kein Router-Ausfall in den Wandtests — R4 belegt (24 Lesungen a 5s nach dem Flash zeigen durchgehend keinen Countdown); upload_rc=0 im ersten und einzigen Anlauf
+- [Phase 06]: 06-06: D-17-Verdikt: DelayBeforeStartup ausgefuehrt = ja -- Ausgang kam in T1 automatisch (ohne USV-Taster) zurueck (09:59:46.269 aus, 10:00:16.260 an, Aus->An exakt 30 s = Start Delay); T3 (06-07) ist freigegeben
+- [Phase 06]: 06-06: FSD im NUT-Kanal fuer T1/T2/T4 bleibt unbelegt (dedizierter NUT-Status-Mitschnitt lief vor der Testsitzung ab); Nachbereitung (Switch/Router zurueck an den USV-Ausgang) ist noch nicht erledigt -- beides als offene Punkte/Vorbedingungen fuer 06-07 dokumentiert, nicht als erledigt behauptet
 
 ### Pending Todos
 
@@ -155,6 +158,7 @@ Keine.
   - **Nachtrag 2026-09-02 (Quick 260902-tx9) — drei der sechs Wirkungen sind jetzt *gemessen*.** Der echte Ausfall vom 2026-09-02, 19:19:20 bis 19:22:59, ist im Dauermitschnitt vollstaendig und lueckenlos erfasst; Analyse in `docs/hid-robustheit/ausfall-2026-09-02-bericht.md`, Rohdatenausschnitt in `docs/hid-robustheit/ausfall-2026-09-02-mitschnitt.log.gz`. **V1 belegt:** nach 37 s gingen die Messwert-Entities auf `NAN` bzw. auf die Marke `veraltet`, waehrend die Diagnose-Entities durchgehend im 10-s-Takt weiterschrieben. **V2 belegt:** Stufe 1 lief trotz sieben schwebender Control-Transfer(s) an, weil `STAGE1_INFLIGHT_WAIT_MS` ablief (`ups_hid:1405`) -- vor V2 haette sie hier unbegrenzt gewartet. **V5/F2 und V5/F4 belegt:** Stufe 3 ist erstmals gelaufen, der Disconnect feuerte 15 ms nach dem Loeschen von `prtpwr`, und das Geraet kam 1,2 s nach dem Wiedereinschalten unter neuer Busadresse zurueck -- genau die Beobachtung, die `pruefung-stufe3-stackwirkung.md` als die entscheidende benannt hatte. Der Ausfall endete **ohne** Stufe 4. **Weiterhin offen:** V3 (braucht den Vergleich von `window_ms` vor und nach dem naechsten OTA), V4 (die Entity veroeffentlichte durchgehend, ihr Rechenweg war in diesem Fall nicht auf der Probe), V7 (Doku, kein Laufzeitbeleg noetig).
 - 06-05: HA-Number-Entities 'Shutdown Delay'/'Start Delay' zeigen 0 s statt 60/30 s nach dem Flash -- der intern fuer shutdown_return()/NUT verwendete Sollwert ist korrekt (60/90), nur die Entity-Anzeige ist falsch (Root-Cause-Hypothese: pref_.load() in control_number.cpp laedt einen alten NVS-Wert 0 unter demselben object_id-Hash, der interne atomare Sollwert bleibt beim Konstruktions-Default). Funktional unkritisch fuer R4, aber vor T1 (Plan 06-06) zu klaeren -- weder Number-Bedienung noch ein zweiter Flashversuch waren in Plan 06-05 erlaubt, siehe 06-05-SUMMARY.md Abschnitt Deviations.
   - **Nachtrag 2026-09-16 (Gap-Closure an Plan 06-05, Anwenderfreigabe) -- aufgelöst.** Root Cause bestätigt: `number.py`s `to_code()` rief nie `cg.register_component()`, obwohl `UpsControlNumber` von `Component` erbt -- ESPHome hat `setup()`/`dump_config()` nie aufgerufen (kein NVS-Restore, kein `publish_state()`). Fix in `esphome-components` (Commit `60d504e`) + Regressionspruefung im Eltern-Repo (Commit `42e476a`). Korrektur-Flash (`upload_rc=0`, SHA `60d504ec82fc`) belegt per Entity-Inventar: `number:shutdown = 60 s`, `number:start = 30 s` (vorher `0 s`). Sicherheitsnetz erneut ohne Countdown. Details: `docs/shutdown-return-geraetetests.md` § "Nach dem Korrektur-Flash (Number-Registrierung)", `06-05-SUMMARY.md` § "Nachtrag: Number-Registrierung".
+- 06-06: Nachbereitung der Wandtests nicht erledigt -- Switch und Router haengen noch nicht wieder am USV-Ausgang (Anwender hat es bewusst zurueckgestellt, Homeoffice). Vorbedingung fuer 06-07 (echte Topologie in T3/T5). Siehe docs/shutdown-return-geraetetests.md Abschnitt 'Nachbereitung und offener Punkt'.
 
 ### Quick Tasks Completed
 
@@ -176,6 +180,6 @@ Keine.
 
 ## Session Continuity
 
-Last session: 2026-09-16T20:31:47.951Z
-Stopped at: Completed 06-05-PLAN.md
+Last session: 2026-09-17T08:17:56.840Z
+Stopped at: Completed 06-06-PLAN.md
 Resume file: None
