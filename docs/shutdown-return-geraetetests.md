@@ -13,6 +13,11 @@ Firmware-SHA: f0b5c5b6989c
 Produktivwert Low Threshold: 20 %
 Router-Umgang Wandtests: flash-b
 NUT am Router dauerhaft deaktiviert (Anwender 2026-09-16, 06-CONTEXT.md D-20)
+**Nachtrag 2026-09-17 (Aufgabe 2/3, Plan 06-07) -- D-20 bewusst revidiert:** Der Anwender hat NUT
+am Router vor T3 wieder aktiviert und laesst es dauerhaft aktiv (Begruendung: ein geordneter Halt
+auf FSD ist ihm lieber als der harte Stromverlust, wenn der Ausgang ohnehin wegfaellt). Der Router
+ist damit wieder NUT-Client. Einzelheiten und Auswirkung auf den T3-Erfolgssatz siehe § T3
+Beobachtung.
 Rollout-Freigabe: flash-b, 2026-09-16 (Anwenderentscheidung am Checkpoint dieses Plans)
 E-01-Variante: pause (0x0A = Shutdown Delay + Start Delay, danach 0x09 = Shutdown Delay; Vorgaben
 Shutdown Delay 60 s, Start Delay 30 s -- also 0x0A = 90 s, 0x09 = 60 s bei unveraenderten
@@ -494,8 +499,73 @@ Produktivstrecke ist daraus entstanden.
 
 ### Beobachtung
 
+**ABWEICHUNG von D-20 (bewusste Anwenderentscheidung, siehe § Ausgangslage-Nachtrag):** Der
+Anwender hat NUT am Router vor diesem Test wieder aktiviert und laesst es dauerhaft aktiv. Der
+Router ist damit wieder NUT-Client und faehrt -- wie vor D-20 -- selbst herunter, sobald FSD
+ansteht, statt erst mit dem Ausgang stromlos zu werden. **Die Klausel des T3-Erfolgssatzes "der
+Router ist nach D-20 kein NUT-Client und faehrt nicht vorher herunter" ist damit nicht belegt,
+sondern ausdruecklich widerlegt** -- dies ist keine Anwenderabweichung, sondern eine bewusste
+Entscheidung, siehe SUMMARY. Der uebrige Erfolgssatz (Trigger `auto`, FSD, Power-Cycle trotz
+Netzrueckkehr) bleibt unberuehrt und ist unten belegt.
 
-Verdikt: offen
+**Lauf 1 (20:21-20:36) -- Vorlauf, belegt NUR den Normalfall, NICHT die T3-Kerneigenschaft:**
+```
+20:21:13.811 ups.status="OL CHRG" ups.timer.shutdown="-1" battery.charge.low="90"   (Threshold gesetzt)
+20:27:43.806 ups.status="OB" battery.charge.low="90"                                (Netzstecker gezogen)
+20:32:52.105 [W][ups_hid:3373]: shutdown_return automatisch ausgeloest (auto): auf Batterie, LB, 0x09=-1, RunTimeToEmpty=2700 s
+20:32:52.478 Shutdown-Return Ergebnis = ok (auto): 0x0A=90 s, 0x09=60 s gesendet; Readback 0x09=60, 0x0A=90
+20:32:53.815 ups.status="FSD OB LB" ups.timer.shutdown="60"
+20:33:51.824 ups.status="FSD OB LB" ups.timer.shutdown="10"   (Netz beim Einstecken bereits weg, Restzeit < 20 s)
+20:33:56.712 FEHLER timed out                                 (Ausgang aus, ESP stromlos)
+20:36:34.054 ups.status="OL CHRG" ups.timer.shutdown="-1"     (alles zurueck, Anwender: "da war schon alles dunkel")
+```
+Der Anwender steckte erst ein, als der Ausgang schon aus war -- die Plan-Vorgabe (Einstecken bei
+`timer.shutdown` >= 20) wurde verpasst. Lauf 1 belegt nur den Normalfall (Countdown laeuft ab,
+Netz kommt danach zurueck, Ausgang bootet nach der Startverzoegerung), nicht die T3-Kerneigenschaft.
+
+**Lauf 2 (20:46-20:52) -- die T3-Kerneigenschaft, vollstaendig belegt.** Abweichendes Verfahren
+(Orchestrator-Vorschlag, schneller/batterieschonender): Threshold knapp unter die aktuelle Ladung
+(85 statt 90) statt Entladung bis 90 % abzuwarten -- nur 3 % Entladung noetig.
+```
+20:46:53.810 ups.status="OB" battery.charge="88" battery.charge.low="85"           (Netzstecker gezogen)
+20:48:23.825 ups.status="OB LB" battery.charge="85" battery.charge.low="85"        (LB erreicht)
+20:48:23.633 [W][ups_hid:3373]: shutdown_return automatisch ausgeloest (auto): auf Batterie, LB, 0x09=-1, RunTimeToEmpty=2550 s
+20:48:25.812 ups.status="FSD OB LB" ups.timer.shutdown="60"                        (Trigger 2 s nach LB)
+20:48:43.808 ups.status="FSD OB LB" ups.timer.shutdown="41"                        (Anwender steckt hier wieder ein)
+20:48:53.806 ups.status="FSD OL LB CHRG" ups.timer.shutdown="31"                   (Netz zurueck, FSD bleibt gesetzt)
+20:49:03.809 ups.status="FSD OL LB CHRG" ups.timer.shutdown="21"
+20:49:13.816 ups.status="FSD OL LB CHRG" ups.timer.shutdown="11"
+20:49:23.808 ups.status="FSD OL LB CHRG" ups.timer.shutdown="1"
+20:49:28.712 FEHLER timed out                                                       (Ausgang aus TROTZ anliegendem Netz)
+20:51:57.265 ups.status="OL CHRG" ups.timer.shutdown="-1"                          (USV schaltete nach ca. 30 s selbst wieder ein)
+```
+Vier aufeinanderfolgende `FSD OL`-Messungen (20:48:53-20:49:23) sind der Kernbeleg: die
+Netzrueckkehr zwischen LB und Ablauf des Shutdown Delay bricht die Abschaltung NICHT ab -- der
+Ausgang geht trotzdem aus (20:49:28.712) und kommt danach von selbst wieder an (20:51:57.265).
+`USV-Ausgang an` bestaetigt ON nach beiden Laeufen (Dauermitschnitt, `ausfall-dauerlauf.log`
+20:41:50.305 bzw. 20:51:57.285).
+
+**Zusatzbefund zum Abbruch-Knopf (Betriebsregel, siehe SUMMARY/Threat-Flags):** `FSD` in
+`ups.status` entsteht ausschliesslich aus dem USV-Readback (`nut_server.cpp:1090-1096`, D-10) --
+kein NUT-Client und keine Automatik kann es scharf setzen oder von sich aus abbrechen. Der einzige
+erreichbare Pfad zu "FSD veroeffentlicht, aber kein Power-Cycle" ist der manuelle Abbruch
+(`shutdown_return_cancel()`, Ergebnis `ok (abbruch)`, `ups_hid.cpp:3262`): FSD ist dann bereits
+draussen, ein am NUT haengender Router haelt (weil er die FSD-Zeile bereits gesehen hat), `-1`
+loescht den Countdown, der Strom faellt nie weg -- der Router bliebe unten, ohne den Power-Cycle,
+der ihn zurueckholt. **Betriebsregel: bei aktivem NUT am Router den Abbruch-Knopf nach einem
+Trigger nicht mehr druecken.**
+
+**Offener Punkt (Brief-Risiko "DelayBeforeStartup im Batteriebetrieb"), bewusst als offen
+gefuehrt:** Der Risikopunkt fragt, ob die Startverzoegerung auch greift, wenn das Netz beim
+Wiedereinschalten noch WEG ist. In Lauf 1 lag das Netz seit ca. 20:34 an (vor dem Wiedereinschalten
+um 20:36:34), in Lauf 2 seit 20:48:53 (vor dem Wiedereinschalten um 20:51:57). T1 (06-06) lief
+ebenfalls mit anliegendem Netz. **In keinem der drei belegten Laeufe war das Netz beim
+Wiedereinschalten weg** -- der Batteriebetriebsfall des Risikopunkts bleibt unbeantwortet, das
+Wiedereinschalten ist nur mit anliegendem Netz belegt.
+
+Verdikt: bestanden (Kerneigenschaft durch Lauf 2 vollstaendig belegt; D-20-Klausel des
+Erfolgssatzes ausdruecklich nicht erfuellt -- bewusste Anwenderabweichung, siehe oben; Lauf 1
+belegt nur den Vorlauf/Normalfall)
 
 ## T5
 
@@ -516,8 +586,26 @@ Verdikt: offen
 
 ### Beobachtung
 
+Fenster nach Lauf 1: 20:36:34.054 bis 20:41:35.807 (5 min 01 s), NUT-Status-Mitschnitt, 2-s-Takt:
+```
+20:36:34.054 ups.status="OL CHRG" ups.timer.shutdown="-1" battery.charge.low="20"
+20:41:35.807 ups.status="OL CHRG" ups.timer.shutdown="-1" battery.charge.low="20"
+```
+Genau **ein** Zustand ueber das gesamte Fenster, kein einziger Wechsel, **0** Zeilen mit `FSD` oder
+`LB`. `battery.charge.low` steht bereits wieder auf `20` (der interne Sollwert war seit dem letzten
+ESP-Boot aus dem Flash restauriert -- siehe Befund unten). Da `battery.charge` (88) deutlich ueber
+diesem Threshold liegt, war das LB-Flag im Netzbetrieb dieses Fensters nicht gesetzt -- nach der
+Plan-Regel gilt damit die Verdikt-Variante fuer den ungesetzten Fall (H3, `docs/shutdown-return.md`
+§ Regeln der Automatik).
 
-Verdikt: offen
+**Befund, der eine frühere Annahme widerlegt:** Nach Lauf 1 stand `battery.charge.low` sofort nach
+dem Boot auf `20` (sah wie eine Selbstheilung aus). Nach Lauf 2 (Threshold 85 vor dem Neustart)
+stand es nach dem Boot auf `85` (siehe § T6). Der Wert wird also aus dem Flash/NVS restauriert
+(letzter persistierter Sollwert), NICHT auf einen Produktivwert zurueckgesetzt -- in Lauf 1 war die
+90 offenbar noch nicht persistiert. **Es gibt keine Selbstheilung des Low Threshold** -- die
+Rueckstellung nach einem Test bleibt eine zwingend manuelle Handlung (siehe T-06-71).
+
+Verdikt: bestanden (LB-Flag im Netzbetrieb nicht gesetzt; Regel durch Host-Test H3 belegt)
 
 ## T6
 
@@ -536,8 +624,34 @@ Verdikt: offen
 
 ### Beobachtung
 
+Nach Lauf 2 blieb der Threshold zunaechst auf 85 (NUT-Mitschnitt `20:52:00.076 ...
+battery.charge.low="85"`). Der Anwender hat daraufhin auf den Produktivwert 20 % zurueckgestellt:
+```
+20:55:05.826 ups.status="OL CHRG" ups.timer.shutdown="-1" battery.charge.low="20"
+```
+Live-Readback dieser Aufgabe (`python3 tools/nut-vars.py`, 2026-09-17 21:00:11 CEST):
+```
+battery.charge 86
+battery.charge.low 20
+ups.status OL CHRG
+ups.timer.shutdown -1
+```
+`battery.charge.low` entspricht exakt dem in § Ausgangslage notierten Produktivwert
+(`Produktivwert Low Threshold: 20 %`), kein `FSD`, kein laufender Countdown.
 
-Verdikt: offen
+Verdikt: bestanden
+
+## Beendigung des NUT-Status-Mitschnitts (Aufgabe 3)
+
+Der in Plan 06-06 Aufgabe 3 vorsorglich fuer das Wartungsfenster gestartete NUT-Status-Mitschnitt
+(PID `2639199`, `--sekunden 604800` = 7 Tage, gestartet `2026-09-17 10:13:36`) hat seinen Zweck --
+FSD/Timer-Beobachtung fuer T3/T5/T6 -- vollstaendig erfuellt (siehe Rohzeilen oben, letzte Zeile vor
+der Beendigung `21:02:01.830 ups.status="OL CHRG" ups.timer.shutdown="-1" battery.charge.low="20"`).
+Da keine weiteren Geraetetests in dieser Phase anstehen, wurde der Prozess in dieser Aufgabe per
+`kill -TERM 2639199` beendet (`ps -p 2639199` liefert danach keinen Treffer mehr) -- Weiterlaufen
+waere Datensammlung ohne Zweck gewesen. Der Dauermitschnitt (`tools/ausfall-dauerlauf.sh`) laeuft
+davon unberuehrt unveraendert weiter (zweiter, dauerhafter Beobachtungskanal, D-14). Ab
+2026-09-17 21:02 CEST laeuft kein dedizierter NUT-Status-Mitschnitt mehr.
 
 ## Entities erst nach dem ersten Vorgang belegt
 
@@ -550,5 +664,27 @@ erwartetes Verhalten, kein Befund:
   `millis_since_shutdown_return()` `UINT32_MAX` liefert)
 
 ---
+
+Phase-6-Geraetetests abgeschlossen: 2026-09-17
+
+## Uebersicht T1-T6
+
+| Test | Verdikt | Kurzbeleg |
+|------|---------|-----------|
+| T1 | bestanden | DelayBeforeStartup ausgefuehrt (Aus->An 30,0 s = Start Delay), kein Taster noetig |
+| T2 | bestanden | Cancel griff (`abbruch`, Readback -1/-1), Ausgang blieb an, Trigger-Sperre waehrend Countdown zusaetzlich bestaetigt |
+| T3 | bestanden (D-20-Klausel des Erfolgssatzes ausdruecklich nicht erfuellt, siehe Beobachtung) | Lauf 2: Trigger `auto`, FSD ueber vier Messungen trotz `OL`, Ausgang aus und wieder an; Lauf 1 nur Vorlauf |
+| T4 | bestanden (Einschraenkung: Zwischenwerte nur Anwenderbeobachtung) | Kein Sprung auf 60, kein Boot-Cancel/-Retrigger, Cancel nach dem Boot log-bestaetigt |
+| T5 | bestanden (LB-Flag im Netzbetrieb nicht gesetzt; Regel durch Host-Test H3 belegt) | 5 min 01 s ohne einen einzigen Zustandswechsel, 0 Zeilen mit FSD/LB |
+| T6 | bestanden | `battery.charge.low` = 20 % (Produktivwert) per Live-NUT-Readback bestaetigt |
+
+Offene Punkte aus dieser Runde (kein Testverdikt, aber betrieblich relevant): die D-20-Klausel des
+T3-Erfolgssatzes ist durch die bewusste Anwenderabweichung (NUT am Router dauerhaft wieder aktiv)
+nicht erfuellt; der Brief-Risikopunkt "DelayBeforeStartup im Batteriebetrieb" bleibt unbeantwortet
+(in keinem Lauf war das Netz beim Wiedereinschalten weg); es gibt keine Selbstheilung des Low
+Threshold (T-06-71); Betriebsregel: bei aktivem NUT am Router den Abbruch-Knopf nach einem Trigger
+nicht mehr druecken (siehe § T3 Beobachtung, SUMMARY dieses Plans).
+
+---
 *Phase: 06-ups-gesteuerter-power-cycle-bei-low-battery-shutdown-return*
-*Testprotokoll angelegt: 2026-09-16, Geraetetermin: offen*
+*Testprotokoll angelegt: 2026-09-16, Geraetetermin: 2026-09-17*
