@@ -277,7 +277,7 @@ Boot-Cancel ausschließen, HID-Deskriptor der Ellipse ECO gegen die Usages 0x84:
 
 **Nicht-Ziele**: kein Router-Hang-Watchdog, keine Switch-Konfiguration; schaltbare Outlet-Gruppen
 nur dokumentieren, nicht ohne Rücksprache umsetzen. Router-Shutdown-Hook (R5) ist optional.
-**Plans:** 6/7 plans executed
+**Plans:** 7/7 plans executed
 
 Plans:
 **Wave 1**
@@ -306,7 +306,7 @@ Plans:
 
 **Wave 7** *(blocked on Wave 6 completion)*
 
-- [ ] 06-07-PLAN.md — T3/T5 in echter Topologie im Wartungsfenster, T6 Rueckstellung des Low Threshold (T3, T5, T6)
+- [x] 06-07-PLAN.md — T3/T5 in echter Topologie im Wartungsfenster, T6 Rueckstellung des Low Threshold (T3, T5, T6)
 
 **Cross-cutting constraints:**
 
@@ -327,7 +327,7 @@ der Phase 5 fallen — deren Frist läuft ab Abschluss von Phase 2.
 | 3. Upstream-Rückgabe | 0/TBD | Not started | - |
 | 4. Weg für neue USVs | 0/TBD | Not started | - |
 | 5. Dauerbetriebsnachweis | entfällt | Complete | 2026-09-16 |
-| 6. UPS-gesteuerter Power-Cycle bei Low Battery | 6/7 | In Progress|  |
+| 6. UPS-gesteuerter Power-Cycle bei Low Battery | 7/7 | In Progress|  |
 
 ## Abdeckung
 

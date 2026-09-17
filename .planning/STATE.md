@@ -4,15 +4,15 @@ milestone: v1.0
 current_phase: 06
 current_phase_name: UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)
 status: executing
-stopped_at: Completed 06-06-PLAN.md
-last_updated: "2026-09-17T08:18:13.236Z"
-last_activity: 2026-09-16
+stopped_at: Completed 06-07-PLAN.md
+last_updated: "2026-09-17T19:08:26.164Z"
+last_activity: 2026-09-17
 last_activity_desc: Phase 06 execution started
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 17
-  completed_plans: 16
+  completed_plans: 17
 milestone_name: milestone
 ---
 
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (aktualisiert 2026-08-23)
 
 ## Current Position
 
-Phase: 06 (UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)) — EXECUTING
+Phase: 06 (UPS-gesteuerter Power-Cycle bei Low Battery (shutdown.return)) — 7 von 7 Plaenen abgeschlossen (alle SUMMARYs vorhanden)
 Plan: 7 of 7
-Status: Ready to execute
-Last activity: 2026-09-16 — Phase 06 execution started
+Status: Phase 06 execution complete -- ready for /gsd-verify-work 06
+Last activity: 2026-09-17 — 06-07 (Hauptfall T3/T5/T6 in echter Topologie) abgeschlossen
 
 Progress: [██████░░░░] 60%
 
@@ -73,6 +73,7 @@ Progress: [██████░░░░] 60%
 | Phase 06 P04 | ~35min | 3 tasks | 13 files |
 | Phase 06 P05 | ~35min | 3 tasks | 1 files |
 | Phase 06 P06 | ~15min | 3 tasks | 3 files |
+| Phase 06 P07 | ~50min | 3 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -137,6 +138,8 @@ Vollständiges Entscheidungsprotokoll in PROJECT.md (Key Decisions). Für die ak
 - [Phase 06]: 06-05: Rollout-Freigabe flash-b (Anwender 2026-09-16) -- Router bleibt kein NUT-Client (D-20), kein Router-Ausfall in den Wandtests — R4 belegt (24 Lesungen a 5s nach dem Flash zeigen durchgehend keinen Countdown); upload_rc=0 im ersten und einzigen Anlauf
 - [Phase 06]: 06-06: D-17-Verdikt: DelayBeforeStartup ausgefuehrt = ja -- Ausgang kam in T1 automatisch (ohne USV-Taster) zurueck (09:59:46.269 aus, 10:00:16.260 an, Aus->An exakt 30 s = Start Delay); T3 (06-07) ist freigegeben
 - [Phase 06]: 06-06: FSD im NUT-Kanal fuer T1/T2/T4 bleibt unbelegt (dedizierter NUT-Status-Mitschnitt lief vor der Testsitzung ab); Nachbereitung (Switch/Router zurueck an den USV-Ausgang) ist noch nicht erledigt -- beides als offene Punkte/Vorbedingungen fuer 06-07 dokumentiert, nicht als erledigt behauptet
+- [Phase 06]: 06-07: D-20 bewusst revidiert -- der Anwender hat NUT am Router dauerhaft wieder aktiviert; die D-20-Klausel des T3-Erfolgssatzes ("Router ist kein NUT-Client und faehrt nicht vorher herunter") ist dadurch ausdruecklich nicht erfuellt, T3-Kerneigenschaft (auto-Trigger, FSD, Power-Cycle trotz Netzrueckkehr) bleibt vollstaendig belegt (Lauf 2) — Anwenderentscheidung: geordneter Halt des Routers auf FSD ist besser als harter Stromverlust mitten im Betrieb
+- [Phase 06]: 06-07: Keine Selbstheilung des Low Threshold -- der Wert wird nach einem ESP-Boot aus Flash/NVS restauriert (letzter persistierter Sollwert), nicht auf den Produktivwert zurueckgesetzt; die Rueckstellung nach einem Test bleibt zwingend manuell (T-06-71) — Beobachtet am Unterschied zwischen Lauf 1 (Post-Boot 20, bereits vor dem Test persistiert) und Lauf 2 (Post-Boot 85, der zuletzt geschriebene Testwert)
 
 ### Pending Todos
 
@@ -159,6 +162,7 @@ Keine.
 - 06-05: HA-Number-Entities 'Shutdown Delay'/'Start Delay' zeigen 0 s statt 60/30 s nach dem Flash -- der intern fuer shutdown_return()/NUT verwendete Sollwert ist korrekt (60/90), nur die Entity-Anzeige ist falsch (Root-Cause-Hypothese: pref_.load() in control_number.cpp laedt einen alten NVS-Wert 0 unter demselben object_id-Hash, der interne atomare Sollwert bleibt beim Konstruktions-Default). Funktional unkritisch fuer R4, aber vor T1 (Plan 06-06) zu klaeren -- weder Number-Bedienung noch ein zweiter Flashversuch waren in Plan 06-05 erlaubt, siehe 06-05-SUMMARY.md Abschnitt Deviations.
   - **Nachtrag 2026-09-16 (Gap-Closure an Plan 06-05, Anwenderfreigabe) -- aufgelöst.** Root Cause bestätigt: `number.py`s `to_code()` rief nie `cg.register_component()`, obwohl `UpsControlNumber` von `Component` erbt -- ESPHome hat `setup()`/`dump_config()` nie aufgerufen (kein NVS-Restore, kein `publish_state()`). Fix in `esphome-components` (Commit `60d504e`) + Regressionspruefung im Eltern-Repo (Commit `42e476a`). Korrektur-Flash (`upload_rc=0`, SHA `60d504ec82fc`) belegt per Entity-Inventar: `number:shutdown = 60 s`, `number:start = 30 s` (vorher `0 s`). Sicherheitsnetz erneut ohne Countdown. Details: `docs/shutdown-return-geraetetests.md` § "Nach dem Korrektur-Flash (Number-Registrierung)", `06-05-SUMMARY.md` § "Nachtrag: Number-Registrierung".
 - 06-06: Nachbereitung der Wandtests nicht erledigt -- Switch und Router haengen noch nicht wieder am USV-Ausgang (Anwender hat es bewusst zurueckgestellt, Homeoffice). Vorbedingung fuer 06-07 (echte Topologie in T3/T5). Siehe docs/shutdown-return-geraetetests.md Abschnitt 'Nachbereitung und offener Punkt'.
+- 06-07: Brief-Risikopunkt "DelayBeforeStartup im Batteriebetrieb" bleibt unbeantwortet -- in keinem der drei belegten Laeufe (T1 06-06, T3-Lauf1, T3-Lauf2) war das Netz beim Wiedereinschalten tatsaechlich weg. Betriebsregel dokumentiert: Abbruch-Knopf nach einem Trigger nicht mehr druecken, solange NUT am Router aktiv ist (Router bliebe sonst ohne Power-Cycle unten). D-20 ("NUT am Router dauerhaft deaktiviert") ist durch bewusste Anwenderentscheidung dauerhaft revidiert -- 06-CONTEXT.md/PROJECT.md muessten das bei einem Phasenuebergang nachziehen.
 
 ### Quick Tasks Completed
 
@@ -180,6 +184,6 @@ Keine.
 
 ## Session Continuity
 
-Last session: 2026-09-17T08:17:56.840Z
-Stopped at: Completed 06-06-PLAN.md
+Last session: 2026-09-17T19:08:26.102Z
+Stopped at: Completed 06-07-PLAN.md
 Resume file: None
