@@ -60,6 +60,8 @@ schritt_kind_repo_sauber() {
 
 schritt "tests/shutdown_return_deskriptor_test.sh" "${ROOT}/tests/shutdown_return_deskriptor_test.sh"
 schritt "tests/shutdown_return_host_test.sh" "${ROOT}/tests/shutdown_return_host_test.sh"
+schritt "tests/hid_antwort_host_test.sh" "${ROOT}/tests/hid_antwort_host_test.sh"
+schritt "tests/hid_antwort_verdrahtung_test.sh" "${ROOT}/tests/hid_antwort_verdrahtung_test.sh"
 schritt "tests/shutdown_return_test.sh" "${ROOT}/tests/shutdown_return_test.sh"
 schritt "tests/nut_fsd_test.sh" "${ROOT}/tests/nut_fsd_test.sh"
 schritt "tests/hid_coverage_test.sh" "${ROOT}/tests/hid_coverage_test.sh"

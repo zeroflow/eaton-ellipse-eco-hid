@@ -14,6 +14,8 @@ using esphome::ups_hid::ShutdownReturnAusloeser;
 using esphome::ups_hid::ShutdownReturnBeobachtung;
 using esphome::ups_hid::ShutdownReturnFlanke;
 using esphome::ups_hid::ShutdownReturnWerte;
+using esphome::ups_hid::ShutdownReturnZeugen;
+using esphome::ups_hid::shutdown_return_widerspruch;
 using esphome::ups_hid::shutdown_return_ausloeser_marke;
 using esphome::ups_hid::shutdown_return_berechne;
 using esphome::ups_hid::shutdown_return_r8_warnung;
@@ -42,6 +44,29 @@ ShutdownReturnBeobachtung beob(bool frisch, bool countdown_bekannt, bool auf_bat
   b.low_battery = low_battery;
   b.countdown_shutdown_s = countdown_shutdown_s;
   return b;
+}
+
+// Wie beob(), mit ausdruecklicher Plausibilitaet (Regel 3, Fehlausloesung 2026-10-21).
+ShutdownReturnBeobachtung beob_p(bool auf_batterie, bool low_battery, int32_t countdown_shutdown_s, bool plausibel) {
+  ShutdownReturnBeobachtung b = beob(true, true, auf_batterie, low_battery, countdown_shutdown_s);
+  b.plausibel = plausibel;
+  return b;
+}
+
+// Zeugen fuer shutdown_return_widerspruch(). Rohbits des Statusreports plus Ladung,
+// Abschaltgrenze und Last desselben Zyklus.
+ShutdownReturnZeugen zeugen(bool ac_present, bool charging, bool below_limit, bool overload, float ladung,
+                            float grenze, float last) {
+  ShutdownReturnZeugen z{};
+  z.status_bits_gelesen = true;
+  z.ac_present = ac_present;
+  z.charging = charging;
+  z.below_remaining_capacity_limit = below_limit;
+  z.overload = overload;
+  z.ladung_prozent = ladung;
+  z.ladegrenze_prozent = grenze;
+  z.last_prozent = last;
+  return z;
 }
 }  // namespace
 
@@ -102,8 +127,8 @@ int main() {
   {
     // H1: frisch=false mit Bedingung wahr -> KEINER und kein Zustandswechsel;
     // danach frisch, Bedingung falsch -> KEINER; danach frisch, Bedingung
-    // wahr mit 0x09=-1 -> AUTO (die zweite Beobachtung setzt die Referenz
-    // FALSCH, die dritte ist die steigende Flanke daraus).
+    // wahr mit 0x09=-1 -> erst KEINER (1/2, Entprellung), dann AUTO (die zweite
+    // Beobachtung setzt die Referenz FALSCH, die vierte bestaetigt die Flanke).
     ShutdownReturnFlanke f;
     auto a1 = f.bewerte(beob(false, true, true, true, vorgaben::KEIN_COUNTDOWN));
     pruefe("H1: frisch=false mit Bedingung wahr -> KEINER", a1 == ShutdownReturnAusloeser::KEINER);
@@ -111,7 +136,10 @@ int main() {
     auto a2 = f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
     pruefe("H1: danach frisch, Bedingung falsch -> KEINER", a2 == ShutdownReturnAusloeser::KEINER);
     auto a3 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
-    pruefe("H1: danach frisch, Bedingung wahr, 0x09=-1 -> AUTO", a3 == ShutdownReturnAusloeser::AUTO);
+    pruefe("H1: danach frisch, Bedingung wahr, 0x09=-1 -> KEINER (1/2, Entprellung)",
+           a3 == ShutdownReturnAusloeser::KEINER);
+    auto a4 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H1: zweite wahre Beobachtung in Folge -> AUTO", a4 == ShutdownReturnAusloeser::AUTO);
   }
 
   {
@@ -119,6 +147,7 @@ int main() {
     // Beobachtungen mit Bedingung wahr jeweils KEINER (R3).
     ShutdownReturnFlanke f;
     f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
     auto ausloeser = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
     pruefe("H2: steigende Flanke -> AUTO (Vorbereitung)", ausloeser == ShutdownReturnAusloeser::AUTO);
     f.melde_ergebnis(true);
@@ -158,11 +187,14 @@ int main() {
   }
 
   {
-    // H5: erste gueltige Beobachtung nach dem Start mit Bedingung wahr und
-    // 0x09=-1 -> BOOT (Vorgabe trigger_on_boot=true).
+    // H5: erste gueltige Beobachtungen nach dem Start mit Bedingung wahr und
+    // 0x09=-1 -> erst KEINER (1/2), dann BOOT (Vorgabe trigger_on_boot=true).
     ShutdownReturnFlanke f;
+    auto a1 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H5: erste gueltige Beobachtung wahr, 0x09=-1 -> KEINER (1/2, Entprellung)",
+           a1 == ShutdownReturnAusloeser::KEINER);
     auto a = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
-    pruefe("H5: erste gueltige Beobachtung wahr, 0x09=-1 -> BOOT (trigger_on_boot=true)",
+    pruefe("H5: zweite gueltige Beobachtung wahr, 0x09=-1 -> BOOT (trigger_on_boot=true)",
            a == ShutdownReturnAusloeser::BOOT);
   }
 
@@ -185,6 +217,7 @@ int main() {
     ShutdownReturnFlanke f;
     f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
     f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
     f.melde_ergebnis(true);
 
     auto a1 = f.bewerte(beob(true, true, false, false, 30));
@@ -200,7 +233,9 @@ int main() {
     pruefe("H7: falsch mit -1 -> KEINER (jetzt scharf)", a4 == ShutdownReturnAusloeser::KEINER);
 
     auto a5 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
-    pruefe("H7: wahr mit -1 -> AUTO (D-08)", a5 == ShutdownReturnAusloeser::AUTO);
+    pruefe("H7: wahr mit -1 -> KEINER (1/2, Entprellung)", a5 == ShutdownReturnAusloeser::KEINER);
+    auto a6 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H7: noch einmal wahr mit -1 -> AUTO (D-08)", a6 == ShutdownReturnAusloeser::AUTO);
   }
 
   {
@@ -211,6 +246,9 @@ int main() {
     auto a_unbekannt = f.bewerte(beob(true, false, true, true, vorgaben::KEIN_COUNTDOWN));
     pruefe("H8: countdown_bekannt=false -> KEINER ohne Zustandswechsel",
            a_unbekannt == ShutdownReturnAusloeser::KEINER);
+    auto a_erste = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H8: die unbekannte Beobachtung zaehlt nicht als Bestaetigung -> KEINER (1/2)",
+           a_erste == ShutdownReturnAusloeser::KEINER);
     auto a_flanke = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
     pruefe("H8: eine vorher gesehene falsche Bedingung bleibt Referenz fuer die Flanke -> AUTO",
            a_flanke == ShutdownReturnAusloeser::AUTO);
@@ -221,6 +259,7 @@ int main() {
     // (ausstehend).
     ShutdownReturnFlanke f;
     f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
     auto a = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
     pruefe("H9: steigende Flanke -> AUTO (Vorbereitung)", a == ShutdownReturnAusloeser::AUTO);
     auto a2 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
@@ -231,7 +270,7 @@ int main() {
   {
     // H10: set_trigger_on_boot(false); erste gueltige Beobachtung wahr mit
     // -1 -> KEINER; weitere wahr mit -1 -> KEINER; falsch mit -1 -> KEINER;
-    // wahr mit -1 -> AUTO (R4-Wortlaut abschaltbar).
+    // wahr mit -1 -> KEINER (1/2), noch einmal wahr -> AUTO (R4-Wortlaut abschaltbar).
     ShutdownReturnFlanke f;
     f.set_trigger_on_boot(false);
     auto a1 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
@@ -242,7 +281,9 @@ int main() {
     auto a3 = f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
     pruefe("H10: falsch mit -1 -> KEINER", a3 == ShutdownReturnAusloeser::KEINER);
     auto a4 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
-    pruefe("H10: wahr mit -1 -> AUTO (R4-Wortlaut abschaltbar)", a4 == ShutdownReturnAusloeser::AUTO);
+    pruefe("H10: wahr mit -1 -> KEINER (1/2, Entprellung)", a4 == ShutdownReturnAusloeser::KEINER);
+    auto a5 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("H10: noch einmal wahr mit -1 -> AUTO (R4-Wortlaut abschaltbar)", a5 == ShutdownReturnAusloeser::AUTO);
   }
 
   {
@@ -252,6 +293,7 @@ int main() {
     // falsch mit -1 und danach wahr mit -1 -> AUTO (neues Ereignis).
     ShutdownReturnFlanke f;
     f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
     auto a1 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
     pruefe("H11: steigende Flanke -> AUTO (Vorbereitung)", a1 == ShutdownReturnAusloeser::AUTO);
     f.melde_ergebnis(false);
@@ -271,8 +313,9 @@ int main() {
            a4 == ShutdownReturnAusloeser::KEINER);
 
     f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
     auto a5 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
-    pruefe("H11: falsch mit -1 und danach wahr mit -1 -> AUTO (neues Ereignis)",
+    pruefe("H11: falsch mit -1 und danach zweimal wahr mit -1 -> AUTO (neues Ereignis)",
            a5 == ShutdownReturnAusloeser::AUTO);
   }
 
@@ -280,8 +323,9 @@ int main() {
     // H12: BOOT, melde_ergebnis(false), naechste wahr mit -1 -> BOOT
     // (Wiederholung behaelt den Ausloeser).
     ShutdownReturnFlanke f;
+    f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
     auto a1 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
-    pruefe("H12: erste gueltige Beobachtung wahr mit -1 -> BOOT", a1 == ShutdownReturnAusloeser::BOOT);
+    pruefe("H12: zwei gueltige Beobachtungen wahr mit -1 -> BOOT", a1 == ShutdownReturnAusloeser::BOOT);
     f.melde_ergebnis(false);
     auto a2 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
     pruefe("H12: naechste wahr mit -1 -> BOOT (Wiederholung behaelt den Ausloeser)",
@@ -296,6 +340,231 @@ int main() {
     pruefe("H13: shutdown_return_r8_warnung(60, 45.0f) == false", shutdown_return_r8_warnung(60, 45.0f) == false);
     pruefe("H13: shutdown_return_r8_warnung(60, NAN) == false",
            shutdown_return_r8_warnung(60, std::nanf("")) == false);
+  }
+
+  // ---- Entprellung (Regel 3a, Fehlausloesung 2026-10-21) ----
+
+  {
+    // E1: F, T -> KEINER mit wahr_in_folge()==1; T -> AUTO. BESTAETIGUNGEN ist 2.
+    ShutdownReturnFlanke f;
+    pruefe("E1: BESTAETIGUNGEN == 2", vorgaben::BESTAETIGUNGEN == 2);
+    f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    auto a1 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("E1: erste wahre Beobachtung -> KEINER, wahr_in_folge()==1",
+           a1 == ShutdownReturnAusloeser::KEINER && f.wahr_in_folge() == 1);
+    auto a2 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("E1: zweite wahre Beobachtung in Folge -> AUTO", a2 == ShutdownReturnAusloeser::AUTO);
+  }
+
+  {
+    // E2: abwechselnd F, T ueber zehn Zyklen -> nie ein Ausloeser (jedes F setzt zurueck).
+    ShutdownReturnFlanke f;
+    bool nie = true;
+    for (int i = 0; i < 10; i++) {
+      if (f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN)) != ShutdownReturnAusloeser::KEINER ||
+          f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN)) != ShutdownReturnAusloeser::KEINER) {
+        nie = false;
+      }
+    }
+    pruefe("E2: F, T im Wechsel ueber zehn Zyklen -> nie ein Ausloeser", nie);
+  }
+
+  {
+    // E3: Boot mit einzelnem wahren Rahmen: T, F -> nie BOOT; danach T, T -> AUTO (nicht BOOT).
+    ShutdownReturnFlanke f;
+    auto a1 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    auto a2 = f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    pruefe("E3: Boot, einzelner wahrer Rahmen, dann falsch -> kein BOOT",
+           a1 == ShutdownReturnAusloeser::KEINER && a2 == ShutdownReturnAusloeser::KEINER);
+    f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    auto a4 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("E3: danach zweimal wahr -> AUTO, nicht BOOT", a4 == ShutdownReturnAusloeser::AUTO);
+  }
+
+  {
+    // E4: eine veraltete Beobachtung zwischen zwei wahren setzt die Zaehlung nicht zurueck
+    // und zaehlt nicht mit: F, T, T(frisch=false), T -> AUTO erst beim letzten.
+    ShutdownReturnFlanke f;
+    f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    auto a1 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    auto a2 = f.bewerte(beob(false, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("E4: veraltete Beobachtung dazwischen zaehlt nicht mit (wahr_in_folge()==1)",
+           a1 == ShutdownReturnAusloeser::KEINER && a2 == ShutdownReturnAusloeser::KEINER && f.wahr_in_folge() == 1);
+    auto a3 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("E4: naechste frische wahre Beobachtung -> AUTO", a3 == ShutdownReturnAusloeser::AUTO);
+  }
+
+  {
+    // C1: Abbruch heisst Abbruch. F, T mit laufendem Countdown (z. B. manuell gesetzt),
+    // danach Countdown abgebrochen (0x09=-1) bei weiter wahrer Bedingung -> nie AUTO, bis
+    // die Bedingung einmal frisch falsch war. Gleiches Verhalten wie vor der Entprellung.
+    ShutdownReturnFlanke f;
+    f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    auto a1 = f.bewerte(beob(true, true, true, true, 55));
+    auto a2 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    auto a3 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("C1: wahr mit laufendem Countdown, danach abgebrochen -> kein AUTO",
+           a1 == ShutdownReturnAusloeser::KEINER && a2 == ShutdownReturnAusloeser::KEINER &&
+               a3 == ShutdownReturnAusloeser::KEINER);
+  }
+
+  {
+    // C2: dasselbe direkt nach dem Boot: erste Beobachtung wahr mit laufendem Countdown,
+    // dann abgebrochen -> nie BOOT (D-05, H6).
+    ShutdownReturnFlanke f;
+    auto a1 = f.bewerte(beob(true, true, true, true, 40));
+    auto a2 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    auto a3 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    pruefe("C2: Boot mit laufendem Countdown, danach abgebrochen -> kein BOOT",
+           a1 == ShutdownReturnAusloeser::KEINER && a2 == ShutdownReturnAusloeser::KEINER &&
+               a3 == ShutdownReturnAusloeser::KEINER && !f.scharf());
+  }
+
+  // ---- Plausibilitaet: shutdown_return_widerspruch() ----
+
+  {
+    // P1: der Rahmen vom 2026-10-21 (raw 0xE6: ACPresent=0, BelowLimit=1, Charging=1,
+    // NeedReplacement=1; Overload/ShutdownImminent gesetzt) gegen Ladung 100 %, Grenze 20 %,
+    // Last 8 % -> Widerspruch.
+    pruefe("P1: Rahmen 0xE6 mit 100 %/20 %/8 % -> Widerspruch",
+           shutdown_return_widerspruch(zeugen(false, true, true, true, 100.0f, 20.0f, 8.0f)) != nullptr);
+    // Jeder Zeuge einzeln.
+    pruefe("P1a: nur Charging ohne ACPresent -> Widerspruch",
+           shutdown_return_widerspruch(zeugen(false, true, false, false, 50.0f, 20.0f, 8.0f)) != nullptr);
+    pruefe("P1b: nur BelowLimit bei 100 % gegen 20 % -> Widerspruch",
+           shutdown_return_widerspruch(zeugen(false, false, true, false, 100.0f, 20.0f, 8.0f)) != nullptr);
+    pruefe("P1c: nur Overload bei 8 % Last -> Widerspruch",
+           shutdown_return_widerspruch(zeugen(false, false, false, true, 15.0f, 20.0f, 8.0f)) != nullptr);
+  }
+
+  {
+    // P2: echte Ausloesungen am Geraet (docs/shutdown-return-geraetetests.md, T3) sind
+    // plausibel: Lauf 2 85 %/85 %, Lauf 1 90 %/90 %, Charging=0, kein Overload.
+    pruefe("P2: T3 Lauf 2 (85 %/85 %, Last 8 %) -> plausibel",
+           shutdown_return_widerspruch(zeugen(false, false, true, false, 85.0f, 85.0f, 8.0f)) == nullptr);
+    pruefe("P2: T3 Lauf 1 (90 %/90 %, Last 8 %) -> plausibel",
+           shutdown_return_widerspruch(zeugen(false, false, true, false, 90.0f, 90.0f, 8.0f)) == nullptr);
+    pruefe("P2: echter Tiefstand (18 %/20 %) -> plausibel",
+           shutdown_return_widerspruch(zeugen(false, false, true, false, 18.0f, 20.0f, 8.0f)) == nullptr);
+  }
+
+  {
+    // P3: Grenzen des LB-Spielraums (5 Prozentpunkte): 25 gegen 20 plausibel, 26 nicht.
+    pruefe("P3: BelowLimit bei 25 % gegen 20 % (Grenze + 5) -> plausibel",
+           shutdown_return_widerspruch(zeugen(false, false, true, false, 25.0f, 20.0f, 8.0f)) == nullptr);
+    pruefe("P3: BelowLimit bei 26 % gegen 20 % (Grenze + 6) -> Widerspruch",
+           shutdown_return_widerspruch(zeugen(false, false, true, false, 26.0f, 20.0f, 8.0f)) != nullptr);
+  }
+
+  {
+    // P4: Grenzen der Overload-Pruefung (50 % Last): 49 Widerspruch, 50 plausibel.
+    pruefe("P4: Overload bei 49 % Last -> Widerspruch",
+           shutdown_return_widerspruch(zeugen(false, false, false, true, 15.0f, 20.0f, 49.0f)) != nullptr);
+    pruefe("P4: Overload bei 50 % Last -> plausibel",
+           shutdown_return_widerspruch(zeugen(false, false, false, true, 15.0f, 20.0f, 50.0f)) == nullptr);
+  }
+
+  {
+    // P5: unbekannte Messwerte (NAN) heben die Pruefung auf, die sie braucht -- nicht die
+    // anderen. Ohne gelesene Rohbits (andere Protokolle) gibt es keinen Widerspruch.
+    pruefe("P5: BelowLimit, Ladung NAN -> plausibel",
+           shutdown_return_widerspruch(zeugen(false, false, true, false, NAN, 20.0f, 8.0f)) == nullptr);
+    pruefe("P5: BelowLimit, Grenze NAN -> plausibel",
+           shutdown_return_widerspruch(zeugen(false, false, true, false, 100.0f, NAN, 8.0f)) == nullptr);
+    pruefe("P5: Overload, Last NAN -> plausibel",
+           shutdown_return_widerspruch(zeugen(false, false, false, true, 15.0f, 20.0f, NAN)) == nullptr);
+    pruefe("P5: Charging ohne ACPresent greift auch ohne Messwerte",
+           shutdown_return_widerspruch(zeugen(false, true, false, false, NAN, NAN, NAN)) != nullptr);
+    ShutdownReturnZeugen ohne_bits = zeugen(false, true, true, true, 100.0f, 20.0f, 8.0f);
+    ohne_bits.status_bits_gelesen = false;
+    pruefe("P5: Rohbits nicht gelesen (anderes Protokoll) -> kein Widerspruch",
+           shutdown_return_widerspruch(ohne_bits) == nullptr);
+  }
+
+  {
+    // P6: Netzbetrieb mit Laden ist kein Widerspruch (Charging mit ACPresent).
+    pruefe("P6: ACPresent und Charging -> plausibel",
+           shutdown_return_widerspruch(zeugen(true, true, false, false, 80.0f, 20.0f, 8.0f)) == nullptr);
+  }
+
+  // ---- Plausibilitaet in der Zustandsmaschine (Regel 3) ----
+
+  {
+    // PF1: F, dann beliebig viele unplausible wahre Beobachtungen -> nie ein Ausloeser.
+    ShutdownReturnFlanke f;
+    f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    bool nie = true;
+    for (int i = 0; i < 5; i++) {
+      if (f.bewerte(beob_p(true, true, vorgaben::KEIN_COUNTDOWN, false)) != ShutdownReturnAusloeser::KEINER) {
+        nie = false;
+      }
+    }
+    pruefe("PF1: fuenfmal unplausibel wahr -> nie ein Ausloeser, wahr_in_folge()==0", nie && f.wahr_in_folge() == 0);
+  }
+
+  {
+    // PF2: eine unplausible Beobachtung zwischen zwei plausiblen wahren zaehlt nicht und
+    // setzt nicht zurueck: F, T, T(unplausibel), T -> AUTO beim letzten.
+    ShutdownReturnFlanke f;
+    f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    auto a1 = f.bewerte(beob_p(true, true, vorgaben::KEIN_COUNTDOWN, true));
+    auto a2 = f.bewerte(beob_p(true, true, vorgaben::KEIN_COUNTDOWN, false));
+    auto a3 = f.bewerte(beob_p(true, true, vorgaben::KEIN_COUNTDOWN, true));
+    pruefe("PF2: F, T, T(unplausibel), T -> KEINER, KEINER, AUTO",
+           a1 == ShutdownReturnAusloeser::KEINER && a2 == ShutdownReturnAusloeser::KEINER &&
+               a3 == ShutdownReturnAusloeser::AUTO);
+  }
+
+  {
+    // PF3: Plausibilitaet ist nur ein Veto gegen WAHR -- eine falsche Bedingung schaltet
+    // auch mit plausibel=false neu scharf (Regel 6).
+    ShutdownReturnFlanke f;
+    f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    f.melde_ergebnis(true);
+    pruefe("PF3: nach AUTO+melde(true) nicht scharf", !f.scharf());
+    f.bewerte(beob_p(false, false, vorgaben::KEIN_COUNTDOWN, false));
+    pruefe("PF3: falsche Bedingung mit plausibel=false schaltet trotzdem neu scharf", f.scharf());
+  }
+
+  {
+    // V2: Vorfall 2026-10-21 mit allen drei Schichten der Automatik: der fremde Rahmen
+    // ist laut Zeugen unplausibel; selbst zweimal hintereinander loest er nicht aus.
+    const char *w = shutdown_return_widerspruch(zeugen(false, true, true, true, 100.0f, 20.0f, 8.0f));
+    ShutdownReturnFlanke f;
+    f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    auto a1 = f.bewerte(beob_p(true, true, vorgaben::KEIN_COUNTDOWN, w == nullptr));
+    auto a2 = f.bewerte(beob_p(true, true, vorgaben::KEIN_COUNTDOWN, w == nullptr));
+    pruefe("V2: Rahmen 0xE6 zweimal in Folge -> unplausibel, kein Ausloeser",
+           w != nullptr && a1 == ShutdownReturnAusloeser::KEINER && a2 == ShutdownReturnAusloeser::KEINER);
+  }
+
+  {
+    // V3: T3 Lauf 2 (echte Ausloesung) bleibt erhalten: OB ohne LB, dann LB bei 85 %/85 %
+    // zweimal plausibel -> AUTO nach der Bestaetigung.
+    const char *w = shutdown_return_widerspruch(zeugen(false, false, true, false, 85.0f, 85.0f, 8.0f));
+    ShutdownReturnFlanke f;
+    f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    f.bewerte(beob_p(true, false, vorgaben::KEIN_COUNTDOWN, true));
+    auto a1 = f.bewerte(beob_p(true, true, vorgaben::KEIN_COUNTDOWN, w == nullptr));
+    auto a2 = f.bewerte(beob_p(true, true, vorgaben::KEIN_COUNTDOWN, w == nullptr));
+    pruefe("V3: T3 Lauf 2 -> KEINER (1/2), dann AUTO",
+           w == nullptr && a1 == ShutdownReturnAusloeser::KEINER && a2 == ShutdownReturnAusloeser::AUTO);
+  }
+
+  {
+    // V1: Fehlausloesung 2026-10-21 23:13:05 (.planning/debug/shutdown-return-fehlausloesung.md).
+    // 23:12:45 frisch, Bedingung falsch, 0x09=-1 (Referenz FALSCH). 23:13:05 ein einzelner
+    // fremder 0x01-Rahmen (raw 0xE6): auf Batterie + LB, 0x09=-1. 23:13:14 wieder normal.
+    // Eine Einzelbeobachtung darf keinen Power-Cycle ausloesen.
+    ShutdownReturnFlanke f;
+    auto a1 = f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    auto a2 = f.bewerte(beob(true, true, true, true, vorgaben::KEIN_COUNTDOWN));
+    auto a3 = f.bewerte(beob(true, true, false, false, vorgaben::KEIN_COUNTDOWN));
+    pruefe("V1: Vorfall 2026-10-21 (F, einzelner fremder Rahmen T, F) -> nie ein Ausloeser",
+           a1 == ShutdownReturnAusloeser::KEINER && a2 == ShutdownReturnAusloeser::KEINER &&
+               a3 == ShutdownReturnAusloeser::KEINER);
   }
 
   std::printf("\n");
