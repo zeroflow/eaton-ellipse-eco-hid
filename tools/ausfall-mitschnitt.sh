@@ -23,6 +23,15 @@
 #                                                     (Europe/Vienna) genau eine Datei
 #                                                     dauerlauf-JJJJ-MM-TT.log
 #
+# Tagesdateien: Beim Tageswechsel (Lokaltag, TZ der Umgebung) wird die Vortagsdatei
+# im Hintergrund mit "nice -n 19 xz -6e" gepackt (-> .log.xz); beim Start werden
+# liegengebliebene Vortagsdateien gepackt. Es wird NIE etwas geloescht, gekuerzt
+# oder ueberschrieben: xz entfernt die Quelle nur nach erfolgreichem Packen und
+# verweigert, wenn das Ziel schon existiert. Ein Plattenschutz pausiert die
+# Aufzeichnung unter MIN_FREI_GB (Marken "### pausiert" / "### fortgesetzt"),
+# statt etwas zu loeschen. Eine Sperre (.mitschnitt.lock) verhindert einen zweiten
+# Mitschnitt auf dasselbe Verzeichnis.
+#
 # Danach auswerten (eine oder mehrere Dateien oder Verzeichnisse; .log, .log.xz
 # und .log.gz, zeilenweise gelesen):
 #   tools/ausfall-mitschnitt.sh --auswerten <datei|verzeichnis>...
@@ -43,12 +52,18 @@
 # Umgebungsvariablen:
 #   MINUTEN   Laufzeit in Minuten (Default 30); 0 = Dauerlauf
 #   GERAET    Hostname oder Adresse des Geraets (Default: device_name aus der YAML)
+#   MIN_FREI_GB        Plattenschutz: unter dieser Zahl freier GB (df -BG) wird
+#                      pausiert (Default 5)
+#   PLATTEN_PRUEFUNG_S Mindestabstand der Platzmessungen in Sekunden (Default 60)
 # Test-Haken (nur fuer tests/ausfall_mitschnitt_test.sh):
 #   MITSCHNITT_TESTUHR_START        Epoch-Sekunden; ersetzt die Systemuhr durch einen
 #                                   deterministischen Zaehler
 #   MITSCHNITT_TESTUHR_SCHRITT_MS   Millisekunden je Uhrabfrage (Default 1000)
+#   MITSCHNITT_FREI_GB_DATEI        Datei, aus der der freie Platz gelesen wird
+#                                   (statt df)
 #
-# Exitcodes: 0 fertig, 2 Aufruffehler, 3 Geraet nicht erreichbar
+# Exitcodes: 0 fertig, 2 Aufruffehler, 3 Geraet nicht erreichbar,
+#            4 Verzeichnis ist bereits von einem anderen Mitschnitt belegt (Sperre)
 set -uo pipefail
 
 # Die Leseschleife hinter der Pipeline laeuft damit in der Hauptshell, nicht in
@@ -94,8 +109,80 @@ iso_aus_uhr() {
 ausgabe_fd=""
 offener_tag=""
 
-# Haken fuer das Packen der Vortagsdatei beim Tageswechsel (Task 2).
-vortag_packen() { :; }
+# Packen im Hintergrund. Der Aufruf "nice -n 19 xz -6e --" ist die gesperrte
+# Entscheidung des Anwenders (gleiches Verhaeltnis wie -9e bei weniger Speicher).
+# Bewusst KEIN Erzwingen- und KEIN Behalten-Schalter: existiert das Ziel (.xz)
+# schon, verweigert xz und laesst die Quelle stehen; die Quelle entfernt xz nur
+# nach erfolgreichem Packen, bei SIGTERM raeumt es sein unvollstaendiges Ziel weg.
+# So geht nie eine Datei verloren. Fehlermeldungen von xz landen im Journal.
+# Der Sperr-Deskriptor wird im Kind geschlossen, damit ein langlaufendes xz die
+# Sperre nicht ueber das Ende des Mitschnitts hinaus festhaelt. (Der Deskriptor
+# der Tagesdatei ist an beiden Aufrufstellen bereits geschlossen bzw. noch nie
+# geoeffnet.)
+vortag_packen() {
+  nice -n 19 xz -6e -- "$@" {sperre_fd}>&- &
+}
+
+# Beim Start liegengebliebene Vortagsdateien (Datum kleiner als heute) packen --
+# in EINEM Hintergrund-xz nacheinander. Die heutige Datei bleibt ungepackt, andere
+# Dateien im Verzeichnis werden nicht angefasst.
+altlasten_packen() {
+  local datei tag heute alte=()
+  uhr
+  printf -v heute '%(%Y-%m-%d)T' "$uhr_s"
+  shopt -s nullglob
+  for datei in "${ziel}"/dauerlauf-????-??-??.log; do
+    tag="${datei##*/dauerlauf-}"
+    tag="${tag%.log}"
+    [[ "$tag" < "$heute" ]] && alte+=("$datei")
+  done
+  shopt -u nullglob
+  (( ${#alte[@]} > 0 )) || return 0
+  vortag_packen "${alte[@]}"
+}
+
+# ==================== Plattenschutz ====================
+# Misst den freien Platz in GB (Setzt frei_gb; leer = Messung unbrauchbar).
+# Hoechstens ein df je PLATTEN_PRUEFUNG_S, nicht je Zeile.
+pausiert=0
+letzte_pruefung=0
+messung_gewarnt=0
+frei_messen() {
+  local roh=""
+  frei_gb=""
+  if [[ -n "$frei_datei" ]]; then
+    read -r roh < "$frei_datei" 2>/dev/null || true
+  else
+    roh="$(df -P -BG -- "$messpfad" 2>/dev/null | awk 'NR == 2 { print $4 }')"
+    roh="${roh%G}"
+  fi
+  if [[ "$roh" =~ ^[0-9]+$ ]]; then
+    frei_gb=$(( 10#$roh ))
+  elif (( ! messung_gewarnt )); then
+    # Lieber ein ENOSPC-Risiko als ein stiller Ausfall des Kanals: weiter aufzeichnen.
+    messung_gewarnt=1
+    echo "Warnung: freier Platz unter ${messpfad} nicht messbar -- Aufzeichnung laeuft weiter." >&2
+  fi
+}
+
+# Pausiert/setzt fort je nach Platz. Erwartet frische Uhr (uhr_s).
+platte_pruefen() {
+  local abstand=$(( uhr_s - letzte_pruefung ))
+  # Springt die Uhr zurueck (abstand < 0), wird sofort gemessen.
+  (( abstand >= platten_pruefung_s || abstand < 0 )) || return 0
+  letzte_pruefung="$uhr_s"
+  frei_messen
+  [[ -n "$frei_gb" ]] || return 0
+  if (( ! pausiert && frei_gb < min_frei_gb )); then
+    pausiert=1
+    echo "Plattenschutz: nur ${frei_gb} GB frei (Schwelle ${min_frei_gb}) -- Aufzeichnung pausiert." >&2
+    marke pausiert " frei=${frei_gb}"
+  elif (( pausiert && frei_gb >= min_frei_gb )); then
+    pausiert=0
+    echo "Plattenschutz: wieder ${frei_gb} GB frei -- Aufzeichnung fortgesetzt." >&2
+    marke fortgesetzt " frei=${frei_gb}"
+  fi
+}
 
 oeffne_tagesdatei() {
   local tag="$1" datei="${ziel}/dauerlauf-${1}.log"
@@ -323,6 +410,17 @@ schritt_ms="${MITSCHNITT_TESTUHR_SCHRITT_MS:-1000}"
   || { echo "Fehler: MITSCHNITT_TESTUHR_SCHRITT_MS muss eine ganze Zahl sein." >&2; exit 2; }
 schritt_ms=$(( 10#$schritt_ms ))
 
+# Plattenschutz-Parameter: ebenfalls reine Ziffern (Grund wie oben).
+min_frei_gb="${MIN_FREI_GB-5}"
+platten_pruefung_s="${PLATTEN_PRUEFUNG_S-60}"
+frei_datei="${MITSCHNITT_FREI_GB_DATEI:-}"
+[[ "$min_frei_gb" =~ ^[0-9]+$ ]] \
+  || { echo "Fehler: MIN_FREI_GB muss eine ganze Zahl sein." >&2; exit 2; }
+[[ "$platten_pruefung_s" =~ ^[0-9]+$ ]] \
+  || { echo "Fehler: PLATTEN_PRUEFUNG_S muss eine ganze Zahl sein." >&2; exit 2; }
+min_frei_gb=$(( 10#$min_frei_gb ))
+platten_pruefung_s=$(( 10#$platten_pruefung_s ))
+
 # MINUTEN=0 (Dauerlauf, D-15.3): das Argument ist ein Verzeichnis mit einer
 # Tagesdatei je Lokaltag. Sonst (Kurzmodus): eine einzelne Datei wie bisher.
 dauerlauf=0
@@ -338,6 +436,17 @@ if (( minuten == 0 )); then
   fi
   mkdir -p "$ziel" || { echo "Fehler: ${ziel} nicht anlegbar." >&2; exit 2; }
   chmod 700 "$ziel"
+  # Sperre gegen Doppelstart: ein zweiter Mitschnitt auf dasselbe Verzeichnis
+  # wuerde beim Start die Tagesdatei des ersten packen, waehrend dieser noch
+  # hineinschreibt -- das waere Datenverlust. Die Sperre haelt der offene
+  # Deskriptor bis zum Ende des Prozesses.
+  exec {sperre_fd}>>"${ziel}/.mitschnitt.lock" \
+    || { echo "Fehler: Sperrdatei in ${ziel} nicht anlegbar." >&2; exit 2; }
+  if ! flock -n "$sperre_fd"; then
+    echo "Fehler: ${ziel} ist bereits von einem anderen Mitschnitt belegt." >&2
+    exit 4
+  fi
+  messpfad="$ziel"
   anzeige="$ziel"
 else
   if [[ -n "${1:-}" ]]; then
@@ -346,6 +455,11 @@ else
     printf -v protokoll '%s/ausfall-%(%Y%m%d-%H%M%S)T.log' "$PROJECT_DIR" -1
   fi
   anzeige="$protokoll"
+  # Platzhalter, damit die Umleitung {sperre_fd}>&- unten auch ohne Sperre gilt.
+  exec {sperre_fd}</dev/null
+  messpfad="${protokoll%/*}"
+  [[ "$protokoll" == */* ]] || messpfad="."
+  messpfad="${messpfad:-/}"
 fi
 
 nutzer="$(sed -n 's/^web_username:[[:space:]]*//p' "${PROJECT_DIR}/secrets.yaml" 2>/dev/null | tr -d '"' | tail -1)"
@@ -381,6 +495,12 @@ if ! curl -s -o /dev/null --max-time 8 ${zugang[@]+"${zugang[@]}"} "http://${ger
   exit 3
 fi
 
+# Altlasten erst NACH der Erreichbarkeitspruefung: sonst wuerde der Neustart-Takt
+# von systemd bei offline Geraet jedes angefangene xz wieder abschiessen.
+if (( dauerlauf )); then
+  altlasten_packen
+fi
+
 # Kurzmodus: die Datei einmal oeffnen (anhaengend, nie kuerzend), kein Tageswechsel.
 if (( ! dauerlauf )); then
   exec {ausgabe_fd}>>"$protokoll" || { echo "Fehler: ${protokoll} nicht beschreibbar." >&2; exit 2; }
@@ -404,15 +524,21 @@ fi
 ende=$(( SECONDS + minuten * 60 ))
 while (( minuten == 0 || SECONDS < ende )); do
   marke verbunden
+  platte_pruefen
   # sed -u entfernt vorab, was nicht gespeichert werden soll: das abschliessende
   # CR, alle ANSI-Farbcodes (rohe ESC-Bytes); ausgegeben werden nur data:-Zeilen.
   # Die Rahmung (id:, event:, retry:, Leerzeilen) faellt damit weg.
+  # Der Sperr-Deskriptor wird fuer curl und sed geschlossen: ein ueberlebender
+  # curl-Prozess soll die Sperre nicht nach einem Neustart des Mitschnitts halten.
   curl -s -N --connect-timeout 3 --max-time 300 ${zugang[@]+"${zugang[@]}"} \
-       "http://${geraet}/events" 2>/dev/null \
-    | sed -u -n -e 's/\r$//' -e 's/\x1b\[[0-9;]*m//g' -e '/^data:/p' \
+       "http://${geraet}/events" 2>/dev/null {sperre_fd}>&- \
+    | sed -u -n -e 's/\r$//' -e 's/\x1b\[[0-9;]*m//g' -e '/^data:/p' {sperre_fd}>&- \
     | while IFS= read -r zeile; do
         uhr
         tagesdatei_pruefen
+        platte_pruefen
+        # Pause: data-Zeilen werden verworfen, Marken laufen weiter.
+        (( pausiert )) && continue
         printf '%(%H:%M:%S)T.%s %s\n' "$uhr_s" "$uhr_ms" "$zeile" >&"$ausgabe_fd"
       done
   # D-15.1: den Exitcode von curl UNMITTELBAR retten -- vor jedem weiteren

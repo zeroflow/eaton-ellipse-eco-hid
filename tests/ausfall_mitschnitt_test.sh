@@ -431,4 +431,190 @@ else
   ok "Quelltext: kein externes date, lastpipe gesetzt"
 fi
 
+# ---------------------------------------------------------------------------
+# Tageswechsel, Packen, Altlasten, Nie-loeschen, Plattenschutz, Sperre
+# ---------------------------------------------------------------------------
+
+inhalt_von() {
+  case "$1" in
+    *.xz) xz -dc -- "$1" ;;
+    *) cat -- "$1" ;;
+  esac
+}
+
+# 13) Tageswechsel + Altlasten + Nie-loeschen in EINEM vorab befuellten
+#     Verzeichnis. Testuhr startet 23:59:40 am 2026-03-04; zwei Sitzungen mit
+#     zusammen 40 data-Zeilen ueberschreiten Mitternacht.
+stub13="$(neuer_stub)"
+ziel13="${work}/dl13"
+mkdir -p "$ziel13"
+printf '### tagesbeginn 2026-03-01T00:00:00+01:00\n00:00:01.000 data: alt-eins\n' > "${ziel13}/dauerlauf-2026-03-01.log"
+printf '### tagesbeginn 2026-03-02T00:00:00+01:00\n00:00:01.000 data: alt-zwei\n' | xz -c > "${ziel13}/dauerlauf-2026-03-02.log.xz"
+echo "fremde notiz" > "${ziel13}/notiz.txt"
+printf '### tagesbeginn 2026-03-04T00:00:00+01:00\n00:00:01.000 data: vorhanden\n' > "${ziel13}/dauerlauf-2026-03-04.log"
+cp "${ziel13}/dauerlauf-2026-03-02.log.xz" "${work}/zwei-vorher.xz"
+inventar=()
+for f in dauerlauf-2026-03-01.log dauerlauf-2026-03-02.log.xz notiz.txt; do
+  inventar+=("${f%.xz} $(inhalt_von "${ziel13}/${f}" | sha256sum | cut -d' ' -f1)")
+done
+sse_datei "${stub13}/sitzung-1.sse" S1 10
+sse_datei "${stub13}/sitzung-2.sse" S2 10
+echo 7 > "${stub13}/sitzung-2.rc"
+echo 100 > "${stub13}/frei"
+starte_lauf "$stub13" "${work}/aus13" "MINUTEN=0" "MITSCHNITT_FREI_GB_DATEI=${stub13}/frei" \
+  "MITSCHNITT_TESTUHR_START=$(epoch '2026-03-04 23:59:40')" "MITSCHNITT_TESTUHR_SCHRITT_MS=1000" \
+  -- "$ziel13"
+pid13=$lauf_pid
+if ! warte_auf '[[ -f "${stub13}/fertig" && -f "${ziel13}/dauerlauf-2026-03-04.log.xz" && ! -f "${ziel13}/dauerlauf-2026-03-04.log" && -f "${ziel13}/dauerlauf-2026-03-01.log.xz" && ! -f "${ziel13}/dauerlauf-2026-03-01.log" ]]'; then
+  fail "Tageswechsel/Altlasten: Vortage werden nicht gepackt (Ablauf: $(ls "$ziel13" | tr '\n' ' '))"
+  beende_lauf "$pid13"
+else
+  warte_auf '(( $(zaehle "^### abgerissen" "${ziel13}/dauerlauf-2026-03-05.log") >= 1 ))'
+  beende_lauf "$pid13"
+  tag4="${ziel13}/dauerlauf-2026-03-04.log.xz"
+  tag5="${ziel13}/dauerlauf-2026-03-05.log"
+  kennungen="$( (xz -dc -- "$tag4"; cat -- "$tag5") | grep -oE '<<S[12]-[0-9]+-[sl]>>' | sort | uniq -c)"
+  fehlt_inventar=""
+  for e in "${inventar[@]}"; do
+    base="${e% *}"; soll="${e#* }"; gefunden=""
+    for kand in "${ziel13}/${base}" "${ziel13}/${base}.xz"; do
+      [[ -f "$kand" ]] && [[ "$(inhalt_von "$kand" | sha256sum | cut -d' ' -f1)" == "$soll" ]] && gefunden=1
+    done
+    [[ -n "$gefunden" ]] || fehlt_inventar="${fehlt_inventar} ${base}"
+  done
+  if ! xz -t -- "$tag4" "${ziel13}/dauerlauf-2026-03-01.log.xz" 2>/dev/null; then
+    fail "Gepackte Tagesdateien sind kein gueltiges xz-Archiv"
+  elif [[ ! -f "$tag5" ]]; then
+    fail "Tagesdatei des neuen Tages dauerlauf-2026-03-05.log fehlt (oder wurde gepackt)"
+  elif [[ "$(head -1 "$tag5")" != "### tagesbeginn 2026-03-05T"* ]]; then
+    fail "Neue Tagesdatei beginnt nicht mit '### tagesbeginn 2026-03-05T...'"
+  elif [[ "$(echo "$kennungen" | wc -l)" -ne 40 || -n "$(echo "$kennungen" | grep -vE '^ +1 ')" ]]; then
+    fail "Nicht jede der 40 Kennungen steht genau einmal ueber beide Tagesdateien (Zeilen: $(echo "$kennungen" | wc -l))"
+  elif grep -E ' data: ' "$tag5" | grep -vqE '^00:'; then
+    fail "data-Zeilen des neuen Tages beginnen nicht mit 00:"
+  elif [[ "$(inhalt_von "$tag4" | head -2)" != "$(printf '### tagesbeginn 2026-03-04T00:00:00+01:00\n00:00:01.000 data: vorhanden')" ]]; then
+    fail "Vorab vorhandene Tagesdatei 2026-03-04 beginnt nicht mehr mit ihren zwei Zeilen"
+  elif [[ "$(inhalt_von "$tag4" | grep -c '^### tagesbeginn')" -ne 1 ]]; then
+    fail "Bei Neustart mitten am Tag wurde eine zweite tagesbeginn-Marke geschrieben"
+  elif ! cmp -s "${ziel13}/dauerlauf-2026-03-02.log.xz" "${work}/zwei-vorher.xz"; then
+    fail "Vorab gepackte Datei dauerlauf-2026-03-02.log.xz ist nicht mehr byte-identisch"
+  elif [[ "$(cat "${ziel13}/notiz.txt")" != "fremde notiz" ]]; then
+    fail "Fremde Datei notiz.txt wurde veraendert"
+  elif [[ -n "$fehlt_inventar" ]]; then
+    fail "Nie loeschen verletzt: Inhalt nicht mehr auffindbar fuer:${fehlt_inventar}"
+  else
+    ok "Tageswechsel packt Vortag per xz, Altlasten beim Start gepackt, 40 Kennungen genau einmal, nichts verloren"
+  fi
+fi
+
+# 14) Plattenschutz: frei=100, 3, 3, 100 (Schwelle 5, Pruefung bei jeder Zeile).
+stub14="$(neuer_stub)"
+ziel14="${work}/dl14"
+echo 100 > "${stub14}/frei"
+for n in 1 2 3 4; do
+  sse_datei "${stub14}/sitzung-${n}.sse" "P${n}" 3
+done
+echo 100 > "${stub14}/sitzung-1.frei"
+echo 3 > "${stub14}/sitzung-2.frei"
+echo 3 > "${stub14}/sitzung-3.frei"
+echo 100 > "${stub14}/sitzung-4.frei"
+tag14="${ziel14}/dauerlauf-2026-03-04.log"
+starte_lauf "$stub14" "${work}/aus14" "MINUTEN=0" "MITSCHNITT_FREI_GB_DATEI=${stub14}/frei" \
+  "MIN_FREI_GB=5" "PLATTEN_PRUEFUNG_S=0" \
+  "MITSCHNITT_TESTUHR_START=$(epoch '2026-03-04 12:00:00')" "MITSCHNITT_TESTUHR_SCHRITT_MS=100" \
+  -- "$ziel14"
+pid14=$lauf_pid
+if ! warte_auf '[[ -f "${stub14}/fertig" ]] && (( $(zaehle "^### abgerissen" "$tag14") >= 5 ))'; then
+  fail "Plattenschutz: Lauf erreicht die fuenfte Sitzung nicht"
+  beende_lauf "$pid14"
+else
+  # Sperre: ein zweiter Start auf dasselbe Verzeichnis, waehrend der erste laeuft.
+  stub14b="$(neuer_stub)"
+  ( export PATH="${work}/bin:${PATH}" GERAET=stubgeraet TZ=Europe/Vienna STUB_DIR="$stub14b" TMPDIR="$work" MINUTEN=0
+    timeout 10 "$SKRIPT" "$ziel14" > "${work}/aus14b" 2>&1 )
+  rc14b=$?
+  beende_lauf "$pid14"
+  pausiert_n="$(zaehle '^### pausiert .* frei=3$' "$tag14")"
+  fortges_n="$(zaehle '^### fortgesetzt .* frei=100$' "$tag14")"
+  reihenfolge="$(grep -nE '^### (pausiert|fortgesetzt)' "$tag14" | sed 's/^[0-9]*:### \([a-z]*\) .*/\1/' | tr '\n' ' ')"
+  if [[ "$pausiert_n" -ne 1 || "$fortges_n" -ne 1 ]]; then
+    fail "Plattenschutz: erwartet je eine pausiert- (frei=3) und fortgesetzt-Marke (frei=100), gefunden ${pausiert_n}/${fortges_n}"
+  elif [[ "$reihenfolge" != "pausiert fortgesetzt " ]]; then
+    fail "Plattenschutz: Reihenfolge der Marken ist '${reihenfolge}'"
+  elif ! grep -qF '<<P1-01-s>>' "$tag14" || ! grep -qF '<<P4-03-l>>' "$tag14"; then
+    fail "Plattenschutz: Kennungen aus Sitzung 1 und 4 fehlen"
+  elif grep -qE '<<P[23]-' "$tag14"; then
+    fail "Plattenschutz: Kennungen aus den pausierten Sitzungen 2/3 wurden trotzdem geschrieben"
+  elif [[ "$(zaehle '^### abgerissen' "$tag14")" -lt 5 || "$(zaehle '^### verbunden' "$tag14")" -lt 5 ]]; then
+    fail "Plattenschutz: verbunden/abgerissen-Marken liefen waehrend der Pause nicht weiter"
+  else
+    ok "Plattenschutz: genau eine pausiert- und eine fortgesetzt-Marke, Pausendaten verworfen, Marken laufen weiter"
+  fi
+  if [[ $rc14b -ne 4 ]]; then
+    fail "Zweiter Start auf dasselbe Verzeichnis endet mit Exitcode ${rc14b}, nicht 4 (Sperre)"
+  else
+    ok "Sperre: zweiter Start auf dasselbe Verzeichnis endet mit Exitcode 4"
+  fi
+fi
+
+# 15) Echte Platzmessung (df): unerreichbare Schwelle -> pausiert, nichts geschrieben.
+stub15="$(neuer_stub)"
+ziel15="${work}/dl15"
+sse_datei "${stub15}/sitzung-1.sse" D1 2
+tag15="${ziel15}/dauerlauf-2026-03-04.log"
+starte_lauf "$stub15" "${work}/aus15" "MINUTEN=0" "MIN_FREI_GB=999999999" "PLATTEN_PRUEFUNG_S=0" \
+  "MITSCHNITT_TESTUHR_START=$(epoch '2026-03-04 12:00:00')" "MITSCHNITT_TESTUHR_SCHRITT_MS=100" \
+  -- "$ziel15"
+pid15=$lauf_pid
+if ! warte_auf '(( $(zaehle "^### abgerissen" "$tag15") >= 2 ))'; then
+  fail "df-Messung: Lauf erreicht keine zwei Abbruchmarken"
+  beende_lauf "$pid15"
+else
+  beende_lauf "$pid15"
+  if [[ "$(zaehle '^### pausiert .* frei=[0-9]+$' "$tag15")" -ne 1 ]]; then
+    fail "df-Messung: erwartet genau eine pausiert-Marke mit frei=<zahl>"
+  elif grep -qF '<<D1-' "$tag15"; then
+    fail "df-Messung: data-Zeilen wurden trotz Pause geschrieben"
+  else
+    ok "Platzmessung per df: unerreichbare Schwelle pausiert die Aufzeichnung"
+  fi
+fi
+
+# 16) Ungueltige Zahlen in MIN_FREI_GB / PLATTEN_PRUEFUNG_S: Exit 2, nichts angelegt.
+stub16="$(neuer_stub)"
+alle16=1
+for kombi in "MIN_FREI_GB=abc" "MIN_FREI_GB=1+1" "MIN_FREI_GB=" "PLATTEN_PRUEFUNG_S=x[\$(touch ${work}/pwned)]" "PLATTEN_PRUEFUNG_S=-5"; do
+  env PATH="${work}/bin:${PATH}" GERAET=stubgeraet STUB_DIR="$stub16" TMPDIR="$work" MINUTEN=0 "$kombi" \
+    "$SKRIPT" "${work}/dl16" > /dev/null 2>&1
+  rc16=$?
+  if [[ $rc16 -ne 2 ]]; then
+    fail "Ungueltiger Wert '${kombi}' endet mit Exitcode ${rc16}, nicht 2"
+    alle16=0
+  fi
+done
+if [[ -e "${work}/pwned" ]]; then
+  fail "Ungueltiger Wert wurde als Code ausgewertet (pwned-Datei entstanden)"
+elif [[ -e "${work}/dl16" ]]; then
+  fail "Ungueltige Zahlen: Verzeichnis wurde trotzdem angelegt"
+elif (( alle16 )); then
+  ok "Ungueltige Zahlen in MIN_FREI_GB/PLATTEN_PRUEFUNG_S enden mit Exitcode 2, ohne Code-Auswertung"
+fi
+
+# 17) Quelltext: loeschen nie, xz nur als 'nice -n 19 xz -6e --' (ohne Erzwingen/Behalten).
+nc="$(grep -v '^[[:space:]]*#' "$SKRIPT")"
+rm_zeilen="$(echo "$nc" | grep -E '(^|[[:space:];|&(])rm([[:space:]]|$)' | grep -v 'rm -rf "\$netrc_dir"' || true)"
+if [[ -n "$rm_zeilen" ]]; then
+  fail "Skript loescht ausser dem netrc-Verzeichnis etwas: ${rm_zeilen}"
+elif echo "$nc" | grep -qE -- '-delete|unlink|truncate|shred|(^|[[:space:]])mv([[:space:]]|$)'; then
+  fail "Skript enthaelt -delete/unlink/truncate/shred/mv"
+elif ! echo "$nc" | grep -q 'nice -n 19 xz -6e --'; then
+  fail "Skript enthaelt nicht den gesperrten Aufruf 'nice -n 19 xz -6e --'"
+elif echo "$nc" | grep -E '\bxz\b' | grep -qE -- '--force|--keep|[[:space:]]-[[:alnum:]]*[fk]'; then
+  fail "xz-Aufruf traegt einen Erzwingen- oder Behalten-Schalter"
+elif echo "$nc" | grep -qE '7z|zstd|brotli|bzip3|gzip -'; then
+  fail "Skript verwendet ein anderes Kompressionswerkzeug als xz"
+else
+  ok "Quelltext: nichts wird geloescht, xz nur als 'nice -n 19 xz -6e --' ohne Erzwingen/Behalten"
+fi
+
 exit $fehler
