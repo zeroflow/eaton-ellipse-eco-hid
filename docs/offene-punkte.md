@@ -242,7 +242,10 @@ VBUS-Festverdrahtung, ein anderes Gerät), nicht *gemessen*. Am Produktivgerät 
 provoziert (unverändert `.planning/PROJECT.md`, „Out of Scope").
 
 **Billigster Wirkungsnachweis, ohne provozierten Ausfall:** beim nächsten *echten* Ausfall im
-Dauermitschnitt (`~/.local/state/eaton-ausfall/ausfall-dauerlauf.log`) prüfen,
+Dauermitschnitt prüfen (Verzeichnis `~/.local/state/eaton-ausfall/dauerlauf/` mit Tagesdateien
+`dauerlauf-JJJJ-MM-TT.log`, Vortage als `.log.xz`; auswerten mit
+`tools/ausfall-mitschnitt.sh --auswerten <verzeichnis>`; bis 2026-11-02 war es die Einzeldatei
+`ausfall-dauerlauf.log`),
 1. ob Stufe 3 überhaupt anläuft (`Erholungsstufe 3 beauftragt: Root-Port stromlos schalten`
    im Log bzw. `usb_recovery_cycles` steigt), und
 2. ob die USV danach **ohne** einen Neustart der Stufe 4 zurückkommt (`New USB device

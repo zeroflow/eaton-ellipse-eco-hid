@@ -8,10 +8,16 @@
 # neu (Restart=always). Ohne "loginctl enable-linger" wuerde der Dienst mit
 # der letzten Sitzung enden -- genau das soll er nicht.
 #
-# Kosten (D-14, gemessen, nicht geschaetzt): 6 MiB/h, 164 MiB/Tag, rund 2 GiB
-# ueber 14 Tage bei 76 GB frei -- zwei Groessenordnungen Abstand. Ein
-# Ringpuffer ist ausdruecklich NICHT vorgesehen; "status" unten meldet die
-# Dateigroesse, damit eine Abweichung auffaellt.
+# Kosten (gemessen am 2026-11-02, nicht geschaetzt): Die urspruengliche Einzeldatei
+# wuchs auf 13 GB in 68 Tagen (~190 MB/Tag, nie rotiert), am 2026-11-01 kam es zu
+# ENOSPC, und ein date-Aufruf je Zeile hatte in 9 Tagen 12 h CPU verbrannt. Seit
+# dem Umbau gilt: nur data:-Zeilen und Marken, Zeitstempel ohne Prozessabspaltung,
+# je Lokaltag eine Datei dauerlauf-JJJJ-MM-TT.log im Protokollverzeichnis, Vortage
+# per "nice -n 19 xz -6e" gepackt. Erwartet werden ~3-4 MB/Tag gepackt, ~1,3 GB/Jahr.
+# Es wird NIE etwas geloescht (kein Ringpuffer); statt dessen pausiert der
+# Plattenschutz (MIN_FREI_GB, Default 5) die Aufzeichnung mit einer Marke.
+# "status" unten meldet Dateianzahl und Gesamtgroesse, damit eine Abweichung
+# auffaellt.
 #
 # Aufruf:
 #   tools/ausfall-dauerlauf.sh installieren [--nur-unit-schreiben]
@@ -26,7 +32,12 @@
 #
 # Umgebungsvariablen:
 #   PROTOKOLL_DIR   eigener Ablageort des Dauerprotokolls, Default
-#                   ${XDG_STATE_HOME:-$HOME/.local/state}/eaton-ausfall
+#                   ${XDG_STATE_HOME:-$HOME/.local/state}/eaton-ausfall;
+#                   die Tagesdateien liegen darin im Unterverzeichnis dauerlauf/
+#
+# tools/ausfall-mitschnitt.service im Repo ist eine Kopie der Unit, die dieses
+# Skript erzeugt (tests/ausfall_mitschnitt_test.sh vergleicht beide). Eine
+# Aenderung an unit_inhalt() braucht dort dieselbe Aenderung.
 #
 # Sicherheit (T-02-03): die Unit uebergibt weder Benutzername noch Kennwort
 # als Kommandozeilenargument -- tools/ausfall-mitschnitt.sh liest beides
@@ -47,7 +58,7 @@ UNIT_NAME="ausfall-mitschnitt.service"
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 UNIT_PFAD="${UNIT_DIR}/${UNIT_NAME}"
 PROTOKOLL_DIR="${PROTOKOLL_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/eaton-ausfall}"
-PROTOKOLL="${PROTOKOLL_DIR}/ausfall-dauerlauf.log"
+PROTOKOLL_VERZ="${PROTOKOLL_DIR}/dauerlauf"
 
 usage() {
   cat <<USAGE
@@ -58,15 +69,18 @@ Befehle:
                                         Schalter zusaetzlich aktivieren und
                                         Linger setzen (ruft systemctl/loginctl)
   starten                              Dienst starten
-  status                               Aktivzustand, Protokollpfad, Groesse,
-                                        Zeilenzahl, letzte Zeile, moegliche
-                                        Geraeteneustarts (curl_rc != 28)
+  status                               Aktivzustand, Protokollverzeichnis, Anzahl
+                                        und Groesse der Tagesdateien, aktuelle
+                                        Tagesdatei (Groesse, Zeilen, letzte Zeile),
+                                        moegliche Geraeteneustarts (curl_rc != 28)
+                                        und Plattenschutz-Pausen
   stoppen                              Dienst anhalten, ohne ihn zu deaktivieren
   deinstallieren                       Unit deaktivieren und entfernen
-                                        (Protokoll bleibt unangetastet)
+                                        (Protokolle bleiben unangetastet)
 
 Umgebungsvariablen:
-  PROTOKOLL_DIR   Ablageort des Dauerprotokolls
+  PROTOKOLL_DIR   Ablageort des Dauerprotokolls; die Tagesdateien liegen im
+                  Unterverzeichnis dauerlauf/
                   (Default: \${XDG_STATE_HOME:-\$HOME/.local/state}/eaton-ausfall)
 
 Exitcodes:
@@ -81,6 +95,11 @@ systemd_erreichbar() {
   systemctl --user show-environment >/dev/null 2>&1
 }
 
+# Nice=10 statt 19 fuer den Mitschnitt selbst, damit die Millisekunden-Zeitstempel
+# unter Last nicht verzoegern; das xz im Kind setzt sich per "nice -n 19" ohnehin
+# ans Ende, und die Idle-IO-Klasse erbt es. TZ ist explizit gesetzt, damit die
+# Tagesgrenze nicht von der Umgebung abhaengt. Kommentare gehoeren nicht in die
+# Unit selbst (sonst stimmt der Vergleich mit tools/ausfall-mitschnitt.service nicht).
 unit_inhalt() {
   cat <<UNIT
 [Unit]
@@ -91,9 +110,12 @@ After=network-online.target
 Type=simple
 WorkingDirectory=${PROJECT_DIR}
 Environment=MINUTEN=0
-ExecStart=${PROJECT_DIR}/tools/ausfall-mitschnitt.sh ${PROTOKOLL}
+Environment=TZ=Europe/Vienna
+ExecStart=${PROJECT_DIR}/tools/ausfall-mitschnitt.sh ${PROTOKOLL_VERZ}/
 Restart=always
 RestartSec=10
+Nice=10
+IOSchedulingClass=idle
 
 [Install]
 WantedBy=default.target
@@ -114,8 +136,8 @@ installieren() {
     return 0
   fi
 
-  mkdir -p "$PROTOKOLL_DIR"
-  chmod 700 "$PROTOKOLL_DIR"
+  mkdir -p "$PROTOKOLL_VERZ"
+  chmod 700 "$PROTOKOLL_DIR" "$PROTOKOLL_VERZ"
 
   if ! systemd_erreichbar; then
     echo "Fehler: systemd-User-Instanz nicht erreichbar. Unit-Datei liegt unter" >&2
@@ -159,7 +181,29 @@ deinstallieren() {
   systemctl --user disable --now "$UNIT_NAME" >/dev/null 2>&1 || true
   rm -f "$UNIT_PFAD"
   systemctl --user daemon-reload
-  echo "Unit entfernt. Protokoll bleibt unangetastet: ${PROTOKOLL}"
+  echo "Unit entfernt. Protokolle bleiben unangetastet: ${PROTOKOLL_VERZ}"
+}
+
+# Zaehlt Tagesdateien (.log und .log.xz) im Verzeichnis. Eigene Funktion, damit
+# nullglob nur hier gilt und der Rueckgabestatus unter "set -e" 0 bleibt.
+tagesdateien_zaehlen() {
+  local d n_log=0 n_xz=0
+  shopt -s nullglob
+  for d in "$PROTOKOLL_VERZ"/dauerlauf-????-??-??.log; do n_log=$((n_log + 1)); done
+  for d in "$PROTOKOLL_VERZ"/dauerlauf-????-??-??.log.xz; do n_xz=$((n_xz + 1)); done
+  shopt -u nullglob
+  echo "${n_log} ungepackt (.log), ${n_xz} gepackt (.log.xz)"
+  return 0
+}
+
+# Letzte (lexikografisch groesste) ungepackte Tagesdatei = die aktuelle.
+aktuelle_tagesdatei() {
+  local d letzte=""
+  shopt -s nullglob
+  for d in "$PROTOKOLL_VERZ"/dauerlauf-????-??-??.log; do letzte="$d"; done
+  shopt -u nullglob
+  echo "$letzte"
+  return 0
 }
 
 status() {
@@ -171,27 +215,38 @@ status() {
   aktiv="$(systemctl --user is-active "$UNIT_NAME" 2>/dev/null || true)"
   [[ -z "$aktiv" ]] && aktiv="unbekannt"
   echo "Aktivzustand: ${aktiv}"
-  echo "Protokoll: ${PROTOKOLL}"
-  if [[ -f "$PROTOKOLL" ]]; then
-    local groesse_b zeilen letzte neustarts
-    groesse_b="$(stat -c%s "$PROTOKOLL" 2>/dev/null || echo 0)"
-    zeilen="$(wc -l < "$PROTOKOLL" 2>/dev/null || echo 0)"
-    letzte="$(tail -1 "$PROTOKOLL" 2>/dev/null || true)"
-    # awk statt einer grep-Pipeline: "grep" (auch "-v"/"-c") beendet sich mit
-    # Exitcode 1, wenn die Trefferzahl 0 ist. Unter "pipefail" ist der
-    # Exitcode einer Pipeline der des am weitesten rechts stehenden
-    # FEHLGESCHLAGENEN Gliedes -- ein nachgeschaltetes "wc -l" (das selbst
-    # immer 0 liefert) aendert daran nichts, und "set -e" haette das Skript
-    # dann trotz korrekt eingefangenem Zaehlwert abgebrochen. awk hat dieses
-    # Problem nicht: es liefert bei keinem Treffer trotzdem Exitcode 0.
-    neustarts="$(awk '/^### abgerissen/ && $0 !~ /curl_rc=28/ { n++ } END { print n + 0 }' \
-                 "$PROTOKOLL" 2>/dev/null)"
-    echo "Groesse: $(awk -v b="$groesse_b" 'BEGIN{printf "%.1f MiB", b/1048576}')"
-    echo "Zeilen: ${zeilen}"
-    echo "Letzte Zeile: ${letzte:-<leer>}"
-    echo "Abbruchmarken mit curl_rc != 28 (moeglicher Geraeteneustart): ${neustarts}"
+  echo "Protokollverzeichnis: ${PROTOKOLL_VERZ}"
+  if [[ -d "$PROTOKOLL_VERZ" ]]; then
+    local gesamt_b aktuelle groesse_b zeilen letzte neustarts pausen
+    gesamt_b="$(du -sb "$PROTOKOLL_VERZ" 2>/dev/null | awk '{ print $1 + 0 }' || true)"
+    echo "Tagesdateien: $(tagesdateien_zaehlen)"
+    echo "Gesamtgroesse: $(awk -v b="${gesamt_b:-0}" 'BEGIN{printf "%.1f MiB", b/1048576}')"
+    aktuelle="$(aktuelle_tagesdatei)"
+    if [[ -n "$aktuelle" ]]; then
+      groesse_b="$(stat -c%s "$aktuelle" 2>/dev/null || echo 0)"
+      zeilen="$(wc -l < "$aktuelle" 2>/dev/null || echo 0)"
+      letzte="$(tail -1 "$aktuelle" 2>/dev/null || true)"
+      # awk statt einer grep-Pipeline: "grep" (auch "-v"/"-c") beendet sich mit
+      # Exitcode 1, wenn die Trefferzahl 0 ist. Unter "pipefail" ist der
+      # Exitcode einer Pipeline der des am weitesten rechts stehenden
+      # FEHLGESCHLAGENEN Gliedes -- ein nachgeschaltetes "wc -l" (das selbst
+      # immer 0 liefert) aendert daran nichts, und "set -e" haette das Skript
+      # dann trotz korrekt eingefangenem Zaehlwert abgebrochen. awk hat dieses
+      # Problem nicht: es liefert bei keinem Treffer trotzdem Exitcode 0.
+      neustarts="$(awk '/^### abgerissen/ && $0 !~ /curl_rc=28/ { n++ } END { print n + 0 }' \
+                   "$aktuelle" 2>/dev/null)"
+      pausen="$(awk '/^### pausiert/ { n++ } END { print n + 0 }' "$aktuelle" 2>/dev/null)"
+      echo "Aktuelle Tagesdatei: ${aktuelle}"
+      echo "Groesse: $(awk -v b="$groesse_b" 'BEGIN{printf "%.1f MiB", b/1048576}')"
+      echo "Zeilen: ${zeilen}"
+      echo "Letzte Zeile: ${letzte:-<leer>}"
+      echo "Abbruchmarken mit curl_rc != 28 (moeglicher Geraeteneustart): ${neustarts}"
+      echo "Plattenschutz-Pausen (### pausiert): ${pausen}"
+    else
+      echo "Noch keine Tagesdatei vorhanden."
+    fi
   else
-    echo "Noch kein Protokoll vorhanden."
+    echo "Noch kein Protokollverzeichnis vorhanden."
   fi
   [[ "$aktiv" == "active" ]] || exit 4
 }

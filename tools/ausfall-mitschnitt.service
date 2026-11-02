@@ -1,0 +1,17 @@
+[Unit]
+Description=Eaton USV Ausfall-Dauermitschnitt (D-14/D-15.3)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/claude/eaton
+Environment=MINUTEN=0
+Environment=TZ=Europe/Vienna
+ExecStart=/home/claude/eaton/tools/ausfall-mitschnitt.sh /home/claude/.local/state/eaton-ausfall/dauerlauf/
+Restart=always
+RestartSec=10
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=default.target

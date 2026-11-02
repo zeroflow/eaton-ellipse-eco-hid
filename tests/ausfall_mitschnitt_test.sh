@@ -617,4 +617,69 @@ else
   ok "Quelltext: nichts wird geloescht, xz nur als 'nice -n 19 xz -6e --' ohne Erzwingen/Behalten"
 fi
 
+# 18) Repo-Kopie der Unit: byte-gleich mit der Ausgabe des Generators (Pfade
+#     normalisiert), Verzeichnis-ExecStart, Nice, Idle-IO, feste Zeitzone.
+#     Es wird nichts installiert: nur --nur-unit-schreiben in ein temporaeres
+#     XDG_CONFIG_HOME.
+REPO_UNIT="${ROOT}/tools/ausfall-mitschnitt.service"
+xdg18="${work}/xdg-config-18"
+gen18="$(PROTOKOLL_DIR=/home/claude/.local/state/eaton-ausfall XDG_CONFIG_HOME="$xdg18" \
+  "$DAUERLAUF" installieren --nur-unit-schreiben 2>&1)"
+rc18=$?
+unit18="${xdg18}/systemd/user/ausfall-mitschnitt.service"
+if [[ $rc18 -ne 0 || ! -f "$unit18" ]]; then
+  fail "Generator schreibt keine Unit (Exitcode ${rc18}): ${gen18}"
+elif [[ ! -f "$REPO_UNIT" ]]; then
+  fail "tools/ausfall-mitschnitt.service fehlt im Repo"
+else
+  sed "s|${ROOT}|/home/claude/eaton|g" "$unit18" > "${work}/unit18.normalisiert"
+  fehlend=""
+  for zeile in 'Restart=always' 'Environment=MINUTEN=0' 'Environment=TZ=Europe/Vienna' 'Nice=10' \
+               'IOSchedulingClass=idle' \
+               'ExecStart=/home/claude/eaton/tools/ausfall-mitschnitt.sh /home/claude/.local/state/eaton-ausfall/dauerlauf/'; do
+    grep -qxF "$zeile" "$REPO_UNIT" || fehlend="${fehlend} [${zeile}]"
+  done
+  if ! diff -u "$REPO_UNIT" "${work}/unit18.normalisiert" > "${work}/unit18.diff"; then
+    fail "Repo-Unit weicht vom Generator ab: $(head -12 "${work}/unit18.diff" | tr '\n' '|')"
+  elif [[ -n "$fehlend" ]]; then
+    fail "Repo-Unit enthaelt nicht:${fehlend}"
+  else
+    ok "tools/ausfall-mitschnitt.service ist deckungsgleich mit dem Generator (Verzeichnis-ExecStart, Nice, Idle-IO, TZ)"
+  fi
+fi
+
+# 19) status gegen ein befuelltes Tagesverzeichnis -- mit einer systemctl-
+#     Attrappe auf PATH, damit das echte systemd nie angefasst wird.
+mkdir -p "${work}/bin19"
+cat > "${work}/bin19/systemctl" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  *show-environment*) exit 0 ;;
+  *is-active*) echo active; exit 0 ;;
+  *) echo "systemctl-Attrappe: unerwarteter Aufruf: $*" >&2; exit 1 ;;
+esac
+STUB
+chmod +x "${work}/bin19/systemctl"
+pd19="${work}/pd19"
+mkdir -p "${pd19}/dauerlauf"
+printf '### tagesbeginn 2026-03-01T00:00:00+01:00\n' | xz -c > "${pd19}/dauerlauf/dauerlauf-2026-03-01.log.xz"
+printf '### tagesbeginn 2026-03-02T00:00:00+01:00\n### abgerissen 2026-03-02T00:05:00+01:00 curl_rc=28\n### abgerissen 2026-03-02T00:10:00+01:00 curl_rc=7\n### pausiert 2026-03-02T00:11:00+01:00 frei=3\n' > "${pd19}/dauerlauf/dauerlauf-2026-03-02.log"
+st19="$(PATH="${work}/bin19:${PATH}" PROTOKOLL_DIR="$pd19" "$DAUERLAUF" status 2>&1)"
+rc19=$?
+if [[ $rc19 -ne 0 ]]; then
+  fail "status endet mit Exitcode ${rc19}: ${st19}"
+elif ! echo "$st19" | grep -q '1 ungepackt (.log), 1 gepackt (.log.xz)'; then
+  fail "status nennt die Anzahl der Tagesdateien nicht: ${st19}"
+elif ! echo "$st19" | grep -q 'Aktuelle Tagesdatei: .*dauerlauf-2026-03-02\.log$'; then
+  fail "status nennt nicht die lexikografisch letzte Tagesdatei"
+elif ! echo "$st19" | grep -q 'moeglicher Geraeteneustart): 1$'; then
+  fail "status zaehlt Abbruchmarken mit curl_rc != 28 nicht richtig"
+elif ! echo "$st19" | grep -q 'Plattenschutz-Pausen (### pausiert): 1$'; then
+  fail "status zaehlt Plattenschutz-Pausen nicht"
+elif ! echo "$st19" | grep -q '^Gesamtgroesse: '; then
+  fail "status meldet die Gesamtgroesse nicht"
+else
+  ok "status: Tagesdateien, Gesamtgroesse, aktuelle Tagesdatei, Neustarts und Pausen (systemctl-Attrappe)"
+fi
+
 exit $fehler

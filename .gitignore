@@ -16,3 +16,11 @@ ausfall-*.log
 # deckt zusaetzlich den Fall ab, dass PROTOKOLL_DIR versehentlich in den
 # Arbeitsbaum zeigt (D-15.2).
 ausfall-dauerlauf.log
+
+# Tagesdateien des Dauermitschnitts (tools/ausfall-mitschnitt.sh, MINUTEN=0):
+# dauerlauf-JJJJ-MM-TT.log, Vortage als .log.xz, dazu die Sperrdatei. Das
+# Verzeichnis liegt standardmaessig ausserhalb des Arbeitsbaums; die Muster
+# decken den Fall ab, dass es versehentlich dorthin zeigt (D-15.2).
+dauerlauf-*.log
+dauerlauf-*.log.xz
+.mitschnitt.lock
