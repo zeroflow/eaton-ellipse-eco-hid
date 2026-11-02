@@ -99,12 +99,31 @@ Lesezyklus, ohne eigenen NVS-Merker. Regeln, jede durch einen eigenen Host-Test-
 
 - **Nur bei der steigenden Flanke** von (auf Batterie UND Low Battery), nicht bei blossem
   Anliegen -- H1, H2. Nie bei LB allein (H3, R2/T5).
+- **Entprellt: zwei aufeinanderfolgende gueltige Beobachtungen** (seit der Fehlausloesung vom
+  2026-10-21, `.planning/debug/resolved/shutdown-return-fehlausloesung.md`): die Flanke gilt erst,
+  wenn die Bedingung in zwei Lesezyklen hintereinander wahr ist (`BESTAETIGUNGEN = 2`), auch im
+  Boot-Fall. Eine gueltige falsche Beobachtung setzt die Zaehlung zurueck, eine veraltete oder
+  unplausible laesst sie stehen -- E1-E4, V1. Ein laufender Countdown braucht keine Bestaetigung
+  (es wird ohnehin nichts geschrieben) und sperrt sofort; ein manueller Abbruch wird deshalb auch
+  mit Entprellung nicht von der Automatik ueberschrieben -- C1, C2.
+- **Plausibilitaet als Veto gegen eine wahre Bedingung** (`shutdown_return_widerspruch()`): eine
+  wahre Beobachtung zaehlt wie eine veraltete, wenn der Statusrahmen sich selbst oder den
+  uebrigen Reports desselben Zyklus widerspricht -- Charging ohne ACPresent (am Geraet belegt: im
+  Batteriebetrieb kein CHRG), BelowRemainingCapacityLimit bei Ladung mehr als 5 Punkte ueber
+  RemainingCapacityLimit, Overload bei unter 50 % Last -- P1-P6, PF1-PF3, V2. Bewusst keine
+  Schwelle auf RunTimeToEmpty (echte Ausloesungen in T3 bei 2550 s und 2700 s) und keine Pruefung
+  von ShutdownImminent; T3 Lauf 2 bleibt ausloesend (V3). Eine falsche Bedingung schaltet auch
+  ohne Plausibilitaet neu scharf -- ein Fehlveto kann nur verzoegern.
+- **Strukturelle Antwortpruefung davor** (`hid_antwort.h`, `EatonProtocol::read_hid_report()`):
+  Byte 0 == Report-ID und Laenge == gelernte Laenge je (Typ, ID), sonst wird der Rahmen mit
+  Hexdump verworfen und nicht auf den Input-Report zurueckgefallen
+  (`tests/hid_antwort_host_test.sh` A1-A12, `tests/hid_antwort_verdrahtung_test.sh`).
 - **Genau ein Trigger pro Ereignis** (D-08): laeuft bereits ein Countdown (Readback 0x09 != -1),
   loest die Flanke nicht erneut aus -- H4, H6 (T4: uebersteht auch einen ESP-Neustart mitten im
   Countdown, weil der Readback von der USV kommt, nicht aus dem RAM).
 - **Nur bei frischen Daten** (D-06): eine veraltete Beobachtung setzt weder scharf noch aus --
-  H8. Erst zwei aufeinanderfolgende frische Beobachtungen (Bedingung falsch, dann wahr) bilden
-  eine echte Flanke.
+  H8. Erst eine frische falsche Beobachtung, gefolgt von zwei frischen wahren (Entprellung,
+  siehe oben), bildet eine echte Flanke.
 - **Kein erneuter Trigger nach Rueckkehr im Netzbetrieb mit gesetztem LB-Flag** (H7, D-08): erst
   wenn die Bedingung frisch falsch **und** der Countdown beendet ist (0x09 == -1), wird die
   Flanke wieder scharf.
