@@ -15,11 +15,24 @@
 # Aufruf:
 #   tools/ausfall-mitschnitt.sh                       30 Minuten mitschreiben
 #   MINUTEN=90 tools/ausfall-mitschnitt.sh            laenger
-#   MINUTEN=0 tools/ausfall-mitschnitt.sh             Dauerlauf ohne Zeitdeckel (D-15.3)
-#   tools/ausfall-mitschnitt.sh /pfad/protokoll.log   eigener Ablageort
+#   tools/ausfall-mitschnitt.sh /pfad/protokoll.log   eigener Ablageort (Kurzmodus,
+#                                                     MINUTEN>0: eine einzelne Datei)
+#   MINUTEN=0 tools/ausfall-mitschnitt.sh /pfad/verz/ Dauerlauf ohne Zeitdeckel
+#                                                     (D-15.3): das Argument ist ein
+#                                                     VERZEICHNIS, darin je Lokaltag
+#                                                     (Europe/Vienna) genau eine Datei
+#                                                     dauerlauf-JJJJ-MM-TT.log
 #
-# Danach auswerten:
-#   tools/ausfall-mitschnitt.sh --auswerten <protokoll.log>
+# Danach auswerten (eine oder mehrere Dateien oder Verzeichnisse; .log, .log.xz
+# und .log.gz, zeilenweise gelesen):
+#   tools/ausfall-mitschnitt.sh --auswerten <datei|verzeichnis>...
+#
+# Format (sparsam, ~60 % der Rohzeilen sind SSE-Rahmung): geschrieben werden nur
+# "### "-Marken und Zeilen "HH:MM:SS.mmm data: ...". Rahmung (id:, event:, retry:,
+# Leerzeilen), Wagenruecklaeufe und ANSI-Farbcodes werden vorab von sed entfernt.
+# Der Zeitstempel je Zeile entsteht OHNE Prozessabspaltung (EPOCHREALTIME und das
+# printf-Builtin mit %(...)T) -- ein date-Aufruf je Zeile hatte in 9 Tagen 12 h
+# CPU verbrannt.
 #
 # Abbruchmarken tragen seit D-15.1 den curl-Exitcode der beendeten Sitzung
 # (curl_rc=<n>). Ein Sitzungsende durch das eigene "curl --max-time 300" ist
@@ -27,51 +40,111 @@
 # ein moeglicher echter Abriss. Marken ohne curl_rc (jeder Mitschnitt von vor
 # dieser Aenderung) gelten als unbekannt, nicht als Neustart.
 #
+# Umgebungsvariablen:
+#   MINUTEN   Laufzeit in Minuten (Default 30); 0 = Dauerlauf
+#   GERAET    Hostname oder Adresse des Geraets (Default: device_name aus der YAML)
+# Test-Haken (nur fuer tests/ausfall_mitschnitt_test.sh):
+#   MITSCHNITT_TESTUHR_START        Epoch-Sekunden; ersetzt die Systemuhr durch einen
+#                                   deterministischen Zaehler
+#   MITSCHNITT_TESTUHR_SCHRITT_MS   Millisekunden je Uhrabfrage (Default 1000)
+#
 # Exitcodes: 0 fertig, 2 Aufruffehler, 3 Geraet nicht erreichbar
 set -uo pipefail
+
+# Die Leseschleife hinter der Pipeline laeuft damit in der Hauptshell, nicht in
+# einem Unterprozess: Tagesdatei-Deskriptor, Pausenzustand und Testuhr bleiben
+# ueber die 300-s-Sitzungen erhalten, und ${PIPESTATUS[0]} liefert nach der
+# Pipeline den Exitcode von curl.
+shopt -s lastpipe
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 minuten="${MINUTEN:-30}"
 
 hilfe() { awk 'NR>1 && /^#/ { sub(/^# ?/, ""); print; next } NR>1 { exit }' "${BASH_SOURCE[0]}"; }
 
+# ==================== Uhr ohne Prozessabspaltung ====================
+# Setzt uhr_s (Epoch-Sekunden) und uhr_ms (drei Ziffern). EPOCHREALTIME traegt
+# das Dezimaltrennzeichen der Locale (unter de_* ein Komma): an '.' und ',' trennen.
+uhr_zaehler_ms=0
+uhr_s=0
+uhr_ms=000
+uhr() {
+  local t
+  if [[ -n "${testuhr_start:-}" ]]; then
+    t=$(( testuhr_start * 1000 + uhr_zaehler_ms ))
+    uhr_zaehler_ms=$(( uhr_zaehler_ms + schritt_ms ))
+    uhr_s=$(( t / 1000 ))
+    printf -v uhr_ms '%03d' $(( t % 1000 ))
+  else
+    t="$EPOCHREALTIME"
+    uhr_s="${t%%[.,]*}"
+    t="${t#*[.,]}000"
+    uhr_ms="${t:0:3}"
+  fi
+}
+
+# ISO-Zeit aus uhr_s, wie "date -Iseconds" (Zeitzone mit Doppelpunkt).
+iso=""
+iso_aus_uhr() {
+  printf -v iso '%(%Y-%m-%dT%H:%M:%S%z)T' "$uhr_s"
+  iso="${iso:0:${#iso}-2}:${iso: -2}"
+}
+
+# ==================== Ablage: Tagesdateien oder einzelne Datei ====================
+ausgabe_fd=""
+offener_tag=""
+
+# Haken fuer das Packen der Vortagsdatei beim Tageswechsel (Task 2).
+vortag_packen() { :; }
+
+oeffne_tagesdatei() {
+  local tag="$1" datei="${ziel}/dauerlauf-${1}.log"
+  # Immer anhaengen, nie kuerzen: ein Neustart mitten am Tag haengt an die
+  # vorhandene Tagesdatei an.
+  exec {ausgabe_fd}>>"$datei" || { echo "Fehler: ${datei} nicht beschreibbar." >&2; exit 2; }
+  offener_tag="$tag"
+  if [[ ! -s "$datei" ]]; then
+    iso_aus_uhr
+    printf '### tagesbeginn %s\n' "$iso" >&"$ausgabe_fd"
+  fi
+}
+
+# Vor jedem Schreiben (nur Dauerlauf): gehoert uhr_s zu einem spaeteren Tag als
+# die offene Datei, wird gewechselt. Rueckspruenge der Uhr wechseln nicht.
+tagesdatei_pruefen() {
+  (( dauerlauf )) || return 0
+  local tag
+  printf -v tag '%(%Y-%m-%d)T' "$uhr_s"
+  if [[ -z "$offener_tag" ]]; then
+    oeffne_tagesdatei "$tag"
+  elif [[ "$tag" > "$offener_tag" ]]; then
+    # Erst die alte Datei schliessen, dann packen, dann die neue oeffnen.
+    exec {ausgabe_fd}>&-
+    vortag_packen "${ziel}/dauerlauf-${offener_tag}.log"
+    oeffne_tagesdatei "$tag"
+  fi
+}
+
+# Marke "### <name> <iso><zusatz>" mit der aktuellen Uhr.
+marke() {
+  uhr
+  iso_aus_uhr
+  tagesdatei_pruefen
+  printf '### %s %s%s\n' "$1" "$iso" "${2:-}" >&"$ausgabe_fd"
+}
+
 auswerten() {
-  local log="$1"
-  [[ -r "$log" ]] || { echo "Protokoll ${log} nicht lesbar." >&2; exit 2; }
-  python3 - "$log" <<'PY'
-import json, re, sys
-pfad = sys.argv[1]
+  (( $# > 0 )) || { echo "Fehler: --auswerten braucht ein Protokoll." >&2; exit 2; }
+  local angabe
+  for angabe in "$@"; do
+    [[ -r "$angabe" ]] || { echo "Protokoll ${angabe} nicht lesbar." >&2; exit 2; }
+  done
+  python3 -I - "$@" <<'PY'
+import gzip, json, lzma, os, re, sys
+
 interessant = ["Erholungsfehler Stufe", "Letzter Erholungsgrund", "Letzte Erholung",
                "USB Recovery", "USB State", "USB Devices", "Sekunden seit letztem",
                "UPS Online", "UPS On Battery", "UPS Low Battery", "Reset Reason"]
-verlauf, letzter = [], {}
-verbunden_marken, abgerissen_marken = [], []
-loglines = []
-for roh in open(pfad, encoding="utf-8", errors="replace"):
-    if roh.startswith("### verbunden"):
-        verbunden_marken.append(roh.strip()); continue
-    if roh.startswith("### abgerissen"):
-        abgerissen_marken.append(roh.strip()); continue
-    m = re.match(r"^(\d\d:\d\d:\d\d\.\d+) data: (.*)$", roh.rstrip("\n"))
-    if not m:
-        continue
-    ts, nutz = m.group(1), m.group(2)
-    if not nutz.startswith("{"):
-        text = re.sub(r"\x1b\[[0-9;]*m", "", nutz)
-        if re.search(r"recover|Recovery|reboot|Reboot|FEHLER|ERROR|\[E\]|\[W\]", text):
-            loglines.append((ts, text))
-        continue
-    try:
-        d = json.loads(nutz)
-    except Exception:
-        continue
-    eid = d.get("id", "")
-    if not any(w in eid for w in interessant):
-        continue
-    zustand = d.get("state", "")
-    if letzter.get(eid) != zustand:
-        verlauf.append((ts, eid, letzter.get(eid), zustand))
-        letzter[eid] = zustand
 
 # D-15.1: die Sitzungen enden alle 300s planmaessig durch das eigene
 # "curl --max-time 300" (curl_rc=28) -- belegt am 2026-08-25 an vier Marken im
@@ -86,28 +159,106 @@ RC_DEUTUNG = {
     56: "Fehler beim Empfang (receive error)",
 }
 RC_RE = re.compile(r"curl_rc=(-?\d+)")
+ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+TAG_RE = re.compile(r"^### tagesbeginn (\d{4}-\d\d-\d\d)")
+DATA_RE = re.compile(r"^(\d\d:\d\d:\d\d\.\d+) data: (.*)$")
+MAX_LOG = 200
+MAX_PAUSEN = 50
 
 
 def deuten(rc):
     return RC_DEUTUNG.get(rc, f"unklassifiziert (curl_rc={rc})")
 
 
-geplant, unbekannt, neustart = [], [], []
-for mk in abgerissen_marken:
-    treffer = RC_RE.search(mk)
-    if not treffer:
-        unbekannt.append(mk)
-        continue
-    rc = int(treffer.group(1))
-    if rc == 28:
-        geplant.append(mk)
-    else:
-        neustart.append((mk, deuten(rc)))
+def dateien(angaben):
+    # Verzeichnisse: nach Namen sortiert, nur .log / .log.xz / .log.gz.
+    for a in angaben:
+        if os.path.isdir(a):
+            for name in sorted(os.listdir(a)):
+                voll = os.path.join(a, name)
+                if name.endswith((".log", ".log.xz", ".log.gz")) and os.path.isfile(voll):
+                    yield voll
+        else:
+            yield a
+
+
+def oeffnen(pfad):
+    if pfad.endswith(".xz"):
+        return lzma.open(pfad, "rt", encoding="utf-8", errors="replace")
+    if pfad.endswith(".gz"):
+        return gzip.open(pfad, "rt", encoding="utf-8", errors="replace")
+    return open(pfad, encoding="utf-8", errors="replace")
+
+
+# Zeilenweise streamen: bei ~1,3 GB Jahresvolumen darf nichts komplett im
+# Speicher liegen. Gemerkt werden nur Zaehler und die wenigen auffaelligen Stuecke.
+verlauf, letzter = [], {}
+n_verbunden = n_abgerissen = n_geplant = 0
+unbekannt, neustart = [], []
+pausen, n_pausen = [], 0
+loglines, n_loglines = [], 0
+tag = ""
+
+for pfad in dateien(sys.argv[1:]):
+    try:
+        with oeffnen(pfad) as f:
+            for roh in f:
+                if roh.startswith("###"):
+                    if roh.startswith("### verbunden"):
+                        n_verbunden += 1
+                    elif roh.startswith("### abgerissen"):
+                        mk = roh.strip()
+                        n_abgerissen += 1
+                        treffer = RC_RE.search(mk)
+                        if not treffer:
+                            unbekannt.append(mk)
+                        elif int(treffer.group(1)) == 28:
+                            n_geplant += 1
+                        else:
+                            neustart.append((mk, deuten(int(treffer.group(1)))))
+                    elif roh.startswith(("### pausiert", "### fortgesetzt")):
+                        n_pausen += 1
+                        if len(pausen) < MAX_PAUSEN:
+                            pausen.append(roh.strip())
+                    else:
+                        m = TAG_RE.match(roh)
+                        if m:
+                            tag = m.group(1)
+                    continue
+                m = DATA_RE.match(roh.rstrip("\n"))
+                if not m:
+                    continue
+                ts, nutz = m.group(1), m.group(2)
+                if tag:
+                    ts = f"{tag} {ts}"
+                if not nutz.startswith("{"):
+                    text = ANSI_RE.sub("", nutz)
+                    if re.search(r"recover|Recovery|reboot|Reboot|FEHLER|ERROR|\[E\]|\[W\]", text):
+                        n_loglines += 1
+                        if len(loglines) < MAX_LOG:
+                            loglines.append((ts, text))
+                    continue
+                if not any(w in nutz for w in interessant):
+                    continue
+                try:
+                    d = json.loads(nutz)
+                except Exception:
+                    continue
+                eid = d.get("id", "")
+                if not any(w in eid for w in interessant):
+                    continue
+                zustand = d.get("state", "")
+                if letzter.get(eid) != zustand:
+                    verlauf.append((ts, eid, letzter.get(eid), zustand))
+                    letzter[eid] = zustand
+    except (EOFError, lzma.LZMAError, OSError) as e:
+        print(f"Warnung: {pfad} nicht vollstaendig lesbar ({type(e).__name__}: {e}) "
+              f"-- Auswertung laeuft mit der naechsten Datei weiter", file=sys.stderr)
 
 print("=== Abbruchmarken ===")
-print(f"{len(abgerissen_marken)} Abbruchmarken insgesamt "
-      f"({len(verbunden_marken)} Sitzungen verbunden):")
-print(f"  {len(geplant)} davon planmaessig (curl_rc=28, curl --max-time 300 "
+print(f"{n_abgerissen} Abbruchmarken insgesamt "
+      f"({n_verbunden} Sitzungen verbunden):")
+print(f"  {n_geplant} davon planmaessig (curl_rc=28, curl --max-time 300 "
       f"erreicht) -- nicht einzeln aufgefuehrt")
 if unbekannt:
     print(f"  {len(unbekannt)} ohne curl_rc-Angabe:")
@@ -127,10 +278,17 @@ for ts, eid, alt, neu in verlauf:
 print("\n=== Auffaellige Logzeilen (Erholung, Fehler, Warnungen) ===")
 if not loglines:
     print("  keine")
-for ts, t in loglines[:200]:
+for ts, t in loglines:
     print(f"  {ts}  {t}")
-if len(loglines) > 200:
-    print(f"  ... {len(loglines)-200} weitere unterdrueckt")
+if n_loglines > MAX_LOG:
+    print(f"  ... {n_loglines-MAX_LOG} weitere unterdrueckt")
+print("\n=== Plattenschutz-Pausen ===")
+if not pausen:
+    print("  keine")
+for mk in pausen:
+    print(f"  {mk}")
+if n_pausen > MAX_PAUSEN:
+    print(f"  ... {n_pausen-MAX_PAUSEN} weitere unterdrueckt")
 print("""
 === Was daraus fuer die UAT-Pruefpunkte folgt ===
 Pruefpunkt 5: genau EIN Zaehler 'Erholungsfehler Stufe N' darf gestiegen sein,
@@ -150,10 +308,45 @@ PY
 
 case "${1:-}" in
   -h|--help|help) hilfe; exit 0 ;;
-  --auswerten) shift; [[ -n "${1:-}" ]] || { echo "Fehler: --auswerten braucht ein Protokoll." >&2; exit 2; }; auswerten "$1"; exit 0 ;;
+  --auswerten) shift; auswerten "$@"; exit 0 ;;
 esac
 
-protokoll="${1:-${PROJECT_DIR}/ausfall-$(date +%Y%m%d-%H%M%S).log}"
+# Zahlen aus der Umgebung gehen in bash-Arithmetik ein (dort wird auch Code
+# ausgewertet) -- deshalb vorher auf reine Ziffern pruefen.
+[[ "$minuten" =~ ^[0-9]+$ ]] || { echo "Fehler: MINUTEN muss eine ganze Zahl sein." >&2; exit 2; }
+minuten=$(( 10#$minuten ))
+testuhr_start="${MITSCHNITT_TESTUHR_START:-}"
+schritt_ms="${MITSCHNITT_TESTUHR_SCHRITT_MS:-1000}"
+[[ -z "$testuhr_start" || "$testuhr_start" =~ ^[0-9]+$ ]] \
+  || { echo "Fehler: MITSCHNITT_TESTUHR_START muss eine ganze Zahl sein." >&2; exit 2; }
+[[ "$schritt_ms" =~ ^[0-9]+$ ]] \
+  || { echo "Fehler: MITSCHNITT_TESTUHR_SCHRITT_MS muss eine ganze Zahl sein." >&2; exit 2; }
+schritt_ms=$(( 10#$schritt_ms ))
+
+# MINUTEN=0 (Dauerlauf, D-15.3): das Argument ist ein Verzeichnis mit einer
+# Tagesdatei je Lokaltag. Sonst (Kurzmodus): eine einzelne Datei wie bisher.
+dauerlauf=0
+ziel=""
+protokoll=""
+if (( minuten == 0 )); then
+  dauerlauf=1
+  ziel="${1:-${XDG_STATE_HOME:-$HOME/.local/state}/eaton-ausfall/dauerlauf}"
+  ziel="${ziel%/}"
+  if [[ -e "$ziel" && ! -d "$ziel" ]]; then
+    echo "Fehler: ${ziel} existiert und ist kein Verzeichnis (Dauerlauf braucht ein Verzeichnis)." >&2
+    exit 2
+  fi
+  mkdir -p "$ziel" || { echo "Fehler: ${ziel} nicht anlegbar." >&2; exit 2; }
+  chmod 700 "$ziel"
+  anzeige="$ziel"
+else
+  if [[ -n "${1:-}" ]]; then
+    protokoll="$1"
+  else
+    printf -v protokoll '%s/ausfall-%(%Y%m%d-%H%M%S)T.log' "$PROJECT_DIR" -1
+  fi
+  anzeige="$protokoll"
+fi
 
 nutzer="$(sed -n 's/^web_username:[[:space:]]*//p' "${PROJECT_DIR}/secrets.yaml" 2>/dev/null | tr -d '"' | tail -1)"
 kennwort="$(sed -n 's/^web_password:[[:space:]]*//p' "${PROJECT_DIR}/secrets.yaml" 2>/dev/null | tr -d '"' | tail -1)"
@@ -188,10 +381,21 @@ if ! curl -s -o /dev/null --max-time 8 ${zugang[@]+"${zugang[@]}"} "http://${ger
   exit 3
 fi
 
-echo "Mitschnitt laeuft: ${minuten} Minuten -> ${protokoll}"
-echo "Jetzt den Ausfall provozieren (USB-Stecker der USV ziehen bzw. Netz trennen)."
-echo "Abbruch mit Strg-C; die Auswertung geht danach mit:"
-echo "  tools/ausfall-mitschnitt.sh --auswerten ${protokoll}"
+# Kurzmodus: die Datei einmal oeffnen (anhaengend, nie kuerzend), kein Tageswechsel.
+if (( ! dauerlauf )); then
+  exec {ausgabe_fd}>>"$protokoll" || { echo "Fehler: ${protokoll} nicht beschreibbar." >&2; exit 2; }
+fi
+
+if (( dauerlauf )); then
+  echo "Mitschnitt laeuft: Dauerlauf -> ${anzeige}/dauerlauf-JJJJ-MM-TT.log"
+  echo "Auswertung jederzeit mit:"
+  echo "  tools/ausfall-mitschnitt.sh --auswerten ${anzeige}"
+else
+  echo "Mitschnitt laeuft: ${minuten} Minuten -> ${anzeige}"
+  echo "Jetzt den Ausfall provozieren (USB-Stecker der USV ziehen bzw. Netz trennen)."
+  echo "Abbruch mit Strg-C; die Auswertung geht danach mit:"
+  echo "  tools/ausfall-mitschnitt.sh --auswerten ${anzeige}"
+fi
 
 # MINUTEN=0 heisst "ohne Zeitdeckel" (D-15.3, Dauerlauf ueber 14 Tage): die
 # Bedingung bleibt dann dauerhaft wahr, sonst wird wie bisher gegen SECONDS
@@ -199,21 +403,32 @@ echo "  tools/ausfall-mitschnitt.sh --auswerten ${protokoll}"
 # minuten*60=0 laeuft nicht ueber), nur die Bedingung ignoriert sie in dem Fall.
 ende=$(( SECONDS + minuten * 60 ))
 while (( minuten == 0 || SECONDS < ende )); do
-  echo "### verbunden $(date -Iseconds)" >> "$protokoll"
+  marke verbunden
+  # sed -u entfernt vorab, was nicht gespeichert werden soll: das abschliessende
+  # CR, alle ANSI-Farbcodes (rohe ESC-Bytes); ausgegeben werden nur data:-Zeilen.
+  # Die Rahmung (id:, event:, retry:, Leerzeilen) faellt damit weg.
   curl -s -N --connect-timeout 3 --max-time 300 ${zugang[@]+"${zugang[@]}"} \
        "http://${geraet}/events" 2>/dev/null \
-    | while IFS= read -r zeile; do printf '%s %s\n' "$(date +%H:%M:%S.%3N)" "$zeile"; done >> "$protokoll"
-  # D-15.1: den Exitcode der curl-Pipeline UNMITTELBAR retten -- vor jedem
-  # weiteren Kommando, sonst ist er verloren. "set -o pipefail" ist bereits
-  # gesetzt (Kopfkommentar), damit traegt "$?" den Exitcode von curl, wenn
-  # curl fehlschlaegt (28 bei "--max-time" erreicht, sonst ein echter Abriss).
-  # Das bestehende "2>/dev/null" an curl unterdrueckt nur die
-  # Fortschrittsausgabe, nicht den Exitcode.
-  rc=$?
-  echo "### abgerissen $(date -Iseconds) curl_rc=${rc}" >> "$protokoll"
+    | sed -u -n -e 's/\r$//' -e 's/\x1b\[[0-9;]*m//g' -e '/^data:/p' \
+    | while IFS= read -r zeile; do
+        uhr
+        tagesdatei_pruefen
+        printf '%(%H:%M:%S)T.%s %s\n' "$uhr_s" "$uhr_ms" "$zeile" >&"$ausgabe_fd"
+      done
+  # D-15.1: den Exitcode von curl UNMITTELBAR retten -- vor jedem weiteren
+  # Kommando, sonst ist er verloren. PIPESTATUS[0] statt "$?": unter pipefail
+  # wuerde ein Schleifenrumpf mit Status != 0 den curl-Code ueberdecken. Das
+  # "2>/dev/null" an curl unterdrueckt nur die Fortschrittsausgabe, nicht den
+  # Exitcode (28 bei "--max-time" erreicht, sonst ein echter Abriss).
+  rc=${PIPESTATUS[0]}
+  marke abgerissen " curl_rc=${rc}"
   sleep 1
 done
 
 echo
 echo "Mitschnitt beendet. Auswertung:"
-auswerten "$protokoll"
+if (( dauerlauf )); then
+  auswerten "$ziel"
+else
+  auswerten "$protokoll"
+fi
