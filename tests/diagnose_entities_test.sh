@@ -64,6 +64,7 @@ DIAG_ENTITIES = {
     # Neu (01-02)
     "Erholungsfehler Stufe 1",
     "Erholungsfehler Stufe 2",
+    "Erholungsfehler Stufe 3",  # seit Plan 260829-d71, Stufe 3 wieder scharf
     "Erholungsfehler Stufe 4",
     "Letzter Erholungsgrund",
     # Neu (01-03)
@@ -219,25 +220,22 @@ if count == 1:
 else:
     fail(f"Pruefung 6: seconds_since_last_read {count}x vorhanden statt 1x")
 
-# Pruefung 7: recovery_errors_stage1/2/4 je genau einmal, recovery_errors_stage3
-# kommt nicht vor.
+# Pruefung 7: recovery_errors_stage1 bis 4 je genau einmal.
 types = [
     item.get("type")
     for item in config.get("sensor", []) or []
     if isinstance(item, dict)
 ]
 violations = []
-for stage in (1, 2, 4):
+for stage in (1, 2, 3, 4):
     n = types.count(f"recovery_errors_stage{stage}")
     if n != 1:
         violations.append(f"recovery_errors_stage{stage} {n}x vorhanden statt 1x")
-if types.count("recovery_errors_stage3") != 0:
-    violations.append("recovery_errors_stage3 ist vorhanden, obwohl Stufe 3 nicht gebaut wird")
 if violations:
     for v in violations:
         fail(f"Pruefung 7 (recovery_errors_stage): {v}")
 else:
-    ok("Pruefung 7: recovery_errors_stage1/2/4 je einmal, stage3 fehlt")
+    ok("Pruefung 7: recovery_errors_stage1 bis 4 je einmal")
 
 # Pruefung 8: last_recovery_reason genau einmal vorhanden, kein device_class.
 matches = [

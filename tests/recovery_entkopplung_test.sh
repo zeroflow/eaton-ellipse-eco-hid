@@ -3,10 +3,11 @@
 # (Phase 1, Plan 01, Aufgabe 3). Prueft neun Aussagen gegen den Quelltext -- ohne
 # Docker, ohne Geraet, in unter einer Sekunde.
 #
-# Hintergrund: Stufe 3 (Root-Port stromlos schalten) ist auf der Zielhardware
-# nachweislich wirkungslos (Messung M1, VBUS konstant 4,8 V,
-# docs/hid-robustheit/pruefung-v3-portpower.md) und liegt deshalb hinter dem
-# Compile-Zeit-Guard UPS_HID_ENABLE_PORT_POWER_CYCLE (Default 0). Stufe 4
+# Hintergrund: Stufe 3 (Root-Port stromlos schalten) liegt hinter dem
+# Compile-Zeit-Guard UPS_HID_ENABLE_PORT_POWER_CYCLE. Er stand zunaechst auf 0, weil
+# VBUS auf der Zielhardware nicht abfaellt (Messung M1,
+# docs/hid-robustheit/pruefung-v3-portpower.md), und steht seit Plan 260829-d71,
+# Aufgabe 5b bewusst auf 1: die Stufe raeumt den USB-Stack des ESP32 auf. Stufe 4
 # (App.safe_reboot()) hat einen eigenen Laufzeitschalter (stage4_auto_reboot) und
 # eigene Ausloeser, unabhaengig von Stufe 3. Dieser Test nagelt die Trennung fest,
 # damit sie kuenftig nicht wieder zusammenwaechst.
@@ -180,12 +181,12 @@ nut_yaml_noc = strip_yaml_comments(nut_yaml_raw)
 h_protected = compute_protected_lines(h_text)
 cpp_protected = compute_protected_lines(cpp_text)
 
-# ---- Pruefung 1: Guard existiert und steht auf aus ----
+# ---- Pruefung 1: Guard existiert und steht auf an (Plan 260829-d71, 5b) ----
 if re.search(r'#\s*ifndef\s+UPS_HID_ENABLE_PORT_POWER_CYCLE', h_text) and \
-   re.search(r'#\s*define\s+UPS_HID_ENABLE_PORT_POWER_CYCLE\s+0\b', h_text):
-    ok("Guard UPS_HID_ENABLE_PORT_POWER_CYCLE existiert in ups_hid.h und steht auf 0")
+   re.search(r'#\s*define\s+UPS_HID_ENABLE_PORT_POWER_CYCLE\s+1\b', h_text):
+    ok("Guard UPS_HID_ENABLE_PORT_POWER_CYCLE existiert in ups_hid.h und steht auf 1")
 else:
-    fail("Guard UPS_HID_ENABLE_PORT_POWER_CYCLE fehlt in ups_hid.h oder steht nicht auf 0")
+    fail("Guard UPS_HID_ENABLE_PORT_POWER_CYCLE fehlt in ups_hid.h oder steht nicht auf 1")
 
 # ---- Pruefung 2: nicht scharf schaltbar ueber Config ----
 # "als Konfigurationsschluessel" heisst: als CONF_*-Bezeichner/Schema-Eintrag in
