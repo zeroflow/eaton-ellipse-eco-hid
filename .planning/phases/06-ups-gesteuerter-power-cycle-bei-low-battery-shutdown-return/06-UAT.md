@@ -48,7 +48,7 @@ blocked: 0
 
 - truth: "FSD bleibt ueber den gesamten Countdown gesetzt und der Cancel-Schutz scheitert nie offen"
   status: failed
-  fix: "Komponenten-Commit 08bf4da (2026-12-23), Host- und Verdrahtungstest tests/countdown_uebernahme_test.sh; noch nicht geflasht, Bestaetigung am Geraet offen"
+  fix: "Komponenten-Commit 08bf4da (2026-12-23), Host- und Verdrahtungstest tests/countdown_uebernahme_test.sh; geflasht 2026-12-23 18:12 (08bf4dad86e6 am Geraet bestaetigt); ein uebersprungenes 0x09 waehrend eines Countdowns am Geraet noch nicht beobachtet"
   reason: "Ein als Erfolg gewerteter, vom Zeitbudget abgebrochener Zyklus ohne Report 0x09/0x0A setzt delay_shutdown_valid/delay_start_valid zurueck (43 Faelle in 51 Tagen)"
   severity: major
   test: 1
